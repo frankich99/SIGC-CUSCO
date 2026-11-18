@@ -46,6 +46,8 @@ import {
 
 import EnrollmentModal from '@/components/EnrollmentModal.vue';
 
+import SessionRosterPanel from '@/components/SessionRosterPanel.vue';
+
 import { formatDate, formatDateRange } from '@/lib/formatters';
 
 import {
@@ -147,6 +149,8 @@ import {
 
     Printer,
 
+    ScanBarcode,
+
 } from '@lucide/vue';
 
 import type { BreadcrumbItem } from '@/types';
@@ -187,11 +191,15 @@ interface AttendanceRecordItem {
 
     session_number: number;
 
-    status: 'presente' | 'tardanza' | 'falta';
+    status: 'presente' | 'tardanza' | 'falta' | 'parcial' | 'sin_salida';
 
     recorded_at?: string;
 
     method?: string;
+
+    minutes_present?: number | null;
+
+    justification?: string | null;
 
 }
 
@@ -555,6 +563,8 @@ let timeInterval: any = null;
 
 function updateCuscoTime() {
 
+    nowMs.value = Date.now();
+
     currentTime.value = new Intl.DateTimeFormat('es-PE', {
 
         timeZone: 'America/Lima',
@@ -575,23 +585,111 @@ function updateCuscoTime() {
 
 const sessionQrSvg = ref('');
 
+
+
 const isLoadingQr = ref(false);
+
+
 
 const qrLoadError = ref<string | null>(null);
 
 
 
-async function loadSessionQr() {
+// SC-31: el QR expira; se renueva solo unos segundos antes para que el proyector nunca muestre uno vencido.
+
+const QR_REFRESH_MARGIN_MS = 10_000;
+
+
+
+const qrExpiresAt = ref<number | null>(null);
+
+
+
+const nowMs = ref(Date.now());
+
+
+
+let qrRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+
+
+const qrSecondsLeft = computed(() =>
+
+    qrExpiresAt.value === null
+
+        ? null
+
+        : Math.max(0, Math.ceil((qrExpiresAt.value - nowMs.value) / 1000)),
+
+);
+
+
+
+function clearQrRefreshTimer() {
+
+    if (qrRefreshTimer) clearTimeout(qrRefreshTimer);
+
+
+
+    qrRefreshTimer = null;
+
+}
+
+
+
+function scheduleQrRefresh() {
+
+    clearQrRefreshTimer();
+
+
+
+    if (!isQrProjectorOpen.value || qrExpiresAt.value === null) return;
+
+
+
+    const delay = Math.max(
+
+        1_000,
+
+        qrExpiresAt.value - Date.now() - QR_REFRESH_MARGIN_MS,
+
+    );
+
+
+
+    qrRefreshTimer = setTimeout(() => loadSessionQr(true), delay);
+
+}
+
+
+
+async function loadSessionQr(silent = false) {
 
     if (!isQrProjectorOpen.value) return;
 
 
 
-    isLoadingQr.value = true;
+    const requestedSession = selectedSession.value;
+
+
+
+    isLoadingQr.value = !silent;
+
+
 
     qrLoadError.value = null;
 
-    sessionQrSvg.value = '';
+
+
+    if (!silent) {
+
+        sessionQrSvg.value = '';
+
+
+
+        qrExpiresAt.value = null;
+
+    }
 
 
 
@@ -615,6 +713,8 @@ async function loadSessionQr() {
 
         );
 
+
+
         const data = await response.json();
 
 
@@ -633,7 +733,35 @@ async function loadSessionQr() {
 
 
 
+        // Ignorar respuestas tardías si se cambió de sesión o se cerró el proyector.
+
+        if (
+
+            !isQrProjectorOpen.value ||
+
+            requestedSession !== selectedSession.value
+
+        ) {
+
+            return;
+
+        }
+
+
+
         sessionQrSvg.value = data.svg;
+
+
+
+        qrExpiresAt.value = data.expires_at
+
+            ? new Date(data.expires_at).getTime()
+
+            : null;
+
+
+
+        scheduleQrRefresh();
 
     } catch (e) {
 
@@ -645,6 +773,16 @@ async function loadSessionQr() {
 
                 : 'No se pudo generar el código QR de la sesión.';
 
+
+
+        // Reintentar pronto: un corte breve de red no debe dejar el proyector sin QR.
+
+        clearQrRefreshTimer();
+
+
+
+        qrRefreshTimer = setTimeout(() => loadSessionQr(true), 5_000);
+
     } finally {
 
         isLoadingQr.value = false;
@@ -652,9 +790,6 @@ async function loadSessionQr() {
     }
 
 }
-
-
-
 const isOnline = ref(
 
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -730,6 +865,14 @@ function saveOfflineQueue() {
     }
 
 }
+
+
+
+const sessionRosterPanel = ref<InstanceType<typeof SessionRosterPanel> | null>(
+
+    null,
+
+);
 
 
 
@@ -830,6 +973,8 @@ function registerManualAttendance() {
                 isSubmittingAttendance.value = false;
 
                 manualIdentifier.value = '';
+
+                void sessionRosterPanel.value?.refresh(true);
 
                 attendanceFeedback.value = {
 
@@ -1759,6 +1904,12 @@ watch([selectedSession, isQrProjectorOpen], () => {
 
         loadSessionQr();
 
+    } else {
+
+        clearQrRefreshTimer();
+
+        qrExpiresAt.value = null;
+
     }
 
 });
@@ -1768,6 +1919,8 @@ watch([selectedSession, isQrProjectorOpen], () => {
 onUnmounted(() => {
 
     if (timeInterval) clearInterval(timeInterval);
+
+    clearQrRefreshTimer();
 
 });
 
@@ -4125,27 +4278,57 @@ onUnmounted(() => {
 
 
 
-                            <Button
+                            <div class="flex flex-wrap items-center gap-2">
 
-                                size="sm"
+                                <Button
 
-                                :class="[
+                                    as-child
 
-                                    THEME_BUTTONS.primary,
+                                    size="sm"
 
-                                    'h-8 shrink-0 text-xs font-black shadow-xs',
+                                    variant="outline"
 
-                                ]"
+                                    class="h-8 shrink-0 border-slate-300 text-xs font-bold hover:text-rose-900"
 
-                                @click="isQrProjectorOpen = true"
+                                >
 
-                            >
+                                    <Link
 
-                                <Maximize2 class="mr-1.5 size-3.5" />
+                                        :href="`/courses/${course.id}/kiosco/${selectedSession}?modo=entrada`"
 
-                                Proyectar QR (Sesión {{ selectedSession }})
+                                    >
 
-                            </Button>
+                                        <ScanBarcode class="mr-1.5 size-3.5" />
+
+                                        Kiosco DNI (ingreso/salida)
+
+                                    </Link>
+
+                                </Button>
+
+                                <Button
+
+                                    size="sm"
+
+                                    :class="[
+
+                                        THEME_BUTTONS.primary,
+
+                                        'h-8 shrink-0 text-xs font-black shadow-xs',
+
+                                    ]"
+
+                                    @click="isQrProjectorOpen = true"
+
+                                >
+
+                                    <Maximize2 class="mr-1.5 size-3.5" />
+
+                                    Proyectar QR (Sesión {{ selectedSession }})
+
+                                </Button>
+
+                            </div>
 
                         </div>
 
@@ -4268,6 +4451,20 @@ onUnmounted(() => {
                         </div>
 
                     </div>
+
+
+
+                    <!-- SC-33: lista en vivo de la sesión seleccionada (presentes, ausentes y hora) -->
+
+                    <SessionRosterPanel
+
+                        ref="sessionRosterPanel"
+
+                        :course-id="course.id"
+
+                        :session="selectedSession"
+
+                    />
 
 
 
@@ -4584,6 +4781,62 @@ onUnmounted(() => {
                                                     title="Tardanza"
 
                                                     >T</span
+
+                                                >
+
+                                                <span
+
+                                                    v-else-if="
+
+                                                        enrollment.attendance_records?.some(
+
+                                                            (r) =>
+
+                                                                r.session_number ===
+
+                                                                    s &&
+
+                                                                r.status ===
+
+                                                                    'parcial',
+
+                                                        )
+
+                                                    "
+
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-orange-100 text-[11px] font-black text-orange-800"
+
+                                                    title="Asistencia parcial (no suma)"
+
+                                                    >P</span
+
+                                                >
+
+                                                <span
+
+                                                    v-else-if="
+
+                                                        enrollment.attendance_records?.some(
+
+                                                            (r) =>
+
+                                                                r.session_number ===
+
+                                                                    s &&
+
+                                                                r.status ===
+
+                                                                    'sin_salida',
+
+                                                        )
+
+                                                    "
+
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-rose-100 text-[10px] font-black text-rose-800"
+
+                                                    title="Sin salida (no suma)"
+
+                                                    >S</span
 
                                                 >
 
@@ -6468,7 +6721,7 @@ onUnmounted(() => {
 
                     <div
 
-                        v-else-if="qrLoadError"
+                        v-else-if="qrLoadError && !sessionQrSvg"
 
                         class="max-w-sm rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-bold text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
 
@@ -6490,7 +6743,41 @@ onUnmounted(() => {
 
 
 
+                    <p
+
+                        v-if="qrLoadError && sessionQrSvg"
+
+                        class="text-[11px] font-bold text-amber-700"
+
+                    >
+
+                        No se pudo renovar el QR; reintentando…
+
+                    </p>
+
+
+
                     <div class="space-y-1 text-center">
+
+                        <p
+
+                            v-if="qrSecondsLeft !== null"
+
+                            class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-black text-red-800 dark:bg-red-950/40 dark:text-red-300"
+
+                        >
+
+                            <RefreshCw class="size-3.5" />
+
+                            Este QR se renueva solo · vence en
+
+                            {{ Math.floor(qrSecondsLeft / 60) }}:{{
+
+                                String(qrSecondsLeft % 60).padStart(2, '0')
+
+                            }}
+
+                        </p>
 
                         <p class="max-w-sm text-[11px] text-slate-500">
 
@@ -6498,7 +6785,7 @@ onUnmounted(() => {
 
                             desde tu cuenta verificada. El enlace expira
 
-                            automáticamente.
+                            automáticamente y se genera uno nuevo.
 
                         </p>
 
