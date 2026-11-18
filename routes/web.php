@@ -201,12 +201,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'totalTrainingHours' => (int) Course::sum('hours'),
             'unitBreakdown' => Enrollment::whereNotNull('organizational_unit')
                 ->where('status', '!=', 'cancelado')
+                ->toBase()
                 ->selectRaw('organizational_unit, count(*) as total')
                 ->groupBy('organizational_unit')
                 ->orderByDesc('total')
                 ->take(6)
                 ->get(),
-            'modalityBreakdown' => Course::selectRaw('modality, count(*) as total')
+            'modalityBreakdown' => Course::query()
+                ->toBase()
+                ->selectRaw('modality, count(*) as total')
                 ->groupBy('modality')
                 ->get(),
         ];
