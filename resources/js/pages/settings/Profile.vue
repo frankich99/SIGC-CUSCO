@@ -32,10 +32,10 @@ const user = computed(() => page.props.auth.user);
 
     <h1 class="sr-only">Configuración del perfil</h1>
 
-    <div class="max-w-3xl space-y-8">
+    <div class="w-full min-w-0 space-y-8">
         <!-- Tarjeta de Datos del Perfil -->
         <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900 space-y-6"
+            class="space-y-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
         >
             <Heading
                 variant="small"
@@ -49,7 +49,9 @@ const user = computed(() => page.props.auth.user);
                 v-slot="{ errors, processing }"
             >
                 <div class="grid gap-2">
-                    <Label for="name" class="text-xs font-bold">Nombre completo</Label>
+                    <Label for="name" class="text-xs font-bold"
+                        >Nombre completo</Label
+                    >
                     <Input
                         id="name"
                         class="h-10 text-xs font-semibold"
@@ -63,7 +65,9 @@ const user = computed(() => page.props.auth.user);
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="email" class="text-xs font-bold">Correo electrónico</Label>
+                    <Label for="email" class="text-xs font-bold"
+                        >Correo electrónico</Label
+                    >
                     <Input
                         id="email"
                         type="email"
@@ -77,7 +81,31 @@ const user = computed(() => page.props.auth.user);
                     <InputError class="mt-1" :message="errors.email" />
                 </div>
 
-                <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
+                <div class="grid gap-2">
+                    <Label for="dni" class="text-xs font-bold"
+                        >Documento Nacional de Identidad (DNI)</Label
+                    >
+                    <Input
+                        id="dni"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="8"
+                        pattern="[0-9]{8}"
+                        class="h-10 font-mono text-xs font-semibold"
+                        name="dni"
+                        :default-value="user.dni ?? ''"
+                        placeholder="Ej: 71234567 (8 dígitos)"
+                    />
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Al registrar tu DNI se vincularán automáticamente tus
+                        matrículas, credenciales QR y certificados emitidos.
+                    </p>
+                    <InputError class="mt-1" :message="errors.dni" />
+                </div>
+
+                <div
+                    v-if="page.props.mustVerifyEmail && !user.email_verified_at"
+                >
                     <p class="-mt-4 text-xs text-muted-foreground">
                         Tu dirección de correo no está verificada.
                         <Link
@@ -85,7 +113,8 @@ const user = computed(() => page.props.auth.user);
                             as="button"
                             class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                         >
-                            Haz clic aquí para reenviar el correo de verificación.
+                            Haz clic aquí para reenviar el correo de
+                            verificación.
                         </Link>
                     </p>
 
@@ -93,7 +122,8 @@ const user = computed(() => page.props.auth.user);
                         v-if="page.props.status === 'verification-link-sent'"
                         class="mt-2 text-xs font-medium text-emerald-600"
                     >
-                        Se ha enviado un nuevo enlace de verificación a tu dirección de correo.
+                        Se ha enviado un nuevo enlace de verificación a tu
+                        dirección de correo.
                     </div>
                 </div>
 
@@ -111,7 +141,7 @@ const user = computed(() => page.props.auth.user);
 
         <!-- Zona de Eliminación de Cuenta -->
         <div
-            class="rounded-2xl border border-rose-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-rose-950/60 dark:bg-slate-900"
+            class="rounded-2xl border border-red-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-red-950/60 dark:bg-slate-900"
         >
             <DeleteUser />
         </div>

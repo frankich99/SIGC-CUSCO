@@ -170,7 +170,7 @@ function progressBarColor(icon: string) {
                     <!-- Error -->
                     <div
                         v-else-if="currentToast.icon === 'error'"
-                        class="flex size-6 items-center justify-center rounded-full bg-sky-100 text-[#296d88] shadow-xs ring-2 ring-sky-500/20 dark:bg-[#153542]/80 dark:text-[#88c0d7]"
+                        class="flex size-6 items-center justify-center rounded-full bg-red-100 text-red-600 shadow-xs ring-2 ring-red-500/20 dark:bg-red-950/80 dark:text-red-400"
                     >
                         <XCircle class="size-3.5 stroke-[2.8]" />
                     </div>

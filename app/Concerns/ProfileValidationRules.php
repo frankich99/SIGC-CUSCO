@@ -18,6 +18,24 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'dni' => $this->dniRules($userId),
+        ];
+    }
+
+    /**
+     * Get the validation rules used to validate user DNIs.
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function dniRules(?int $userId = null): array
+    {
+        return [
+            'nullable',
+            'string',
+            'regex:/^\d{8}$/',
+            $userId === null
+                ? Rule::unique(User::class, 'dni')
+                : Rule::unique(User::class, 'dni')->ignore($userId),
         ];
     }
 

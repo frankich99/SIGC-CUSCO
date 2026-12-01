@@ -54,26 +54,10 @@ import {
 import { getInitials } from '@/composables/useInitials';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem } from '@/types';
-
-interface UserItem {
-    id: number;
-    dni: string | null;
-    name: string;
-    paterno: string | null;
-    materno: string | null;
-    email: string;
-    role: 'admin' | 'docente' | 'participante' | string;
-    phone: string | null;
-    created_at: string;
-    enrollments_count?: number;
-    taught_courses_count?: number;
-}
-
-interface PaginationLinks {
-    url: string | null;
-    label: string;
-    active: boolean;
-}
+import type {
+    DirectoryUserItem as UserItem,
+    PaginationLink as PaginationLinks,
+} from '@/types/courses';
 
 interface Props {
     users: {
@@ -234,7 +218,7 @@ function formatDate(dateStr?: string): string {
         <Head title="Gestión de Usuarios y Roles - SIGC-MDSJ" />
 
         <div
-            class="mx-auto w-full max-w-7xl min-w-0 space-y-8 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+            class="mx-auto w-full max-w-7xl min-w-0 space-y-8 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
             <!-- HEADER DE SECCIÓN INSTITUCIONAL -->
             <div
@@ -304,7 +288,9 @@ function formatDate(dateStr?: string): string {
             </div>
 
             <!-- TARJETAS DE MÉTRICAS INSTITUCIONALES (KPIs) -->
-            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div
+                class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4"
+            >
                 <Card
                     class="space-y-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-slate-900/60"
                 >
@@ -468,7 +454,7 @@ function formatDate(dateStr?: string): string {
                 <Card
                     class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left text-xs">
                             <thead
                                 class="border-b border-slate-200 bg-slate-50/90 font-extrabold tracking-wider text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
@@ -659,16 +645,159 @@ function formatDate(dateStr?: string): string {
                         </table>
                     </div>
 
+                    <!-- Vista en Tarjetas para Móvil -->
+                    <div
+                        class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80"
+                    >
+                        <div
+                            v-for="u in users.data"
+                            :key="`mobile-${u.id}`"
+                            class="space-y-3 p-4"
+                        >
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <Avatar
+                                        class="size-10 shrink-0 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+                                    >
+                                        <AvatarFallback
+                                            class="bg-[#3484a5] text-xs font-black text-white"
+                                        >
+                                            {{ getInitials(u.name) }}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div class="min-w-0">
+                                        <p
+                                            class="truncate text-sm font-black text-slate-900 dark:text-white"
+                                        >
+                                            {{ getFullName(u) }}
+                                        </p>
+                                        <div
+                                            class="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400"
+                                        >
+                                            <span
+                                                v-if="u.dni"
+                                                class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                            >
+                                                DNI: {{ u.dni }}
+                                            </span>
+                                            <span
+                                                v-else
+                                                class="text-slate-400 italic"
+                                                >Sin DNI registrado</span
+                                            >
+                                        </div>
+                                    </div>
+                                </div>
+                                <Badge
+                                    :class="roleBadge(u.role).class"
+                                    class="shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wide uppercase"
+                                >
+                                    <component
+                                        :is="roleBadge(u.role).icon"
+                                        class="mr-1 size-3"
+                                    />
+                                    <span>{{ roleBadge(u.role).label }}</span>
+                                </Badge>
+                            </div>
+
+                            <div
+                                class="space-y-1 text-xs text-slate-600 dark:text-slate-400"
+                            >
+                                <div class="flex items-center gap-1.5">
+                                    <Mail
+                                        class="size-3.5 shrink-0 text-slate-400"
+                                    />
+                                    <span class="truncate">{{ u.email }}</span>
+                                </div>
+                                <div
+                                    v-if="u.phone"
+                                    class="flex items-center gap-1.5 text-[11px]"
+                                >
+                                    <Phone
+                                        class="size-3.5 shrink-0 text-slate-400"
+                                    />
+                                    <span>{{ u.phone }}</span>
+                                </div>
+                            </div>
+
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-slate-950/60"
+                            >
+                                <div
+                                    v-if="u.role === 'docente'"
+                                    class="font-bold text-amber-800 dark:text-amber-400"
+                                >
+                                    {{ u.taught_courses_count ?? 0 }}
+                                    capacitaciones dictadas
+                                </div>
+                                <div
+                                    v-else-if="u.role === 'admin'"
+                                    class="font-black text-[#3484a5] dark:text-[#88c0d7]"
+                                >
+                                    Administrador General
+                                </div>
+                                <div
+                                    v-else
+                                    class="font-bold text-blue-800 dark:text-blue-400"
+                                >
+                                    {{ u.enrollments_count ?? 0 }} cursos
+                                    matriculados
+                                </div>
+                                <span
+                                    class="font-mono text-[11px] text-slate-500"
+                                >
+                                    {{ formatDate(u.created_at) }}
+                                </span>
+                            </div>
+
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                class="min-h-11 w-full cursor-pointer rounded-xl border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:hover:bg-[#153542]/40"
+                                @click="openRoleModal(u)"
+                            >
+                                <UserCog class="mr-1.5 size-4 text-[#296d88]" />
+                                <span>Cambiar Rol</span>
+                            </Button>
+                        </div>
+
+                        <div
+                            v-if="users.data.length === 0"
+                            class="space-y-2 p-10 text-center text-slate-500"
+                        >
+                            <Users
+                                class="mx-auto size-10 text-slate-300 dark:text-slate-700"
+                            />
+                            <p class="text-sm font-bold">
+                                No se encontraron usuarios registrados con los
+                                filtros seleccionados.
+                            </p>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                class="mt-2 min-h-10 cursor-pointer rounded-xl"
+                                @click="clearFilters"
+                            >
+                                Limpiar Filtros
+                            </Button>
+                        </div>
+                    </div>
+
                     <!-- Paginación -->
                     <div
                         v-if="users.links.length > 3"
-                        class="flex items-center justify-between border-t border-slate-100 p-4 text-xs dark:border-slate-800"
+                        class="flex flex-col gap-3 border-t border-slate-100 p-4 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
                     >
-                        <div class="font-medium text-slate-500">
+                        <div
+                            class="text-center font-medium text-slate-500 sm:text-left"
+                        >
                             Mostrando {{ users.from }} a {{ users.to }} de
                             {{ users.total }} usuarios
                         </div>
-                        <div class="flex items-center gap-1">
+                        <div
+                            class="flex flex-wrap items-center justify-center gap-1"
+                        >
                             <template v-for="(link, i) in users.links" :key="i">
                                 <Button
                                     v-if="link.url"
@@ -677,7 +806,7 @@ function formatDate(dateStr?: string): string {
                                     :variant="
                                         link.active ? 'default' : 'outline'
                                     "
-                                    class="h-8 min-w-8 rounded-lg px-2 text-xs font-bold"
+                                    class="min-h-10 min-w-10 rounded-lg px-2.5 text-xs font-bold sm:min-h-8 sm:min-w-8 sm:px-2"
                                     :class="
                                         link.active
                                             ? 'bg-[#3484a5] text-white'
@@ -692,7 +821,7 @@ function formatDate(dateStr?: string): string {
                                 </Button>
                                 <span
                                     v-else
-                                    class="flex h-8 min-w-8 items-center justify-center px-2 text-xs text-slate-300"
+                                    class="flex min-h-10 min-w-10 items-center justify-center px-2 text-xs text-slate-300 sm:min-h-8 sm:min-w-8"
                                     v-html="link.label"
                                 />
                             </template>
@@ -842,7 +971,7 @@ function formatDate(dateStr?: string): string {
                             operativas por cada rol del sistema.
                         </CardDescription>
                     </CardHeader>
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full text-left text-xs">
                             <thead
                                 class="border-b border-slate-200 bg-slate-50/90 font-extrabold tracking-wider text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
@@ -915,6 +1044,79 @@ function formatDate(dateStr?: string): string {
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Vista en Tarjetas Móvil de Matriz RBAC -->
+                    <div
+                        class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80"
+                    >
+                        <div
+                            v-for="(row, idx) in permissionsMatrix"
+                            :key="`mobile-rbac-${idx}`"
+                            class="space-y-3 p-4 text-xs"
+                        >
+                            <div>
+                                <div
+                                    class="text-sm font-black text-slate-900 dark:text-white"
+                                >
+                                    {{ row.modulo }}
+                                </div>
+                                <div
+                                    class="mt-0.5 text-[11px] leading-relaxed text-slate-500"
+                                >
+                                    {{ row.descripcion }}
+                                </div>
+                            </div>
+                            <div
+                                class="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-950/60"
+                            >
+                                <div class="flex items-start gap-2">
+                                    <CheckCircle2
+                                        class="mt-0.5 size-4 shrink-0 text-emerald-600"
+                                    />
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-black tracking-wider text-slate-500 uppercase"
+                                            >Administrador</span
+                                        >
+                                        <span
+                                            class="font-bold text-sky-950 dark:text-sky-200"
+                                            >{{ row.admin }}</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <CheckCircle2
+                                        class="mt-0.5 size-4 shrink-0 text-amber-600"
+                                    />
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-black tracking-wider text-slate-500 uppercase"
+                                            >Docente / Instructor</span
+                                        >
+                                        <span
+                                            class="font-bold text-amber-950 dark:text-amber-200"
+                                            >{{ row.docente }}</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <CheckCircle2
+                                        class="mt-0.5 size-4 shrink-0 text-blue-600"
+                                    />
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-black tracking-wider text-slate-500 uppercase"
+                                            >Participante / Alumno</span
+                                        >
+                                        <span
+                                            class="font-medium text-slate-700 dark:text-slate-300"
+                                            >{{ row.participante }}</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </Card>
             </div>

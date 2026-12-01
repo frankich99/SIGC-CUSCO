@@ -42,29 +42,15 @@ import { useAuthModal } from '@/composables/useAuthModal';
 import { formatDate, formatDateRange, formatHours } from '@/lib/formatters';
 import { getCourseStatusBadge } from '@/lib/theme';
 import { useBranding } from '@/composables/useBranding';
+import type { CourseSummary } from '@/types/courses';
 
-const { institutionName, systemName, systemSubtitle, primaryColor } = useBranding();
-
-interface CourseItem {
-    id: number;
-    code: string;
-    title: string;
-    institution?: string | null;
-    description: string | null;
-    start_date: string;
-    end_date: string;
-    hours: number;
-    capacity: number;
-    status: 'abierto' | 'en_curso' | 'concluido' | 'cancelado' | string;
+type CourseItem = CourseSummary & {
     enrollments_count: number;
-    instructor?: {
-        id: number;
-        name: string;
-        paterno?: string;
-        materno?: string;
-    };
-    instructor_name?: string | null;
-}
+    description: string | null;
+};
+
+const { institutionName, systemName, systemSubtitle, primaryColor } =
+    useBranding();
 
 const props = defineProps<{
     courses: CourseItem[];
@@ -131,10 +117,12 @@ function statusBadgeInfo(status: string) {
 </script>
 
 <template>
-    <Head :title="`${systemName} — Capacitaciones y Certificación • ${institutionName}`" />
+    <Head
+        :title="`${systemName} — Capacitaciones y Certificación • ${institutionName}`"
+    />
 
     <div
-        class="min-h-screen max-w-full overflow-x-hidden bg-slate-50/50 text-slate-900 antialiased selection:bg-emerald-600 selection:text-white dark:bg-background dark:text-foreground"
+        class="min-h-screen max-w-full overflow-x-clip bg-slate-50/50 text-slate-900 antialiased selection:bg-emerald-600 selection:text-white dark:bg-background dark:text-foreground"
     >
         <!-- TOP NAVBAR UNIFICADA -->
         <AppHeader />
@@ -151,7 +139,9 @@ function statusBadgeInfo(status: string) {
                     <div
                         class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-950 shadow-xs dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
                     >
-                        <Sparkles class="size-3.5 text-emerald-700 dark:text-emerald-400" />
+                        <Sparkles
+                            class="size-3.5 text-emerald-700 dark:text-emerald-400"
+                        />
                         <span>Convocatorias 2026 • {{ institutionName }}</span>
                     </div>
                     <PeruGeoBadge />
@@ -196,7 +186,7 @@ function statusBadgeInfo(status: string) {
                         as-child
                         variant="outline"
                         size="lg"
-                        class="w-full border-2 border-[#153542] px-7 py-6 text-sm font-bold text-[#153542] hover:bg-[#153542] hover:text-white dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950 sm:w-auto sm:text-base transition-all"
+                        class="w-full border-2 border-[#153542] px-7 py-6 text-sm font-bold text-[#153542] transition-all hover:bg-[#153542] hover:text-white sm:w-auto sm:text-base dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950"
                     >
                         <Link href="/certificates">
                             <Award class="mr-2 size-5 text-amber-500" />
@@ -366,8 +356,15 @@ function statusBadgeInfo(status: string) {
                                     class="size-3.5 shrink-0 text-[#1a6b8a] dark:text-[#3484a5]"
                                 />
                                 <span class="block min-w-0 flex-1 truncate">
-                                    <span class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]">Organiza:</span>
-                                    {{ course.institution || institutionName || 'Municipalidad de San Jerónimo' }}
+                                    <span
+                                        class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]"
+                                        >Organiza:</span
+                                    >
+                                    {{
+                                        course.institution ||
+                                        institutionName ||
+                                        'Municipalidad de San Jerónimo'
+                                    }}
                                 </span>
                             </div>
 
@@ -393,7 +390,10 @@ function statusBadgeInfo(status: string) {
                                     class="size-4 shrink-0 text-amber-600 dark:text-amber-400"
                                 />
                                 <span class="min-w-0 flex-1 truncate">
-                                    <span class="font-extrabold text-amber-700 dark:text-amber-400">Ponente / Docente:</span>
+                                    <span
+                                        class="font-extrabold text-amber-700 dark:text-amber-400"
+                                        >Ponente / Docente:</span
+                                    >
                                     {{
                                         course.instructor
                                             ? `${course.instructor.name} ${course.instructor.paterno || ''}`
@@ -404,9 +404,7 @@ function statusBadgeInfo(status: string) {
                             </div>
 
                             <!-- Meta info: dates & hours -->
-                            <div
-                                class="grid min-w-0 grid-cols-2 gap-2 text-xs"
-                            >
+                            <div class="grid min-w-0 grid-cols-2 gap-2 text-xs">
                                 <div
                                     class="flex min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
                                 >
@@ -449,10 +447,17 @@ function statusBadgeInfo(status: string) {
                                     <span
                                         class="shrink-0 font-bold"
                                         :class="
-                                            course.capacity - course.enrollments_count <= 5 && course.capacity - course.enrollments_count > 0
-                                                ? 'text-red-600 dark:text-red-400 font-extrabold'
-                                                : course.capacity - course.enrollments_count > 5
-                                                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                                            course.capacity -
+                                                course.enrollments_count <=
+                                                5 &&
+                                            course.capacity -
+                                                course.enrollments_count >
+                                                0
+                                                ? 'font-extrabold text-red-600 dark:text-red-400'
+                                                : course.capacity -
+                                                        course.enrollments_count >
+                                                    5
+                                                  ? 'font-bold text-emerald-700 dark:text-emerald-400'
                                                   : 'text-slate-600 dark:text-slate-400'
                                         "
                                     >
@@ -501,7 +506,7 @@ function statusBadgeInfo(status: string) {
                                         0
                                 "
                                 size="sm"
-                                class="flex-1 bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 active:scale-95 transition-all"
+                                class="flex-1 bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 active:scale-95"
                                 @click="openEnrollment(course)"
                             >
                                 <CheckCircle2 class="mr-1.5 size-3.5" />
@@ -509,7 +514,7 @@ function statusBadgeInfo(status: string) {
                             </Button>
                             <div
                                 v-else
-                                class="flex-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black shadow-xs transition-all select-none"
+                                class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black shadow-xs transition-all select-none"
                                 :class="
                                     course.status !== 'abierto'
                                         ? 'border border-rose-300 bg-rose-100/90 text-rose-800 dark:border-rose-600 dark:bg-rose-950/80 dark:text-rose-200'
@@ -635,19 +640,17 @@ function statusBadgeInfo(status: string) {
                 class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8"
             >
                 <div class="flex items-center gap-2 font-medium">
-                    <GraduationCap class="size-4 text-emerald-600 dark:text-emerald-400" />
-                    <span
-                        class="font-bold text-slate-900 dark:text-white"
-                    >
+                    <GraduationCap
+                        class="size-4 text-emerald-600 dark:text-emerald-400"
+                    />
+                    <span class="font-bold text-slate-900 dark:text-white">
                         {{ systemName }}
                     </span>
-                    <span
-                        >— {{ systemSubtitle }} •
-                        {{ institutionName }}</span
-                    >
+                    <span>— {{ systemSubtitle }} • {{ institutionName }}</span>
                 </div>
                 <div class="font-medium">
-                    Gestión Institucional y Comunitaria • San Jerónimo, Cusco 2026
+                    Gestión Institucional y Comunitaria • San Jerónimo, Cusco
+                    2026
                 </div>
             </div>
         </footer>

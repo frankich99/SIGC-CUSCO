@@ -41,7 +41,8 @@ return [
     ],
 
     'sigc' => [
-        'signing_key' => env('SIGC_SIGNING_KEY', env('APP_KEY')),
+        'signing_key' => env('SIGC_SIGNING_KEY') ?: env('APP_KEY'),
+        'sgd_token' => env('SIGC_SGD_TOKEN'),
     ],
 
 ];

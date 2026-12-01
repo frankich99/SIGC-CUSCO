@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -43,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property-read User|null $instructor
  * @property-read User|null $actaCloser
  * @property-read Collection<int, CourseMaterial> $materials
+ * @property-read CourseCertificateSetting|null $certificateSetting
  * @property-read string $instructor_display_name
  */
 #[Fillable([
@@ -74,6 +76,11 @@ class Course extends Model
 {
     /** @use HasFactory<CourseFactory> */
     use HasFactory;
+
+    /**
+     * Tope máximo de minutos presenciales por sesión para alinear horario y control de permanencia.
+     */
+    public const MAX_SESSION_BLOCK_MINUTES = 240;
 
     /**
      * The accessors to append to the model's array form.
@@ -178,6 +185,30 @@ class Course extends Model
     public function materials(): HasMany
     {
         return $this->hasMany(CourseMaterial::class);
+    }
+
+    /**
+     * Configuración independiente de diseño y personalización de certificado.
+     *
+     * @return HasOne<CourseCertificateSetting, $this>
+     */
+    public function certificateSetting(): HasOne
+    {
+        return $this->hasOne(CourseCertificateSetting::class);
+    }
+
+    /**
+     * Duración esperada por sesión (en minutos), alineada al bloque horario máximo institucional.
+     */
+    public function scheduledSessionMinutes(): int
+    {
+        $totalSessions = max(1, (int) ($this->total_sessions ?: 4));
+        $hours = max(0, (int) $this->hours);
+
+        return min(
+            self::MAX_SESSION_BLOCK_MINUTES,
+            max(1, (int) round(($hours * 60) / $totalSessions)),
+        );
     }
 
     /**

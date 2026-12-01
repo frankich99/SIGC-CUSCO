@@ -405,3 +405,29 @@ test('SC-31: el QR de la sesión informa su vencimiento y cada renovación gener
     expect($second->json('url'))->not->toBe($first->json('url'))
         ->and(Carbon::parse($second->json('expires_at'))->isAfter(Carbon::parse($first->json('expires_at'))))->toBeTrue();
 });
+
+test('late exit scan after session closure recalculates sin_salida and caps scheduled block at 240 min', function () {
+    $largeCourse = kioskCourse($this->docente, [
+        'hours' => 40,
+        'total_sessions' => 4,
+    ]);
+    $enrollment = kioskEnroll($largeCourse, '46667777');
+
+    kioskMark($this, $this->docente, $largeCourse, 1, '46667777', 'entrada')->assertCreated();
+    $this->actingAs($this->docente)->postJson(route('courses.sessions.close', [$largeCourse, 1]))->assertOk();
+
+    expect(AttendanceRecord::where('enrollment_id', $enrollment->id)->sole()->status)->toBe('sin_salida');
+
+    // 4 horas completas = 240 min (100% del bloque máximo de 240 min, en lugar de 600 min imposibles)
+    Carbon::setTestNow(now()->addMinutes(240));
+    kioskMark($this, $this->docente, $largeCourse, 1, '46667777', 'salida')
+        ->assertOk()
+        ->assertJsonPath('result', 'asistida')
+        ->assertJsonPath('permanence.duration_minutes', 240)
+        ->assertJsonPath('permanence.percent', 100);
+
+    $record = AttendanceRecord::where('enrollment_id', $enrollment->id)->sole();
+    expect($record->status)->toBe('presente')
+        ->and($record->minutes_present)->toBe(240)
+        ->and($enrollment->fresh()->attended_sessions)->toBe(1);
+});

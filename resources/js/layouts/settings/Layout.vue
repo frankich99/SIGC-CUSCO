@@ -29,7 +29,9 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div
+        class="mx-auto w-full max-w-7xl min-w-0 space-y-8 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+    >
         <!-- Encabezado Institucional de Configuración -->
         <div
             class="flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-6 sm:flex-row sm:items-center dark:border-slate-800"
@@ -46,8 +48,11 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                     >
                         Configuración del Sistema
                     </h1>
-                    <p class="text-xs font-medium text-slate-600 sm:text-sm dark:text-slate-400">
-                        Administra la apariencia visual, la identidad institucional, opciones de cuenta y seguridad
+                    <p
+                        class="text-xs font-medium text-slate-600 sm:text-sm dark:text-slate-400"
+                    >
+                        Administra la apariencia visual, la identidad
+                        institucional, opciones de cuenta y seguridad
                     </p>
                 </div>
             </div>
@@ -71,7 +76,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         v-for="item in sidebarNavItems"
                         :key="toUrl(item.href)"
                         :href="item.href"
-                        class="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all whitespace-nowrap"
+                        class="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-xs font-bold whitespace-nowrap transition-all"
                         :class="
                             isCurrentOrParentUrl(item.href)
                                 ? 'bg-[#3484a5] text-white shadow-xs dark:bg-[#3484a5] dark:text-white'

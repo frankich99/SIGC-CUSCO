@@ -45,7 +45,7 @@
         <style>
             html {
                 background-color: oklch(1 0 0);
-                overflow-x: hidden;
+                overflow-x: clip;
             }
 
             html.dark {
@@ -53,8 +53,8 @@
             }
 
             body {
-                overflow-x: hidden;
-                max-width: 100vw;
+                overflow-x: clip;
+                max-width: 100%;
             }
         </style>
 
@@ -69,7 +69,7 @@
             <title>{{ config('app.name', 'SIGC-MDSJ') }}</title>
         </x-inertia::head>
     </head>
-    <body class="font-sans antialiased overflow-x-hidden min-h-screen">
+    <body class="font-sans antialiased overflow-x-clip min-h-screen">
         <x-inertia::app />
     </body>
 </html>

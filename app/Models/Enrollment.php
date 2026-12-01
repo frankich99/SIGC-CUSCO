@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\EnrollmentStatus;
+use App\Services\AcademicEvaluationService;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -89,7 +91,7 @@ class Enrollment extends Model
     {
         static::creating(function (Enrollment $enrollment) {
             if (empty($enrollment->credential_code)) {
-                $suffix = substr($enrollment->dni, -4) ?: rand(1000, 9999);
+                $suffix = $enrollment->dni ?: strtoupper(substr(md5(uniqid('', true)), 0, 8));
                 $enrollment->credential_code = "INS-{$enrollment->course_id}-{$suffix}";
             }
         });
@@ -104,7 +106,7 @@ class Enrollment extends Model
             return $value;
         }
 
-        $suffix = substr($this->dni, -4) ?: '0000';
+        $suffix = $this->dni ?: '00000000';
 
         return "INS-{$this->course_id}-{$suffix}";
     }
@@ -158,29 +160,59 @@ class Enrollment extends Model
     }
 
     /**
+     * Devuelve el estado tipado de la matrícula.
+     */
+    public function statusEnum(): EnrollmentStatus
+    {
+        return EnrollmentStatus::tryFrom($this->status) ?? EnrollmentStatus::Inscrito;
+    }
+
+    /**
+     * Determina si la matrícula fue aprobada oficialmente.
+     */
+    public function isApproved(): bool
+    {
+        return $this->status === EnrollmentStatus::Aprobado->value;
+    }
+
+    /**
+     * Determina si la matrícula fue cancelada.
+     */
+    public function isCancelled(): bool
+    {
+        return $this->status === EnrollmentStatus::Cancelado->value;
+    }
+
+    /**
      * Porcentaje de asistencia calculado respecto a las sesiones del curso.
      */
     public function getAttendancePercentageAttribute(): float
     {
-        $totalSessions = $this->course->total_sessions ?: 4;
-        if ($totalSessions <= 0) {
-            return 0.0;
+        $course = $this->relationLoaded('course')
+            ? $this->getRelation('course')
+            : $this->course()->select(['id', 'total_sessions', 'min_attendance_percentage'])->first();
+
+        if (! $course instanceof Course) {
+            return (new AcademicEvaluationService)->attendancePercentage(
+                $this->attended_sessions,
+                new Course(['total_sessions' => 4]),
+            );
         }
 
-        $cappedSessions = min($this->attended_sessions, $totalSessions);
-
-        return round(($cappedSessions / $totalSessions) * 100, 1);
+        return (new AcademicEvaluationService)->attendancePercentage($this->attended_sessions, $course);
     }
 
     /**
-     * Determina si el participante cumple los requisitos de aprobación UNSAAC:
-     * Asistencia >= 75% Y Nota Final >= 11.00
+     * Determina si el participante cumple los requisitos de aprobación UNSAAC.
      */
     public function meetsPassingCriteria(): bool
     {
-        $minAttendance = $this->course->min_attendance_percentage ?: 75;
-        $grade = ! is_null($this->final_grade) ? (float) $this->final_grade : 0.0;
+        $grade = ! is_null($this->final_grade) ? (float) $this->final_grade : null;
 
-        return $this->attendance_percentage >= $minAttendance && $grade >= 11.0;
+        return (new AcademicEvaluationService)->meetsApprovalCriteria(
+            $this->course,
+            $this->attendance_percentage,
+            $grade,
+        );
     }
 }

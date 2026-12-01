@@ -399,3 +399,56 @@ test('api certificates lookup with unknown code returns 404 with exact descripti
             'records' => [],
         ]);
 });
+
+test('course creation rejects javascript urls, nonexistent instructor and overlapping schedule', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin,
+        'email_verified_at' => now(),
+    ]);
+    $docente = User::factory()->create(['role' => UserRole::Docente]);
+
+    Course::factory()->create([
+        'instructor_id' => $docente->id,
+        'modality' => 'presencial',
+        'status' => 'abierto',
+        'start_date' => '2026-12-01',
+        'end_date' => '2026-12-10',
+        'hours' => 12,
+        'total_sessions' => 4,
+    ]);
+
+    $this->actingAs($admin)->post(route('courses.store'), [
+        'title' => 'Curso XSS URL',
+        'instructor_name' => 'Ponente Externo',
+        'virtual_meeting_url' => 'javascript:alert(1)',
+        'instructor_id' => 999999,
+        'start_date' => '2026-12-01',
+        'end_date' => '2026-12-10',
+        'hours' => 12,
+        'capacity' => 20,
+        'status' => 'abierto',
+    ])->assertSessionHasErrors(['virtual_meeting_url', 'instructor_id']);
+
+    $this->actingAs($admin)->post(route('courses.store'), [
+        'title' => 'Curso Con Cruce Horario',
+        'modality' => 'presencial',
+        'instructor_id' => $docente->id,
+        'start_date' => '2026-12-05',
+        'end_date' => '2026-12-15',
+        'hours' => 12,
+        'total_sessions' => 4,
+        'capacity' => 20,
+        'status' => 'abierto',
+    ])->assertSessionHasErrors(['instructor_id']);
+});
+
+test('material store rejects non http/https schemes', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $course = Course::factory()->create();
+
+    $this->actingAs($admin)->post(route('courses.materials.store', $course), [
+        'title' => 'Recurso malicioso',
+        'type' => 'enlace',
+        'url' => 'javascript:alert(document.cookie)',
+    ])->assertSessionHasErrors(['url']);
+});

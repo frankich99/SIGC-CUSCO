@@ -5,6 +5,7 @@ use App\Enums\UserRole;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\CertificateService;
 
 test('ciudadano puede matricularse en curso abierto con DNI valido', function () {
     $course = Course::factory()->create([
@@ -141,7 +142,7 @@ test('api de consulta de certificados retorna registros por DNI', function () {
         'hours' => 30,
     ]);
 
-    Enrollment::create([
+    $enrollment = Enrollment::create([
         'course_id' => $course->id,
         'dni' => '78901234',
         'nombres' => 'DINA',
@@ -151,8 +152,10 @@ test('api de consulta de certificados retorna registros por DNI', function () {
         'attended_sessions' => 5,
         'final_grade' => 19,
         'certificate_code' => 'CERT-TEST-78901234',
-        'certificate_hash' => hash('sha256', 'test-hash'),
         'certificate_issued_at' => now(),
+    ]);
+    $enrollment->update([
+        'certificate_hash' => CertificateService::sign($enrollment->load('course')),
     ]);
 
     $response = $this->getJson('/api/certificates/lookup?dni=78901234');

@@ -60,14 +60,12 @@ function registerAttendance(): void {
         <Head title="Registrar asistencia" />
 
         <div
-            class="min-h-[calc(100vh-8rem)] bg-slate-50 px-4 py-10 sm:px-6 dark:bg-slate-950"
+            class="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
             <Card
-                class="mx-auto max-w-lg overflow-hidden border-[#3484a5]/20 shadow-lg dark:border-[#3484a5]/40"
+                class="mx-auto max-w-xl overflow-hidden border-[#3484a5]/20 shadow-lg dark:border-[#3484a5]/40"
             >
-                <CardHeader
-                    class="bg-[#153542] text-white"
-                >
+                <CardHeader class="bg-[#153542] text-white">
                     <div class="flex items-center gap-3">
                         <div
                             class="flex size-11 items-center justify-center rounded-xl bg-white/10"

@@ -75,6 +75,27 @@ defineOptions({
                 <InputError :message="errors.email" />
             </div>
 
+            <div class="grid gap-1.5">
+                <Label
+                    for="dni"
+                    class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                >
+                    DNI (8 dígitos · opcional)
+                </Label>
+                <Input
+                    id="dni"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="8"
+                    pattern="[0-9]{8}"
+                    :tabindex="3"
+                    name="dni"
+                    placeholder="Para vincular tu credencial QR y diplomas"
+                    class="font-mono text-xs font-medium text-slate-900 dark:text-slate-100"
+                />
+                <InputError :message="errors.dni" />
+            </div>
+
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div class="grid gap-1.5">
                     <Label

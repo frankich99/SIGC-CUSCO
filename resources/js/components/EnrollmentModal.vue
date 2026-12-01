@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { formatDateRange, formatHours } from '@/lib/formatters';
 import { THEME_BUTTONS, THEME_MODAL } from '@/lib/theme';
 import { notify } from '@/lib/notify';
+import type { CourseTarget } from '@/types/courses';
 import {
     Search,
     Loader2,
@@ -36,26 +37,10 @@ import {
     Info,
 } from '@lucide/vue';
 
-interface CourseTarget {
-    id: number;
-    code: string;
-    title: string;
-    institution?: string | null;
-    hours: number;
-    capacity: number;
-    start_date: string;
-    end_date: string;
-    enrollments_count?: number;
-    available_spots?: number;
-    instructor?: {
-        name: string;
-        paterno?: string;
-    };
-}
-
 const props = defineProps<{
     course: CourseTarget | null;
     open: boolean;
+    municipalUnits?: Array<{ value: string; label: string }>;
 }>();
 
 const emit = defineEmits<{
@@ -78,20 +63,32 @@ const position = ref('');
 const employmentRegime = ref('CAS');
 const termsAccepted = ref(true);
 
-const MUNICIPAL_UNITS = [
+const MUNICIPAL_UNITS_FALLBACK = [
     { value: 'OTI', label: 'Oficina de Tecnologías de la Información (OTI)' },
     { value: 'RRHH', label: 'Subgerencia de Recursos Humanos' },
-    { value: 'SOMA', label: 'Seguridad, Salud en el Trabajo y Medio Ambiente (SOMA)' },
+    {
+        value: 'SOMA',
+        label: 'Seguridad, Salud en el Trabajo y Medio Ambiente (SOMA)',
+    },
     { value: 'GDUR', label: 'Gerencia de Desarrollo Urbano y Rural' },
     { value: 'GDSH', label: 'Gerencia de Desarrollo Social y Humano' },
     { value: 'GAF', label: 'Gerencia de Administración y Finanzas' },
-    { value: 'GSMA', label: 'Gerencia de Servicios Municipales y Medio Ambiente' },
+    {
+        value: 'GSMA',
+        label: 'Gerencia de Servicios Municipales y Medio Ambiente',
+    },
     { value: 'GDE', label: 'Gerencia de Desarrollo Económico' },
     { value: 'GAT', label: 'Gerencia de Administración Tributaria (Rentas)' },
     { value: 'PPM', label: 'Procuraduría Pública Municipal' },
     { value: 'ALC', label: 'Alcaldía y Secretaría General' },
     { value: 'EXTERNO', label: 'Participante Externo / Comunidad' },
 ];
+
+const unitOptions = computed(() =>
+    props.municipalUnits && props.municipalUnits.length > 0
+        ? props.municipalUnits
+        : MUNICIPAL_UNITS_FALLBACK,
+);
 
 const EMPLOYMENT_REGIMES = [
     'CAS',
@@ -437,9 +434,9 @@ function closeModal() {
                         >
                             Has quedado registrado formalmente en la
                             capacitación
-                            <strong class="text-[#3484a5] dark:text-[#badbe9]">{{
-                                course?.title
-                            }}</strong
+                            <strong
+                                class="text-[#3484a5] dark:text-[#badbe9]"
+                                >{{ course?.title }}</strong
                             >.
                         </p>
                     </div>
@@ -1070,7 +1067,7 @@ function closeModal() {
                                         />
                                         <span
                                             v-if="email && !isEmailValid"
-                                            class="text-[11px] font-bold text-[#296d88]"
+                                            class="text-[11px] font-bold text-red-600 dark:text-red-400"
                                         >
                                             Ingrese un correo válido con formato
                                             usuario@dominio.com
@@ -1107,7 +1104,7 @@ function closeModal() {
                                         />
                                         <span
                                             v-if="phone && !isPhoneValid"
-                                            class="text-[11px] font-bold text-[#296d88]"
+                                            class="text-[11px] font-bold text-red-600 dark:text-red-400"
                                         >
                                             El número de celular debe contener 9
                                             dígitos numéricos e iniciar con 9.
@@ -1123,26 +1120,40 @@ function closeModal() {
                                 <div
                                     class="flex items-center gap-1.5 border-b border-sky-200 pb-2 text-xs font-black text-sky-950 dark:border-sky-800 dark:text-sky-200"
                                 >
-                                    <Building2 class="size-3.5 text-[#3484a5]" />
-                                    <span>Paso 4: Clasificación Municipal (MDSJ • SERVIR)</span>
+                                    <Building2
+                                        class="size-3.5 text-[#3484a5]"
+                                    />
+                                    <span
+                                        >Paso 4: Clasificación Municipal (MDSJ •
+                                        SERVIR)</span
+                                    >
                                 </div>
 
-                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div
+                                    class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                                >
                                     <div class="space-y-1 sm:col-span-2">
                                         <Label
                                             for="org_unit"
                                             class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
-                                            <span>Unidad Orgánica / Área Municipal</span>
-                                            <span class="text-[10px] font-normal text-slate-500">Plan de Desarrollo de Personas</span>
+                                            <span
+                                                >Unidad Orgánica / Área
+                                                Municipal</span
+                                            >
+                                            <span
+                                                class="text-[10px] font-normal text-slate-500"
+                                                >Plan de Desarrollo de
+                                                Personas</span
+                                            >
                                         </Label>
                                         <select
                                             id="org_unit"
                                             v-model="organizationalUnit"
-                                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none focus:ring-2 focus:ring-[#3484a5]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:ring-2 focus:ring-[#3484a5]/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                         >
                                             <option
-                                                v-for="unit in MUNICIPAL_UNITS"
+                                                v-for="unit in unitOptions"
                                                 :key="unit.value"
                                                 :value="unit.value"
                                             >
@@ -1177,7 +1188,7 @@ function closeModal() {
                                         <select
                                             id="regime"
                                             v-model="employmentRegime"
-                                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none focus:ring-2 focus:ring-[#3484a5]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:ring-2 focus:ring-[#3484a5]/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                         >
                                             <option
                                                 v-for="r in EMPLOYMENT_REGIMES"
@@ -1221,10 +1232,10 @@ function closeModal() {
                             <!-- Banner de Error antes de enviar si existe -->
                             <div
                                 v-if="submitError"
-                                class="flex animate-in items-start gap-2.5 rounded-xl border border-sky-300 bg-sky-100 p-3 text-xs font-bold text-sky-950 fade-in dark:border-[#3484a5] dark:bg-[#153542]/60 dark:text-sky-200"
+                                class="flex animate-in items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-bold text-red-900 fade-in dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
                             >
                                 <AlertCircle
-                                    class="mt-0.5 size-4 shrink-0 text-[#296d88]"
+                                    class="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400"
                                 />
                                 <span>{{ submitError }}</span>
                             </div>

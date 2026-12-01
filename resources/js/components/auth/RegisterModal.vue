@@ -65,6 +65,7 @@ const showConfirmPassword = ref(false);
 const form = useForm({
     name: '',
     email: '',
+    dni: '',
     password: '',
     password_confirmation: '',
 });
@@ -106,7 +107,10 @@ function submitRegister() {
                         class="flex items-center gap-2 text-[11px] font-black tracking-wider text-[#3484a5] uppercase dark:text-[#badbe9]"
                     >
                         <picture class="size-4.5 shrink-0">
-                            <source srcset="/images/mdsj/escudo_sm.webp" type="image/webp" />
+                            <source
+                                srcset="/images/mdsj/escudo_sm.webp"
+                                type="image/webp"
+                            />
                             <img
                                 src="/images/mdsj/escudo_sm.png"
                                 alt="MDSJ"
@@ -140,9 +144,11 @@ function submitRegister() {
                     <!-- Validation error alert -->
                     <div
                         v-if="Object.keys(form.errors).length > 0"
-                        class="flex items-center gap-2 rounded-lg border border-sky-300 bg-sky-100 p-2.5 text-xs font-bold text-sky-950 dark:border-sky-900 dark:bg-sky-950/60 dark:text-sky-200"
+                        class="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs font-bold text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
                     >
-                        <AlertCircle class="size-4 shrink-0 text-[#296d88]" />
+                        <AlertCircle
+                            class="size-4 shrink-0 text-red-600 dark:text-red-400"
+                        />
                         <span>{{ Object.values(form.errors)[0] }}</span>
                     </div>
 
@@ -164,21 +170,47 @@ function submitRegister() {
                         />
                     </div>
 
-                    <div class="space-y-1">
-                        <Label
-                            for="register-modal-email"
-                            class="text-xs font-bold text-slate-900 dark:text-white"
-                        >
-                            Correo Electrónico
-                        </Label>
-                        <Input
-                            id="register-modal-email"
-                            v-model="form.email"
-                            type="email"
-                            placeholder="correo@ejemplo.com"
-                            class="h-9 text-xs font-medium"
-                            required
-                        />
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div class="space-y-1">
+                            <Label
+                                for="register-modal-email"
+                                class="text-xs font-bold text-slate-900 dark:text-white"
+                            >
+                                Correo Electrónico
+                            </Label>
+                            <Input
+                                id="register-modal-email"
+                                v-model="form.email"
+                                type="email"
+                                placeholder="correo@ejemplo.com"
+                                class="h-9 text-xs font-medium"
+                                required
+                            />
+                        </div>
+
+                        <div class="space-y-1">
+                            <Label
+                                for="register-modal-dni"
+                                class="text-xs font-bold text-slate-900 dark:text-white"
+                            >
+                                DNI (opcional)
+                            </Label>
+                            <Input
+                                id="register-modal-dni"
+                                :model-value="form.dni"
+                                @update:model-value="
+                                    (val) =>
+                                        (form.dni = String(val)
+                                            .replace(/\D/g, '')
+                                            .slice(0, 8))
+                                "
+                                type="text"
+                                inputmode="numeric"
+                                maxlength="8"
+                                placeholder="8 dígitos (para QR)"
+                                class="h-9 font-mono text-xs font-medium"
+                            />
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

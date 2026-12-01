@@ -6,6 +6,7 @@ use App\Models\AttendanceRecord;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\CertificateService;
 
 test('CP-06 session attendance records successfully and updates count', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
@@ -204,15 +205,32 @@ test('CP-08b reopen acta resets closure status and allows editing', function () 
         'acta_closed_by' => $admin->id,
     ]);
 
+    $issued = Enrollment::create([
+        'course_id' => $course->id,
+        'dni' => '71239988',
+        'nombres' => 'SOFIA',
+        'paterno' => 'QUISPE',
+        'email' => 'sofia@unsaac.edu.pe',
+        'status' => 'aprobado',
+        'final_grade' => 18.0,
+        'certificate_code' => 'CERT-REOPEN-001',
+        'certificate_hash' => hash('sha256', 'prev-hash'),
+        'certificate_issued_at' => now(),
+    ]);
+
     expect($course->isActaClosed())->toBeTrue();
 
     $response = $this->actingAs($admin)->post(route('courses.acta.reopen', $course->id));
     $response->assertSessionHas('success');
 
     $course->refresh();
+    $issued->refresh();
     expect($course->isActaClosed())->toBeFalse();
     expect($course->acta_closed_at)->toBeNull();
     expect($course->acta_closed_by)->toBeNull();
+    expect($issued->certificate_code)->toBeNull();
+    expect($issued->certificate_hash)->toBeNull();
+    expect($issued->certificate_issued_at)->toBeNull();
 });
 
 test('CP-09 bulk certificate generation assigns codes and SHA-256 digital hashes', function () {
@@ -335,7 +353,7 @@ test('CP-11 certificate lookup API returns enriched official payload with qr and
         'status' => CourseStatus::Concluido,
     ]);
 
-    Enrollment::create([
+    $enrollment = Enrollment::create([
         'course_id' => $course->id,
         'dni' => '99887766',
         'nombres' => 'CARLOS',
@@ -344,30 +362,47 @@ test('CP-11 certificate lookup API returns enriched official payload with qr and
         'status' => 'aprobado',
         'final_grade' => 20.0,
         'certificate_code' => 'CERT-2026-UNSAAC-006-9988',
-        'certificate_hash' => hash('sha256', 'test-hash-payload'),
         'certificate_issued_at' => now(),
     ]);
+    $enrollment->update([
+        'certificate_hash' => CertificateService::sign($enrollment->load('course')),
+    ]);
 
-    $response = $this->getJson('/api/certificates/lookup?dni=99887766');
+    $response = $this->getJson('/api/certificates/lookup?code=CERT-2026-UNSAAC-006-9988');
 
     $response->assertOk()
         ->assertJson([
             'success' => true,
-            'dni' => '99887766',
+            'dni' => '****7766',
         ]);
 
     $data = $response->json('records.0');
     expect($data)->not->toBeNull();
-    expect($data['dni'])->toBe('99887766');
+    expect($data['dni'])->toBe('****7766');
     expect($data['student_name'])->toBe('CARLOS MAMANI');
     expect($data['final_grade'])->toBe('20.00');
     expect($data['final_grade_text'])->toContain('Veinte');
-    expect($data['verification_url'])->toContain('99887766');
+    expect($data['signature_valid'])->toBeTrue();
+    expect($data['qr_permanent'])->toBeTrue();
+    expect($data['verification_url'])
+        ->toContain('/certificates/verify/CERT-2026-UNSAAC-006-9988?sig=')
+        ->not->toContain('99887766');
     expect($data['qr_svg'])->toContain('<svg');
     expect($data['modules'])->toBeArray()->and(count($data['modules']))->toBeGreaterThanOrEqual(1);
+    expect($data['template_config'])->toBeArray();
+
+    $this->postJson(route('certificates.verify_integrity'), [
+        'certificate_code' => 'CERT-2026-UNSAAC-006-9988',
+        'certificate_hash' => $enrollment->certificate_hash,
+    ])->assertOk()
+        ->assertJson([
+            'verified' => true,
+            'signature_valid' => true,
+            'hash_matched' => true,
+        ]);
 });
 
-test('CP-12 permanent verification route redirects to certificate page with dni and code', function () {
+test('CP-12 permanent verification route redirects to certificate page with code without leaking dni', function () {
     $course = Course::create([
         'code' => 'SIGC-TEST-007',
         'title' => 'Ciberseguridad y Ethical Hacking',
@@ -391,9 +426,10 @@ test('CP-12 permanent verification route redirects to certificate page with dni 
 
     $response = $this->get(route('certificates.verify', 'CERT-2026-UNSAAC-007-3344'));
     $response->assertRedirect(route('certificates.index', [
-        'dni' => '33445566',
         'code' => 'CERT-2026-UNSAAC-007-3344',
     ]));
+    expect((string) $response->headers->get('Location'))
+        ->not->toContain('33445566');
 });
 
 test('bloquea el registro de asistencia cuando el acta esta cerrada', function () {
@@ -507,4 +543,96 @@ test('no emite certificado individual sin requisitos academicos', function () {
     $response->assertSessionHasErrors(['certificate']);
     $enrollment->refresh();
     expect($enrollment->certificate_code)->toBeNull();
+});
+
+test('course with zero minimum attendance approves and issues certificates even with zero attended sessions', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+    $course = Course::create([
+        'code' => 'SIGC-ZERO-ATT',
+        'title' => 'Seminario Asincrónico Sin Mínimo',
+        'start_date' => now()->format('Y-m-d'),
+        'end_date' => now()->addDays(3)->format('Y-m-d'),
+        'hours' => 10,
+        'total_sessions' => 4,
+        'min_attendance_percentage' => 0,
+        'capacity' => 20,
+        'status' => CourseStatus::EnCurso,
+    ]);
+
+    $enrollment = Enrollment::create([
+        'course_id' => $course->id,
+        'dni' => '70998877',
+        'nombres' => 'VALERIA',
+        'paterno' => 'ROJAS',
+        'email' => 'valeria.rojas@example.com',
+        'status' => 'en_curso',
+        'attended_sessions' => 0,
+        'final_grade' => 14.0,
+    ]);
+
+    $this->actingAs($admin)->post(route('courses.acta.close', $course))
+        ->assertSessionHas('success');
+
+    expect($enrollment->fresh()->status)->toBe('aprobado');
+
+    $this->actingAs($admin)->post(route('courses.certificates.bulk-issue', $course))
+        ->assertSessionHas('success');
+
+    $enrollment->refresh();
+    expect($enrollment->certificate_code)->not->toBeNull()
+        ->and(CertificateService::verifySignature($enrollment->load('course')))->toBeTrue();
+});
+
+test('staff can export acta csv with utf8 bom while unauthorized roles get 403', function () {
+    $owner = User::factory()->create(['role' => UserRole::Docente]);
+    $otherDocente = User::factory()->create(['role' => UserRole::Docente]);
+    $participant = User::factory()->create(['role' => UserRole::Participante]);
+
+    $course = Course::factory()->create([
+        'code' => 'SIGC-ACTA-CSV',
+        'instructor_id' => $owner->id,
+        'status' => CourseStatus::Concluido,
+    ]);
+
+    Enrollment::create([
+        'course_id' => $course->id,
+        'dni' => '71234567',
+        'nombres' => 'JOSÉ',
+        'paterno' => 'PEÑA',
+        'email' => 'jose.pena@example.com',
+        'status' => 'aprobado',
+        'attended_sessions' => 4,
+        'final_grade' => 17.0,
+    ]);
+
+    $this->actingAs($otherDocente)->get(route('courses.reports.acta-csv', $course))->assertForbidden();
+    $this->actingAs($participant)->get(route('courses.reports.acta-csv', $course))->assertForbidden();
+
+    $response = $this->actingAs($owner)->get(route('courses.reports.acta-csv', $course));
+
+    $response->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    $content = $response->getContent();
+    expect($content)->toStartWith("\xEF\xBB\xBF")
+        ->and($content)->toContain('71234567')
+        ->and($content)->toContain('JOSÉ PEÑA');
+});
+
+test('docente cannot reopen closed acta even as assigned instructor while admin succeeds', function () {
+    $docente = User::factory()->create(['role' => UserRole::Docente]);
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+    $course = Course::factory()->create([
+        'instructor_id' => $docente->id,
+        'status' => CourseStatus::Concluido,
+        'acta_closed_at' => now(),
+        'acta_closed_by' => $admin->id,
+    ]);
+
+    $this->actingAs($docente)->post(route('courses.acta.reopen', $course))->assertForbidden();
+
+    $this->actingAs($admin)->post(route('courses.acta.reopen', $course))->assertSessionHas('success');
+    expect($course->fresh()->acta_closed_at)->toBeNull();
 });

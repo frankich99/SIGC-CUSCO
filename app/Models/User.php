@@ -84,6 +84,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Vincula automáticamente las matrículas previas registradas con el mismo DNI sin usuario asignado.
+     */
+    public function linkEnrollmentsByDni(): int
+    {
+        if (empty($this->dni)) {
+            return 0;
+        }
+
+        return Enrollment::query()
+            ->whereNull('user_id')
+            ->where('dni', $this->dni)
+            ->update(['user_id' => $this->id]);
+    }
+
+    /**
      * Matrículas del usuario como participante.
      *
      * @return HasMany<Enrollment, $this>

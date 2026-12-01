@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\EnrollmentStatus;
+use App\Models\AttendanceMark;
 use App\Models\AttendanceRecord;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -127,7 +129,7 @@ class AttendanceService
                 ->lockForUpdate()
                 ->first();
 
-            $now = $timestamp ? Carbon::instance($timestamp) : now();
+            $now = $timestamp ? Carbon::instance($timestamp) : Carbon::now();
             $actualAction = $action;
 
             if ($action === 'auto') {
@@ -139,11 +141,13 @@ class AttendanceService
                     'course_id' => $lockedCourse->getKey(),
                     'enrollment_id' => $lockedEnrollment->getKey(),
                     'session_number' => $session,
-                    'status' => 'presente',
+                    // Un solo ingreso sin salida aún no acredita asistencia definitiva.
+                    'status' => $actualAction === 'check_in' ? 'sin_salida' : 'parcial',
                     'method' => $method,
                     'check_in_at' => $actualAction === 'check_in' ? $now : null,
                     'check_out_at' => $actualAction === 'check_out' ? $now : null,
                     'minutes_attended' => 0,
+                    'minutes_present' => $actualAction === 'check_out' ? 0 : null,
                     'recorded_at' => $now,
                     'recorded_by' => $recordedBy !== null ? (int) $recordedBy : null,
                 ]);
@@ -155,16 +159,42 @@ class AttendanceService
                 }
 
                 if ($record->check_in_at && $record->check_out_at) {
-                    $record->minutes_attended = max(0, (int) $record->check_in_at->diffInMinutes($record->check_out_at));
+                    $minutes = max(0, (int) $record->check_in_at->diffInMinutes($record->check_out_at));
+                    $expectedMinutes = $lockedCourse->scheduledSessionMinutes();
+                    $percent = ($minutes / $expectedMinutes) * 100;
+
+                    $record->minutes_attended = $minutes;
+                    $record->minutes_present = $minutes;
+                    $record->status = $percent >= AttendancePermanenceService::MIN_PERMANENCE_PERCENT
+                        ? 'presente'
+                        : 'parcial';
                 }
 
                 $record->method = $method;
+                $record->recorded_at = $now;
                 $record->save();
             }
 
+            $markType = $actualAction === 'check_in' ? AttendanceMark::TYPE_ENTRY : AttendanceMark::TYPE_EXIT;
+            AttendanceMark::firstOrCreate(
+                [
+                    'enrollment_id' => $lockedEnrollment->getKey(),
+                    'session_number' => $session,
+                    'type' => $markType,
+                ],
+                [
+                    'course_id' => $lockedCourse->getKey(),
+                    'origin' => AttendanceMark::ORIGIN_DNI_READER,
+                    'marked_at' => $now,
+                    'recorded_by' => $recordedBy !== null ? (int) $recordedBy : null,
+                ],
+            );
+
             $lockedEnrollment->update([
                 'attended_sessions' => $this->recalculate($lockedEnrollment),
-                'status' => $lockedEnrollment->status === 'inscrito' ? 'en_curso' : $lockedEnrollment->status,
+                'status' => $lockedEnrollment->status === EnrollmentStatus::Inscrito->value
+                    ? EnrollmentStatus::EnCurso->value
+                    : $lockedEnrollment->status,
             ]);
 
             return [
@@ -260,7 +290,9 @@ class AttendanceService
 
         $enrollment->update([
             'attended_sessions' => $this->recalculate($enrollment),
-            'status' => $enrollment->status === 'inscrito' ? 'en_curso' : $enrollment->status,
+            'status' => $enrollment->status === EnrollmentStatus::Inscrito->value
+                ? EnrollmentStatus::EnCurso->value
+                : $enrollment->status,
         ]);
 
         return $record;

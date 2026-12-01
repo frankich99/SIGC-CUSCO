@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AttendanceStatus;
 use Database\Factories\AttendanceRecordFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,7 +38,10 @@ class AttendanceRecord extends Model
      *
      * @var list<string>
      */
-    public const COUNTED_STATUSES = ['presente', 'tardanza'];
+    public const COUNTED_STATUSES = [
+        AttendanceStatus::Presente->value,
+        AttendanceStatus::Tardanza->value,
+    ];
 
     /**
      * Todos los estados válidos del registro de asistencia.
@@ -45,10 +49,24 @@ class AttendanceRecord extends Model
      *
      * @var list<string>
      */
-    public const STATUSES = ['presente', 'tardanza', 'falta', 'parcial', 'sin_salida'];
+    public const STATUSES = [
+        AttendanceStatus::Presente->value,
+        AttendanceStatus::Tardanza->value,
+        AttendanceStatus::Falta->value,
+        AttendanceStatus::Parcial->value,
+        AttendanceStatus::SinSalida->value,
+    ];
 
     /** @use HasFactory<AttendanceRecordFactory> */
     use HasFactory;
+
+    /**
+     * Devuelve el estado tipado de asistencia.
+     */
+    public function statusEnum(): AttendanceStatus
+    {
+        return AttendanceStatus::tryFrom($this->status) ?? AttendanceStatus::Falta;
+    }
 
     /**
      * @var list<string>

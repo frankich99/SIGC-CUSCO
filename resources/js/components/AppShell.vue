@@ -17,11 +17,11 @@ const isOpen = usePage().props.sidebarOpen;
 <template>
     <div
         v-if="variant === 'header'"
-        class="flex min-h-screen w-full flex-col overflow-x-hidden"
+        class="flex min-h-screen w-full flex-col overflow-x-clip"
     >
         <slot />
     </div>
-    <SidebarProvider v-else :default-open="isOpen" class="overflow-x-hidden">
+    <SidebarProvider v-else :default-open="isOpen" class="overflow-x-clip">
         <slot />
     </SidebarProvider>
 </template>

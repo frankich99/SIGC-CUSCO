@@ -37,10 +37,10 @@ defineOptions({
 
     <h1 class="sr-only">Configuración de seguridad</h1>
 
-    <div class="max-w-3xl space-y-8">
+    <div class="w-full min-w-0 space-y-8">
         <!-- Tarjeta de Contraseña -->
         <div
-            class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900 space-y-6"
+            class="space-y-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
         >
             <Heading
                 variant="small"
@@ -63,7 +63,9 @@ defineOptions({
                 v-slot="{ errors, processing }"
             >
                 <div class="grid gap-2">
-                    <Label for="current_password" class="text-xs font-bold">Contraseña actual</Label>
+                    <Label for="current_password" class="text-xs font-bold"
+                        >Contraseña actual</Label
+                    >
                     <PasswordInput
                         id="current_password"
                         name="current_password"
@@ -75,7 +77,9 @@ defineOptions({
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password" class="text-xs font-bold">Nueva contraseña</Label>
+                    <Label for="password" class="text-xs font-bold"
+                        >Nueva contraseña</Label
+                    >
                     <PasswordInput
                         id="password"
                         name="password"

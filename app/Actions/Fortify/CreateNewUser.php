@@ -15,19 +15,32 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Validate and create a newly registered user.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, string|null>  $input
      */
     public function create(array $input): User
     {
+        if (array_key_exists('dni', $input)) {
+            $cleanDni = trim((string) $input['dni']);
+            $input['dni'] = $cleanDni !== '' ? $cleanDni : null;
+        }
+
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+        ], [
+            'dni.regex' => 'El DNI debe contener exactamente 8 dígitos numéricos.',
+            'dni.unique' => 'Este DNI ya se encuentra registrado en el sistema.',
         ])->validate();
 
-        return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
+        $user = User::create([
+            'name' => (string) $input['name'],
+            'email' => (string) $input['email'],
+            'dni' => $input['dni'] ?? null,
+            'password' => (string) $input['password'],
         ]);
+
+        $user->linkEnrollmentsByDni();
+
+        return $user;
     }
 }

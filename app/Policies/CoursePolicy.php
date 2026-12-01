@@ -44,7 +44,23 @@ class CoursePolicy
      */
     public function manageAttendance(User $user, Course $course): bool
     {
-        return $user->isAdmin() || ($user->isDocente() && $course->instructor_id === $user->id);
+        return $this->update($user, $course);
+    }
+
+    /**
+     * Determine whether the user can manage academic activity (attendance, grades, acta closure, materials, reports).
+     */
+    public function manageAcademic(User $user, Course $course): bool
+    {
+        return $this->update($user, $course);
+    }
+
+    /**
+     * Determine whether the user can reopen a closed official acta.
+     */
+    public function reopenActa(User $user, Course $course): bool
+    {
+        return $user->isAdmin();
     }
 
     /**

@@ -4,57 +4,16 @@ namespace App\Services;
 
 use App\Models\Course;
 use App\Models\Enrollment;
-use BaconQrCode\Renderer\Color\Rgb;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\Fill;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Illuminate\Support\Carbon;
 
 class CertificateService
 {
     /**
-     * Meses oficiales en español para certificaciones académicas.
-     *
-     * @var array<int, string>
-     */
-    protected static array $spanishMonths = [
-        1 => 'enero',
-        2 => 'febrero',
-        3 => 'marzo',
-        4 => 'abril',
-        5 => 'mayo',
-        6 => 'junio',
-        7 => 'julio',
-        8 => 'agosto',
-        9 => 'setiembre',
-        10 => 'octubre',
-        11 => 'noviembre',
-        12 => 'diciembre',
-    ];
-
-    /**
      * Formatea una fecha en prosa formal en español: "08 de octubre de 2026".
      */
     public static function formatSpanishDate(Carbon|\DateTimeInterface|string|null $date): string
     {
-        if (! $date) {
-            $month = self::$spanishMonths[(int) date('n')];
-
-            return date('d').' de '.$month.' de '.date('Y');
-        }
-
-        try {
-            $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
-            $day = str_pad((string) $carbon->day, 2, '0', STR_PAD_LEFT);
-            $month = self::$spanishMonths[$carbon->month] ?? $carbon->format('F');
-            $year = $carbon->year;
-
-            return "{$day} de {$month} de {$year}";
-        } catch (\Throwable) {
-            return $date instanceof \DateTimeInterface ? $date->format('d/m/Y') : (string) $date;
-        }
+        return (new SpanishAcademicFormatter)->formatDate($date);
     }
 
     /**
@@ -65,46 +24,7 @@ class CertificateService
      */
     public static function formatSpanishDateRange(Carbon|\DateTimeInterface|string|null $start, Carbon|\DateTimeInterface|string|null $end): string
     {
-        if (! $start && ! $end) {
-            $month = self::$spanishMonths[(int) date('n')];
-
-            return "del 01 al 31 de {$month} de ".date('Y');
-        }
-
-        try {
-            $carbonStart = $start ? ($start instanceof Carbon ? $start : Carbon::parse($start)) : null;
-            $carbonEnd = $end ? ($end instanceof Carbon ? $end : Carbon::parse($end)) : null;
-
-            if ($carbonStart && ! $carbonEnd) {
-                return 'a partir del '.self::formatSpanishDate($carbonStart);
-            }
-
-            if (! $carbonStart && $carbonEnd) {
-                return 'al '.self::formatSpanishDate($carbonEnd);
-            }
-
-            /** @var Carbon $carbonStart */
-            /** @var Carbon $carbonEnd */
-            $startDay = str_pad((string) $carbonStart->day, 2, '0', STR_PAD_LEFT);
-            $endDay = str_pad((string) $carbonEnd->day, 2, '0', STR_PAD_LEFT);
-            $startMonth = self::$spanishMonths[$carbonStart->month] ?? '';
-            $endMonth = self::$spanishMonths[$carbonEnd->month] ?? '';
-
-            if ($carbonStart->year === $carbonEnd->year) {
-                if ($carbonStart->month === $carbonEnd->month) {
-                    return "del {$startDay} al {$endDay} de {$endMonth} de {$carbonEnd->year}";
-                }
-
-                return "del {$startDay} de {$startMonth} al {$endDay} de {$endMonth} de {$carbonEnd->year}";
-            }
-
-            return "del {$startDay} de {$startMonth} de {$carbonStart->year} al {$endDay} de {$endMonth} de {$carbonEnd->year}";
-        } catch (\Throwable) {
-            $startStr = $start instanceof \DateTimeInterface ? $start->format('d/m/Y') : (string) ($start ?? '');
-            $endStr = $end instanceof \DateTimeInterface ? $end->format('d/m/Y') : (string) ($end ?? '');
-
-            return "del {$startStr} al {$endStr}";
-        }
+        return (new SpanishAcademicFormatter)->formatDateRange($start, $end);
     }
 
     /**
@@ -112,27 +32,7 @@ class CertificateService
      */
     public static function formatGradeText(?float $grade): string
     {
-        if ($grade === null) {
-            return 'Acreditado por Participación';
-        }
-
-        $rounded = (int) round($grade);
-
-        $gradeTexts = [
-            20 => 'Veinte (20) - Sobresaliente con Excelencia',
-            19 => 'Diecinueve (19) - Sobresaliente',
-            18 => 'Dieciocho (18) - Distinguido',
-            17 => 'Diecisiete (17) - Muy Bueno',
-            16 => 'Dieciséis (16) - Bueno',
-            15 => 'Quince (15) - Aprobado',
-            14 => 'Catorce (14) - Aprobado',
-            13 => 'Trece (13) - Regular',
-            12 => 'Doce (12) - Regular',
-            11 => 'Once (11) - Regular',
-            10 => 'Diez (10) - Desaprobado',
-        ];
-
-        return $gradeTexts[$rounded] ?? number_format($grade, 2);
+        return (new SpanishAcademicFormatter)->formatGradeText($grade);
     }
 
     /**
@@ -140,16 +40,7 @@ class CertificateService
      */
     public static function generateQrSvg(string $url, int $size = 200): string
     {
-        $renderer = new ImageRenderer(
-            new RendererStyle($size, 1, null, null, Fill::uniformColor(new Rgb(255, 255, 255), new Rgb(15, 23, 42))),
-            new SvgImageBackEnd
-        );
-
-        $writer = new Writer($renderer);
-        $svg = $writer->writeString($url);
-
-        // Limpiar encabezado XML si está presente para inserción directa en HTML
-        return (string) preg_replace('/<\?xml.*?\?>/i', '', $svg);
+        return (new QrSvgGenerator)->generate($url, $size);
     }
 
     /**
@@ -323,6 +214,7 @@ class CertificateService
     public static function signaturePayload(Enrollment $enrollment): string
     {
         $course = $enrollment->course;
+        $grade = $enrollment->final_grade !== null ? (float) $enrollment->final_grade : 0.0;
 
         return implode('|', [
             'SIGC-UNSAAC',
@@ -331,7 +223,7 @@ class CertificateService
             $enrollment->full_name,
             (string) $course->code,
             (string) $course->hours,
-            number_format((float) ($enrollment->final_grade ?? 20.0), 2),
+            number_format($grade, 2),
         ]);
     }
 
@@ -340,7 +232,60 @@ class CertificateService
      */
     public static function sign(Enrollment $enrollment): string
     {
+        if ($enrollment->final_grade === null) {
+            throw new \InvalidArgumentException('No se puede firmar un certificado sin calificación vigesimal registrada.');
+        }
+
         return hash_hmac('sha256', self::signaturePayload($enrollment), (string) config('services.sigc.signing_key'));
+    }
+
+    /**
+     * Genera la firma HMAC permanente (sin vencimiento) del enlace QR del certificado.
+     */
+    public static function makeQrSignature(Enrollment $enrollment): string
+    {
+        if (empty($enrollment->certificate_code) || empty($enrollment->certificate_hash)) {
+            return '';
+        }
+
+        $message = implode('|', [
+            'SIGC-QR-V2',
+            (string) $enrollment->certificate_code,
+            (string) $enrollment->certificate_hash,
+            (string) $enrollment->course_id,
+        ]);
+
+        return substr(hash_hmac('sha256', $message, (string) config('services.sigc.signing_key')), 0, 32);
+    }
+
+    /**
+     * Valida en tiempo constante la firma criptográfica del QR permanente del certificado.
+     */
+    public static function verifyQrSignature(Enrollment $enrollment, ?string $signature): bool
+    {
+        if (empty($signature) || empty($enrollment->certificate_code) || empty($enrollment->certificate_hash)) {
+            return false;
+        }
+
+        $expected = self::makeQrSignature($enrollment);
+        if ($expected === '') {
+            return false;
+        }
+
+        return hash_equals($expected, strtolower(trim($signature)));
+    }
+
+    /**
+     * Enmascara un DNI para vistas públicas sin exponer el documento completo.
+     */
+    public static function maskDni(?string $dni): string
+    {
+        $clean = trim((string) $dni);
+        if (strlen($clean) <= 4) {
+            return str_repeat('*', strlen($clean));
+        }
+
+        return str_repeat('*', strlen($clean) - 4).substr($clean, -4);
     }
 
     /**
@@ -348,7 +293,7 @@ class CertificateService
      */
     public static function verifySignature(Enrollment $enrollment): bool
     {
-        if (empty($enrollment->certificate_hash)) {
+        if (empty($enrollment->certificate_code) || empty($enrollment->certificate_hash) || $enrollment->final_grade === null) {
             return false;
         }
 
@@ -360,55 +305,82 @@ class CertificateService
      *
      * @return array<string, mixed>
      */
-    public static function getCertificatePayload(Enrollment $enrollment): array
+    public static function getCertificatePayload(Enrollment $enrollment, bool $includeGrade = true, bool $maskDni = false): array
     {
         $course = $enrollment->course;
+        $config = app(CourseCertificateConfigService::class)->resolveForRender($course);
         $formattedStart = Carbon::parse($course->start_date)->format('d/m/Y');
         $formattedEnd = Carbon::parse($course->end_date)->format('d/m/Y');
 
         // El código y la huella solo se persisten en la emisión oficial (acta cerrada).
         // Aquí se calculan en memoria para mostrar el diploma sin escribir en una ruta de lectura.
         $certCode = $enrollment->certificate_code ?: self::makeCertificateCode($enrollment);
-        $certHash = $enrollment->certificate_hash ?: self::sign($enrollment);
+        $hasGrade = $enrollment->final_grade !== null;
+        $certHash = $enrollment->certificate_hash ?: ($hasGrade ? self::sign($enrollment) : null);
+        $signatureValid = ! empty($enrollment->certificate_code) && ! empty($enrollment->certificate_hash)
+            ? self::verifySignature($enrollment)
+            : false;
+
+        $issuedBaseDate = ! empty($config['issue_date_override'])
+            ? Carbon::parse((string) $config['issue_date_override'])
+            : ($enrollment->certificate_issued_at ?? $course->end_date ?? now());
 
         $issuedAt = $enrollment->certificate_issued_at
             ? $enrollment->certificate_issued_at->format('d/m/Y')
-            : $formattedEnd;
+            : (! empty($config['issue_date_override']) ? $issuedBaseDate->format('d/m/Y') : $formattedEnd);
 
-        // URL permanente que nunca expira para validación online directa
-        $verificationUrl = url("/certificates?dni={$enrollment->dni}&code={$certCode}");
+        $qrSignature = (! empty($enrollment->certificate_code) && ! empty($enrollment->certificate_hash))
+            ? self::makeQrSignature($enrollment)
+            : '';
+
+        // URL permanente sin vencimiento y sin DNI en querystring (Ley N.º 29733)
+        $verificationUrl = route('certificates.verify', ['code' => $certCode]);
+        if ($qrSignature !== '') {
+            $verificationUrl .= '?sig='.$qrSignature;
+        }
 
         // SVG QR nítido permanente
-        $qrSvg = self::generateQrSvg($verificationUrl, 220);
+        $qrSvg = ! empty($config['show_qr'])
+            ? self::generateQrSvg($verificationUrl, 220)
+            : '';
 
-        // Módulos
-        $modules = self::getCourseModules($course);
+        // Módulos del temario (personalizados o extraídos del curso)
+        $modules = is_array($config['modules'] ?? null) ? $config['modules'] : self::getCourseModules($course);
 
-        $gradeNumeric = $enrollment->final_grade !== null ? (float) $enrollment->final_grade : 20.0;
-        $gradeFormatted = number_format($gradeNumeric, 2);
-        $gradeText = self::formatGradeText($gradeNumeric);
+        $gradeNumeric = $hasGrade ? (float) $enrollment->final_grade : null;
+        $showGrade = $includeGrade && ! empty($config['show_grade']);
+        $gradeFormatted = $showGrade
+            ? ($gradeNumeric !== null ? number_format($gradeNumeric, 2) : null)
+            : null;
+        $gradeText = $showGrade
+            ? ($gradeNumeric !== null ? self::formatGradeText($gradeNumeric) : 'Pendiente de calificación')
+            : 'Calificación reservada (configuración del evento)';
 
         $dateRangeFormal = self::formatSpanishDateRange($course->start_date, $course->end_date);
-        $issuedDate = $enrollment->certificate_issued_at ?? $course->end_date ?? now();
-        $issuedFormal = self::formatSpanishDate($issuedDate);
-        $cityIssuedFormal = "Cusco, {$issuedFormal}";
+        $issuedFormal = self::formatSpanishDate($issuedBaseDate);
+        $cityName = trim((string) ($config['issue_city'] ?? 'Cusco')) ?: 'Cusco';
+        $cityIssuedFormal = "{$cityName}, {$issuedFormal}";
+        $maskedDni = self::maskDni($enrollment->dni);
 
         return [
             'id' => $enrollment->id,
-            'dni' => $enrollment->dni,
+            'course_id' => $course->id,
+            'dni' => $maskDni ? $maskedDni : $enrollment->dni,
+            'dni_masked' => $maskedDni,
             'student_name' => $enrollment->full_name,
             'full_name' => $enrollment->full_name,
             'course_code' => $course->code,
             'course_title' => $course->title,
-            'institution' => $course->institution,
+            'institution' => (string) ($config['institution_header'] ?? $course->institution),
             'hours' => $course->hours,
+            'attendance_percentage' => $enrollment->attendance_percentage,
             'start_date' => $formattedStart,
             'end_date' => $formattedEnd,
             'date_range_formal' => $dateRangeFormal,
             'issued_date_formal' => $issuedFormal,
             'city_issued_formal' => $cityIssuedFormal,
-            'instructor_name' => $course->instructor_display_name,
-            'instructor_title' => 'Docente Principal e Investigador',
+            'instructor_name' => (string) ($config['instructor_signer_name'] ?? $course->instructor_display_name),
+            'instructor_title' => (string) ($config['instructor_signer_title'] ?? 'Docente Principal e Investigador'),
             'status' => $enrollment->status,
             'final_grade' => $gradeFormatted,
             'final_grade_text' => $gradeText,
@@ -416,10 +388,14 @@ class CertificateService
             'grade_text' => $gradeText,
             'certificate_code' => $certCode,
             'certificate_hash' => $certHash,
+            'signature_valid' => $signatureValid,
+            'qr_signature' => $qrSignature,
+            'qr_permanent' => true,
             'certificate_issued_at' => $issuedAt,
             'verification_url' => $verificationUrl,
             'qr_svg' => $qrSvg,
             'modules' => $modules,
+            'template_config' => $config,
         ];
     }
 }

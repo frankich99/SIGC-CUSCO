@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 
 export interface BrandingPreset {
     key: string;
@@ -15,7 +15,8 @@ export const BRANDING_PRESETS: BrandingPreset[] = [
     {
         key: 'mdsj',
         label: 'MDSJ San Jerónimo',
-        description: 'Municipalidad Distrital de San Jerónimo (Azul Institucional)',
+        description:
+            'Municipalidad Distrital de San Jerónimo (Azul Institucional)',
         color: '#3484a5',
         institutionName: 'Municipalidad Distrital de San Jerónimo',
         systemName: 'SIGC-MDSJ',
@@ -25,7 +26,8 @@ export const BRANDING_PRESETS: BrandingPreset[] = [
     {
         key: 'unsaac',
         label: 'UNSAAC Cusco',
-        description: 'Universidad Nacional de San Antonio Abad del Cusco (Granate)',
+        description:
+            'Universidad Nacional de San Antonio Abad del Cusco (Granate)',
         color: '#800020',
         institutionName: 'Universidad Nacional de San Antonio Abad del Cusco',
         systemName: 'SIGC-UNSAAC',
@@ -39,7 +41,8 @@ export const BRANDING_PRESETS: BrandingPreset[] = [
         color: '#059669',
         institutionName: 'Dirección Regional de Educación Cusco',
         systemName: 'SIGC-DREC',
-        systemSubtitle: 'Plataforma Oficial de Capacitación Docente y Administrativa',
+        systemSubtitle:
+            'Plataforma Oficial de Capacitación Docente y Administrativa',
         logoUrl: '/images/escudo.png',
     },
     {
@@ -49,7 +52,8 @@ export const BRANDING_PRESETS: BrandingPreset[] = [
         color: '#1e40af',
         institutionName: 'Gobierno Regional del Cusco',
         systemName: 'SIGC-GORE',
-        systemSubtitle: 'Sistema Integrado de Formación y Certificación Continua',
+        systemSubtitle:
+            'Sistema Integrado de Formación y Certificación Continua',
         logoUrl: '/images/escudo.png',
     },
     {
@@ -59,7 +63,8 @@ export const BRANDING_PRESETS: BrandingPreset[] = [
         color: '#7c3aed',
         institutionName: 'Instituto de Educación Superior Tecnológico',
         systemName: 'SIGC-TECH',
-        systemSubtitle: 'Centro de Formación Tecnológica y Competencias Digitales',
+        systemSubtitle:
+            'Centro de Formación Tecnológica y Competencias Digitales',
         logoUrl: '/images/escudo.png',
     },
     {
@@ -119,7 +124,10 @@ export function adjustHex(hex: string, percent: number): string {
 export function hexToHsl(hex: string): { h: number; s: number; l: number } {
     let cleanHex = hex.replace('#', '');
     if (cleanHex.length === 3) {
-        cleanHex = cleanHex.split('').map((c) => c + c).join('');
+        cleanHex = cleanHex
+            .split('')
+            .map((c) => c + c)
+            .join('');
     }
     const num = parseInt(cleanHex, 16);
     if (isNaN(num)) return { h: 197, s: 52, l: 43 };
@@ -177,11 +185,17 @@ export function applyBrandingCssVariables(color: string) {
 
     // Tailwind compatibility mapping
     root.style.setProperty('--color-institutional', color);
-    root.style.setProperty('--color-institutional-hover', adjustHex(color, -12));
+    root.style.setProperty(
+        '--color-institutional-hover',
+        adjustHex(color, -12),
+    );
     root.style.setProperty('--color-institutional-dark', adjustHex(color, -35));
     root.style.setProperty('--color-institutional-deep', adjustHex(color, -60));
     root.style.setProperty('--color-institutional-light', adjustHex(color, 82));
-    root.style.setProperty('--color-institutional-border', adjustHex(color, 55));
+    root.style.setProperty(
+        '--color-institutional-border',
+        adjustHex(color, 55),
+    );
 
     // Update primary token dynamically to match branding
     root.style.setProperty('--primary', `hsl(${hsl.h} ${hsl.s}% ${hsl.l}%)`);
@@ -200,9 +214,11 @@ export function loadBranding() {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed.institutionName) institutionName.value = parsed.institutionName;
+            if (parsed.institutionName)
+                institutionName.value = parsed.institutionName;
             if (parsed.systemName) systemName.value = parsed.systemName;
-            if (parsed.systemSubtitle) systemSubtitle.value = parsed.systemSubtitle;
+            if (parsed.systemSubtitle)
+                systemSubtitle.value = parsed.systemSubtitle;
             if (parsed.logoUrl) logoUrl.value = parsed.logoUrl;
             if (parsed.primaryColor) primaryColor.value = parsed.primaryColor;
             if (parsed.presetKey) presetKey.value = parsed.presetKey;
@@ -232,7 +248,9 @@ export function saveBranding() {
 
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        window.dispatchEvent(new CustomEvent('sigc-branding-changed', { detail: data }));
+        window.dispatchEvent(
+            new CustomEvent('sigc-branding-changed', { detail: data }),
+        );
     } catch {
         // Ignored
     }
@@ -276,7 +294,8 @@ export function useBranding() {
         systemName?: string;
         systemSubtitle?: string;
     }) {
-        if (names.institutionName) institutionName.value = names.institutionName;
+        if (names.institutionName)
+            institutionName.value = names.institutionName;
         if (names.systemName) systemName.value = names.systemName;
         if (names.systemSubtitle) systemSubtitle.value = names.systemSubtitle;
         saveBranding();

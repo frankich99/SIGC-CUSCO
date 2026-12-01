@@ -34,46 +34,16 @@ import {
     AlertCircle,
 } from '@lucide/vue';
 import type { BreadcrumbItem } from '@/types';
-
-interface Instructor {
-    id: number;
-    name: string;
-    paterno?: string;
-    materno?: string;
-    email: string;
-    role: string;
-}
-
-interface CourseItem {
-    id: number;
-    code: string;
-    title: string;
-    institution?: string;
-    description?: string;
-    start_date: string;
-    end_date: string;
-    hours: number;
-    capacity: number;
-    status: 'abierto' | 'en_curso' | 'concluido' | 'cancelado';
-    instructor?: Instructor;
-    instructor_name?: string;
-    enrollments_count?: number;
-}
-
-interface PaginationMeta {
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-    from: number;
-    to: number;
-    links: Array<{ url: string | null; label: string; active: boolean }>;
-}
+import type {
+    CourseSummary as CourseItem,
+    InstructorSummary as Instructor,
+    PaginationLink,
+} from '@/types/courses';
 
 const props = defineProps<{
     courses: {
         data: CourseItem[];
-        links: Array<{ url: string | null; label: string; active: boolean }>;
+        links: PaginationLink[];
         current_page: number;
         last_page: number;
         total: number;
@@ -154,7 +124,7 @@ function instructorName(inst?: Instructor): string {
         <Head title="Capacitaciones - SIGC-MDSJ" />
 
         <div
-            class="mx-auto w-full max-w-7xl min-w-0 space-y-6 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+            class="mx-auto w-full max-w-7xl min-w-0 space-y-6 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
             <!-- Header Section -->
             <div
@@ -279,8 +249,14 @@ function instructorName(inst?: Instructor): string {
                                     class="size-3.5 shrink-0 text-[#1a6b8a] dark:text-[#3484a5]"
                                 />
                                 <span class="block min-w-0 flex-1 truncate">
-                                    <span class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]">Organiza:</span>
-                                    {{ course.institution || 'Municipalidad de San Jerónimo' }}
+                                    <span
+                                        class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]"
+                                        >Organiza:</span
+                                    >
+                                    {{
+                                        course.institution ||
+                                        'Municipalidad de San Jerónimo'
+                                    }}
                                 </span>
                             </div>
 
@@ -305,7 +281,10 @@ function instructorName(inst?: Instructor): string {
                                     class="size-4 shrink-0 text-amber-600 dark:text-amber-400"
                                 />
                                 <span class="min-w-0 flex-1 truncate">
-                                    <span class="font-extrabold text-amber-700 dark:text-amber-400">Ponente / Docente:</span>
+                                    <span
+                                        class="font-extrabold text-amber-700 dark:text-amber-400"
+                                        >Ponente / Docente:</span
+                                    >
                                     {{
                                         instructorName(course.instructor) ||
                                         course.instructor_name ||
@@ -315,7 +294,9 @@ function instructorName(inst?: Instructor): string {
                             </div>
 
                             <!-- 4. Fechas y Duración Certificada -->
-                            <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div
+                                class="grid grid-cols-1 gap-2 text-xs min-[360px]:grid-cols-2"
+                            >
                                 <div
                                     class="flex min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
                                 >
@@ -336,7 +317,9 @@ function instructorName(inst?: Instructor): string {
                                     <Clock
                                         class="size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
                                     />
-                                    <span class="truncate">{{ formatHours(course.hours) }}</span>
+                                    <span class="truncate">{{
+                                        formatHours(course.hours)
+                                    }}</span>
                                 </div>
                             </div>
 
@@ -344,15 +327,35 @@ function instructorName(inst?: Instructor): string {
                             <div
                                 class="flex min-w-0 items-center justify-between gap-2 pt-1 text-[11px] font-bold text-slate-700 dark:text-slate-300"
                             >
-                                <span class="inline-flex shrink-0 items-center gap-1.5">
-                                    <Users class="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                    <span>Matriculados: <strong>{{ course.enrollments_count || 0 }} / {{ course.capacity }}</strong></span>
+                                <span
+                                    class="inline-flex shrink-0 items-center gap-1.5"
+                                >
+                                    <Users
+                                        class="size-3.5 text-emerald-600 dark:text-emerald-400"
+                                    />
+                                    <span
+                                        >Matriculados:
+                                        <strong
+                                            >{{
+                                                course.enrollments_count || 0
+                                            }}
+                                            / {{ course.capacity }}</strong
+                                        ></span
+                                    >
                                 </span>
                                 <span
-                                    v-if="course.capacity - (course.enrollments_count || 0) > 0"
+                                    v-if="
+                                        course.capacity -
+                                            (course.enrollments_count || 0) >
+                                        0
+                                    "
                                     class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                                 >
-                                    {{ course.capacity - (course.enrollments_count || 0) }} vacantes
+                                    {{
+                                        course.capacity -
+                                        (course.enrollments_count || 0)
+                                    }}
+                                    vacantes
                                 </span>
                                 <span
                                     v-else
@@ -370,7 +373,7 @@ function instructorName(inst?: Instructor): string {
                                 as-child
                                 variant="outline"
                                 size="sm"
-                                class="min-w-[90px] flex-1 text-xs font-semibold"
+                                class="min-h-10 min-w-[90px] flex-1 text-xs font-semibold sm:min-h-9"
                             >
                                 <Link :href="`/courses/${course.id}`">
                                     <Eye class="mr-1 size-3.5" />
@@ -387,7 +390,7 @@ function instructorName(inst?: Instructor): string {
                                 as-child
                                 size="sm"
                                 variant="outline"
-                                class="min-w-[100px] flex-1 border-emerald-600 bg-emerald-50 text-xs font-black text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                class="min-h-10 min-w-[100px] flex-1 border-emerald-600 bg-emerald-50 text-xs font-black text-emerald-800 sm:min-h-9 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                             >
                                 <Link :href="`/courses/${course.id}`">
                                     <CheckCircle2
@@ -408,7 +411,7 @@ function instructorName(inst?: Instructor): string {
                                 "
                                 as-child
                                 size="sm"
-                                class="min-w-[100px] flex-1 bg-amber-700 text-xs font-bold text-white shadow-xs hover:bg-amber-800"
+                                class="min-h-10 min-w-[100px] flex-1 bg-amber-700 text-xs font-bold text-white shadow-xs hover:bg-amber-800 sm:min-h-9"
                             >
                                 <Link :href="`/courses/${course.id}`">
                                     <BookOpen class="mr-1 size-3.5" />
@@ -437,7 +440,7 @@ function instructorName(inst?: Instructor): string {
                             <Button
                                 v-else-if="course.status === 'abierto'"
                                 size="sm"
-                                class="min-w-[100px] flex-1 cursor-pointer bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
+                                class="min-h-10 min-w-[100px] flex-1 cursor-pointer bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 sm:min-h-9"
                                 @click="openEnroll(course)"
                             >
                                 Inscribirme
@@ -465,7 +468,7 @@ function instructorName(inst?: Instructor): string {
                                     as-child
                                     variant="ghost"
                                     size="icon-sm"
-                                    class="size-7 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                                    class="size-10 text-slate-600 hover:text-slate-900 sm:size-8 dark:text-slate-400 dark:hover:text-white"
                                 >
                                     <Link :href="`/courses/${course.id}/edit`">
                                         <Pencil class="size-3.5" />
@@ -474,7 +477,7 @@ function instructorName(inst?: Instructor): string {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    class="size-7 text-red-600 hover:bg-red-50 hover:text-red-800 dark:hover:bg-red-950/40"
+                                    class="size-10 text-red-600 hover:bg-red-50 hover:text-red-800 sm:size-8 dark:hover:bg-red-950/40"
                                     @click="deleteCourse(course)"
                                 >
                                     <Trash2 class="size-3.5" />

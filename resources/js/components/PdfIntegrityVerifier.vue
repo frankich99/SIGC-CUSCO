@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import {
-    ShieldCheck,
-    UploadCloud,
-    FileCheck,
     AlertTriangle,
     CheckCircle2,
+    FileCheck,
+    KeyRound,
     Loader2,
+    Search,
+    ShieldCheck,
+    UploadCloud,
     X,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
@@ -17,16 +19,104 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { firstErrorMessage, postJson } from '@/lib/http';
 import { notify } from '@/lib/notify';
+
+interface ServerIntegrityResult {
+    success: boolean;
+    verified: boolean;
+    signature_valid: boolean;
+    hash_matched?: boolean;
+    certificate_code?: string;
+    certificate_hash?: string;
+    student_name?: string;
+    course_code?: string;
+    course_title?: string;
+    issued_at?: string | null;
+    message: string;
+}
 
 const props = defineProps<{
     expectedHash?: string | null;
+    certificateCode?: string | null;
 }>();
 
+const manualCode = ref(props.certificateCode || '');
+const manualHash = ref(props.expectedHash || '');
 const selectedFileName = ref<string | null>(null);
-const calculatedHash = ref<string | null>(null);
-const isCalculating = ref(false);
+const fileBinarySha256 = ref<string | null>(null);
+const isVerifying = ref(false);
 const errorMsg = ref<string | null>(null);
+const verificationResult = ref<ServerIntegrityResult | null>(null);
+
+watch(
+    () => props.certificateCode,
+    (val) => {
+        if (val) {
+            manualCode.value = val;
+        }
+    },
+);
+
+watch(
+    () => props.expectedHash,
+    (val) => {
+        if (val) {
+            manualHash.value = val;
+        }
+    },
+);
+
+async function verifyAgainstServer() {
+    const code = manualCode.value.trim();
+    const hash = manualHash.value.trim();
+
+    if (!code) {
+        errorMsg.value =
+            'Ingrese el código oficial del certificado (ej. CERT-2026-...) o seleccione el PDF emitido.';
+        notify.warning('Código requerido', errorMsg.value, 2500);
+        return;
+    }
+
+    isVerifying.value = true;
+    errorMsg.value = null;
+    verificationResult.value = null;
+
+    try {
+        const res = await postJson<ServerIntegrityResult>(
+            '/api/certificates/verify-integrity',
+            {
+                certificate_code: code,
+                certificate_hash: hash || undefined,
+            },
+        );
+
+        verificationResult.value = res.data;
+
+        if (res.ok && res.data?.verified) {
+            notify.success(
+                'Certificado Auténtico (HMAC)',
+                res.data.message,
+                3200,
+            );
+        } else {
+            const msg = firstErrorMessage(
+                res.data,
+                'No se pudo validar la autenticidad criptográfica del certificado.',
+            );
+            errorMsg.value = msg;
+            notify.error('Verificación Fallida', msg, 3500);
+        }
+    } catch {
+        errorMsg.value =
+            'No se pudo conectar con el servidor oficial para verificar la firma.';
+        notify.error('Error de conexión', errorMsg.value, 3000);
+    } finally {
+        isVerifying.value = false;
+    }
+}
 
 async function handleFileChange(event: Event) {
     const input = event.target as HTMLInputElement;
@@ -45,51 +135,52 @@ async function handleFileChange(event: Event) {
 
     selectedFileName.value = file.name;
     errorMsg.value = null;
-    isCalculating.value = true;
-    calculatedHash.value = null;
+    isVerifying.value = true;
+    fileBinarySha256.value = null;
+    verificationResult.value = null;
 
     try {
         const arrayBuffer = await file.arrayBuffer();
         const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
         const hashArray = Array.from(new Uint8Array(hashBuffer));
-        const hashHex = hashArray
+        fileBinarySha256.value = hashArray
             .map((b) => b.toString(16).padStart(2, '0'))
             .join('');
-        calculatedHash.value = hashHex;
 
-        if (props.expectedHash) {
-            if (hashHex.toLowerCase() === props.expectedHash.toLowerCase()) {
-                notify.success(
-                    'Certificado Auténtico',
-                    'La huella SHA-256 coincide exactamente con el registro oficial.',
-                    3000,
-                );
-            } else {
-                notify.error(
-                    'Alerta de Alteración',
-                    'La huella no coincide con el certificado oficial registrado.',
-                    3500,
-                );
-            }
+        // Extraer código oficial (CERT-... o SIGC-...) y huella HMAC si están presentes en texto del PDF
+        const textSample = new TextDecoder('latin1').decode(arrayBuffer);
+        const codeMatch = textSample.match(/\b((?:CERT|SIGC)-[A-Z0-9-]{6,})\b/);
+        const hashMatch = textSample.match(/\b([a-f0-9]{64})\b/i);
+
+        if (codeMatch?.[1]) {
+            manualCode.value = codeMatch[1];
+        }
+        if (hashMatch?.[1]) {
+            manualHash.value = hashMatch[1].toLowerCase();
+        }
+
+        if (manualCode.value.trim()) {
+            await verifyAgainstServer();
         } else {
-            notify.success(
-                'Huella SHA-256 Obtenida',
-                'Cálculo completado exitosamente en su navegador.',
-                2000,
+            notify.info(
+                'Huella del archivo calculada',
+                'Si el PDF fue generado vía impresión del navegador con flujos comprimidos, ingrese también el Código de Registro impreso al pie para validar su firma HMAC.',
+                4500,
             );
         }
-    } catch (err) {
+    } catch {
         errorMsg.value =
-            'No se pudo calcular el hash criptográfico del archivo.';
-        notify.error('Error de cálculo', errorMsg.value, 3000);
+            'No se pudo analizar criptográficamente el archivo PDF.';
+        notify.error('Error de lectura', errorMsg.value, 3000);
     } finally {
-        isCalculating.value = false;
+        isVerifying.value = false;
     }
 }
 
 function resetVerification() {
     selectedFileName.value = null;
-    calculatedHash.value = null;
+    fileBinarySha256.value = null;
+    verificationResult.value = null;
     errorMsg.value = null;
 }
 </script>
@@ -101,35 +192,84 @@ function resetVerification() {
         <CardHeader class="border-b bg-white pb-3 dark:bg-slate-950">
             <div class="flex items-center gap-2">
                 <div
-                    class="flex size-8 items-center justify-center rounded-lg bg-[#1a6b8a] font-black text-white"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1a6b8a] font-black text-white"
                 >
-                    <ShieldCheck class="size-4" />
+                    <ShieldCheck class="size-4.5" />
                 </div>
                 <div>
                     <CardTitle
                         class="text-sm font-black text-slate-950 dark:text-white"
                     >
-                        Verificación de Integridad Digital SHA-256 (SIGC-8)
+                        Verificación Criptográfica Oficial HMAC-SHA-256
                     </CardTitle>
                     <CardDescription
                         class="text-xs text-slate-600 dark:text-slate-400"
                     >
-                        Comprueba que tu diploma PDF no fue alterado ni
-                        modificado tras su emisión oficial.
+                        Valida en tiempo real la autenticidad de la firma
+                        institucional emitida por SIGC-MDSJ mediante código de
+                        registro o archivo PDF.
                     </CardDescription>
                 </div>
             </div>
         </CardHeader>
 
         <CardContent class="space-y-4 p-4 text-xs sm:p-5">
-            <!-- Zona de Carga / Arrastre del PDF -->
+            <!-- Verificación por Código Oficial + Huella HMAC -->
+            <form
+                @submit.prevent="verifyAgainstServer"
+                class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+            >
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="space-y-1">
+                        <Label for="verify-cert-code" class="text-xs font-bold">
+                            Código Oficial de Certificado *
+                        </Label>
+                        <Input
+                            id="verify-cert-code"
+                            v-model="manualCode"
+                            type="text"
+                            placeholder="Ej: CERT-2026-UNSAAC-001-0001"
+                            class="h-11 font-mono text-xs font-bold sm:h-10"
+                        />
+                    </div>
+                    <div class="space-y-1">
+                        <Label for="verify-cert-hash" class="text-xs font-bold">
+                            Firma HMAC SHA-256 (opcional, 64 hex)
+                        </Label>
+                        <Input
+                            id="verify-cert-hash"
+                            v-model="manualHash"
+                            type="text"
+                            maxlength="64"
+                            placeholder="Opcional: huella impresa en el reverso"
+                            class="h-11 font-mono text-xs sm:h-10"
+                        />
+                    </div>
+                </div>
+
+                <Button
+                    type="submit"
+                    :disabled="isVerifying || !manualCode.trim()"
+                    class="h-11 w-full cursor-pointer bg-[#1a6b8a] font-black text-white hover:bg-[#153542] sm:h-10 sm:w-auto"
+                >
+                    <Loader2
+                        v-if="isVerifying"
+                        class="mr-2 size-4 animate-spin"
+                    />
+                    <Search v-else class="mr-2 size-4" />
+                    Validar Firma Oficial en Servidor
+                </Button>
+            </form>
+
+            <!-- Carga / Extracción desde PDF -->
             <div
                 v-if="!selectedFileName"
-                class="relative space-y-2 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-6 text-center transition-colors hover:border-[#1a6b8a] hover:bg-sky-50/50 dark:hover:border-[#3484a5] dark:hover:bg-sky-950/20"
+                class="relative space-y-2 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center transition-colors hover:border-[#1a6b8a] hover:bg-sky-50/50 dark:border-slate-700 dark:hover:border-[#3484a5] dark:hover:bg-sky-950/20"
             >
                 <input
                     type="file"
                     accept=".pdf,application/pdf"
+                    aria-label="Seleccionar archivo PDF del certificado"
                     class="absolute inset-0 cursor-pointer opacity-0"
                     @change="handleFileChange"
                 />
@@ -139,137 +279,115 @@ function resetVerification() {
                     <UploadCloud class="size-5" />
                 </div>
                 <div class="font-bold text-slate-800 dark:text-slate-200">
-                    Arrastra aquí tu certificado PDF o haz clic para
-                    seleccionarlo
+                    Opcional: arrastra tu diploma PDF para extraer código y
+                    huella locales
                 </div>
                 <p class="text-[11px] text-slate-500">
-                    El cálculo se realiza 100% en tu navegador mediante Web
-                    Crypto API.
+                    La huella binaria local identifica tu copia PDF, mientras el
+                    servidor valida la firma criptográfica inmutable
+                    HMAC-SHA-256.
                 </p>
             </div>
 
-            <!-- Archivo Seleccionado y Resultados -->
-            <div v-else class="space-y-3">
-                <div
-                    class="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950"
-                >
-                    <div class="flex items-center gap-2">
-                        <FileCheck class="size-5 shrink-0 text-[#1a6b8a] dark:text-[#88c0d7]" />
-                        <div>
-                            <div
-                                class="max-w-xs truncate font-bold text-slate-900 dark:text-white"
-                            >
-                                {{ selectedFileName }}
-                            </div>
-                            <div class="text-[10px] text-slate-500">
-                                Archivo PDF analizado
-                            </div>
+            <div
+                v-else
+                class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950"
+            >
+                <div class="flex min-w-0 items-center gap-2">
+                    <FileCheck
+                        class="size-5 shrink-0 text-[#1a6b8a] dark:text-[#88c0d7]"
+                    />
+                    <div class="min-w-0">
+                        <div
+                            class="truncate font-bold text-slate-900 dark:text-white"
+                        >
+                            {{ selectedFileName }}
+                        </div>
+                        <div
+                            v-if="fileBinarySha256"
+                            class="truncate font-mono text-[10px] text-slate-500"
+                        >
+                            SHA-256 archivo: {{ fileBinarySha256 }}
                         </div>
                     </div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        class="h-7 w-7 p-0"
-                        @click="resetVerification"
-                    >
-                        <X class="size-3.5" />
-                    </Button>
                 </div>
-
-                <div
-                    v-if="isCalculating"
-                    class="flex items-center justify-center gap-2 py-4 font-bold text-slate-600 dark:text-slate-300"
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="min-h-11 min-w-11 shrink-0 p-0 sm:min-h-9 sm:min-w-9"
+                    aria-label="Limpiar archivo PDF"
+                    @click="resetVerification"
                 >
-                    <Loader2 class="size-4 animate-spin text-[#1a6b8a] dark:text-[#88c0d7]" />
-                    <span>Calculando huella SHA-256 en tiempo real...</span>
+                    <X class="size-4" />
+                </Button>
+            </div>
+
+            <!-- Resultado de Verificación Oficial -->
+            <div
+                v-if="verificationResult && verificationResult.verified"
+                class="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
+            >
+                <div class="flex items-start gap-2.5">
+                    <CheckCircle2
+                        class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                    />
+                    <div class="min-w-0 space-y-1">
+                        <div class="text-sm font-black">
+                            Certificado Auténtico e Íntegro (HMAC-SHA-256
+                            Verificado)
+                        </div>
+                        <p class="text-xs leading-relaxed">
+                            {{ verificationResult.message }}
+                        </p>
+                        <div
+                            class="grid grid-cols-1 gap-1.5 pt-2 text-[11px] sm:grid-cols-2"
+                        >
+                            <div>
+                                <span class="font-bold">Titular:</span>
+                                {{ verificationResult.student_name }}
+                            </div>
+                            <div>
+                                <span class="font-bold">Emitido:</span>
+                                {{ verificationResult.issued_at || 'Oficial' }}
+                            </div>
+                            <div class="sm:col-span-2">
+                                <span class="font-bold">Capacitación:</span>
+                                {{ verificationResult.course_title }} ({{
+                                    verificationResult.course_code
+                                }})
+                            </div>
+                        </div>
+                        <div
+                            v-if="verificationResult.certificate_hash"
+                            class="mt-2 flex items-center gap-1.5 rounded bg-white/80 px-2.5 py-1.5 font-mono text-[10px] break-all dark:bg-slate-900/70"
+                        >
+                            <KeyRound
+                                class="size-3.5 shrink-0 text-emerald-700"
+                            />
+                            <span>{{
+                                verificationResult.certificate_hash
+                            }}</span>
+                        </div>
+                    </div>
                 </div>
+            </div>
 
-                <div v-else-if="calculatedHash" class="space-y-3">
-                    <div
-                        class="space-y-2 rounded-xl border bg-white p-3 font-mono text-[11px] dark:bg-slate-950"
-                    >
-                        <div>
-                            <span class="font-sans font-bold text-slate-500"
-                                >Hash SHA-256 Calculado en Navegador:</span
-                            >
-                            <div
-                                class="mt-0.5 rounded bg-slate-100 p-1.5 font-black break-all text-slate-900 select-all dark:bg-slate-800 dark:text-slate-100"
-                            >
-                                {{ calculatedHash }}
-                            </div>
-                        </div>
-
-                        <div v-if="expectedHash">
-                            <span class="font-sans font-bold text-slate-500"
-                                >Hash Oficial Registrado en Base de Datos:</span
-                            >
-                            <div
-                                class="mt-0.5 rounded bg-slate-100 p-1.5 font-black break-all text-emerald-900 select-all dark:bg-slate-800 dark:text-emerald-200"
-                            >
-                                {{ expectedHash }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Estado de Coincidencia -->
-                    <div
-                        v-if="
-                            expectedHash &&
-                            calculatedHash.toLowerCase() ===
-                                expectedHash.toLowerCase()
-                        "
-                        class="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 font-bold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
-                    >
-                        <CheckCircle2
-                            class="size-5 shrink-0 text-emerald-700"
-                        />
-                        <div>
-                            <div class="font-black">
-                                ✓ Certificado 100% Auténtico e Inalterado
-                            </div>
-                            <div class="text-[11px] font-normal">
-                                La huella calculada coincide exactamente con el
-                                registro original emitido por SIGC-MDSJ.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        v-else-if="
-                            expectedHash &&
-                            calculatedHash.toLowerCase() !==
-                                expectedHash.toLowerCase()
-                        "
-                        class="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 font-bold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-                    >
-                        <AlertTriangle class="size-5 shrink-0 text-amber-700" />
-                        <div>
-                            <div class="font-black">
-                                ⚠ Advertencia de Modificación
-                            </div>
-                            <div class="text-[11px] font-normal">
-                                La huella del PDF no coincide con el certificado
-                                oficial registrado. El archivo puede haber sido
-                                editado.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        v-else
-                        class="flex items-center gap-2 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 p-3 font-bold text-sky-950 dark:bg-sky-950/40 dark:text-sky-100"
-                    >
-                        <CheckCircle2 class="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                        <div>
-                            <div class="font-black">
-                                Huella SHA-256 Obtenida con Éxito
-                            </div>
-                            <div class="text-[11px] font-normal">
-                                Puedes comparar este hash con el código impreso
-                                al pie de tu diploma oficial.
-                            </div>
-                        </div>
-                    </div>
+            <div
+                v-else-if="
+                    errorMsg ||
+                    (verificationResult && !verificationResult.verified)
+                "
+                class="flex items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-4 text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+            >
+                <AlertTriangle
+                    class="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-400"
+                />
+                <div>
+                    <div class="text-sm font-black">Alerta de Verificación</div>
+                    <p class="mt-0.5 text-xs">
+                        {{ errorMsg || verificationResult?.message }}
+                    </p>
                 </div>
             </div>
         </CardContent>

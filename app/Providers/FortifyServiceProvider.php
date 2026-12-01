@@ -131,9 +131,10 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('dni-lookup', function (Request $request) {
-            return Limit::perMinute(20)->by(
-                $request->ip().'|'.(string) $request->route('dni'),
-            );
+            return [
+                Limit::perMinute(15)->by((string) $request->ip()),
+                Limit::perHour(60)->by('dni-hourly|'.(string) $request->ip()),
+            ];
         });
     }
 }

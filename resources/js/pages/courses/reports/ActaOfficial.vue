@@ -14,50 +14,11 @@ import {
     Calendar,
     GraduationCap,
 } from '@lucide/vue';
-
-interface CourseData {
-    id: number;
-    code: string;
-    pdp_code?: string | null;
-    pdp_category?: string | null;
-    modality?: string | null;
-    title: string;
-    institution: string;
-    hours: number;
-    total_sessions: number;
-    min_attendance_percentage: number;
-    status: string;
-    is_acta_closed: boolean;
-    acta_closed_at?: string | null;
-    date_range_formal: string;
-    acta_date_formal: string;
-    instructor_name: string;
-}
-
-interface StatsData {
-    total_enrolled: number;
-    approved_count: number;
-    failed_count: number;
-    in_progress_count: number;
-    approval_rate: number;
-    avg_grade: number | string;
-    avg_attendance: number | string;
-}
-
-interface ParticipantData {
-    id: number;
-    dni: string;
-    full_name: string;
-    organizational_unit?: string | null;
-    position?: string | null;
-    attended_sessions: number;
-    attendance_percentage: number;
-    final_grade: string;
-    final_grade_text: string;
-    status: string;
-    certificate_code: string;
-    certificate_hash: string;
-}
+import type {
+    ActaCourseData as CourseData,
+    ActaParticipantData as ParticipantData,
+    ActaStatsData as StatsData,
+} from '@/types/courses';
 
 const props = defineProps<{
     course: CourseData;
@@ -131,15 +92,31 @@ function printDocument(): void {
             >
                 <!-- MEMBRETE OFICIAL MUNICIPALIDAD DE SAN JERÓNIMO -->
                 <header class="mb-6 border-b-2 border-[#3484a5] pb-6">
-                    <div class="flex items-center justify-between gap-6">
+                    <div
+                        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 print:flex-row"
+                    >
                         <div class="flex items-center gap-4">
-                            <div class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-950/20 print:ring-0"><picture><source srcset="/images/mdsj/escudo_sm.webp" type="image/webp" /><img src="/images/mdsj/escudo_sm.png" alt="MDSJ" class="size-full object-contain" width="60" height="60" /></picture></div>
+                            <div
+                                class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-950/20 print:ring-0"
+                            >
+                                <picture
+                                    ><source
+                                        srcset="/images/mdsj/escudo_sm.webp"
+                                        type="image/webp" />
+                                    <img
+                                        src="/images/mdsj/escudo_sm.png"
+                                        alt="MDSJ"
+                                        class="size-full object-contain"
+                                        width="60"
+                                        height="60"
+                                /></picture>
+                            </div>
                             <div>
                                 <h2
                                     class="text-xs font-black tracking-widest text-[#153542] uppercase sm:text-sm"
                                 >
-                                    Municipalidad Distrital de San Jerónimo
-                                    · Cusco
+                                    Municipalidad Distrital de San Jerónimo ·
+                                    Cusco
                                 </h2>
                                 <h3
                                     class="text-[11px] font-bold tracking-wider text-slate-600 uppercase sm:text-xs"
@@ -150,8 +127,8 @@ function printDocument(): void {
                                 <p
                                     class="text-[10px] font-medium text-slate-500"
                                 >
-                                    Gerencia de Desarrollo Social y Humano · Registro Oficial
-                                    de Capacitaciones
+                                    Gerencia de Desarrollo Social y Humano ·
+                                    Registro Oficial de Capacitaciones
                                 </p>
                             </div>
                         </div>
@@ -275,7 +252,9 @@ function printDocument(): void {
                 </section>
 
                 <!-- CUADRO DE RESUMEN ESTADÍSTICO -->
-                <section class="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <section
+                    class="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5"
+                >
                     <div class="rounded-lg border bg-slate-50 p-3 text-center">
                         <div
                             class="text-[10px] font-bold text-slate-500 uppercase"
@@ -419,15 +398,22 @@ function printDocument(): void {
                                     >
                                         <div>{{ p.full_name }}</div>
                                         <div
-                                            v-if="p.organizational_unit || p.position"
-                                            class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[9px] font-normal normal-case text-slate-500 print:text-[8px]"
+                                            v-if="
+                                                p.organizational_unit ||
+                                                p.position
+                                            "
+                                            class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[9px] font-normal text-slate-500 normal-case print:text-[8px]"
                                         >
                                             <span
                                                 v-if="p.organizational_unit"
-                                                class="rounded bg-slate-100 px-1 py-0.2 font-semibold text-slate-700"
-                                                >{{ p.organizational_unit }}</span
+                                                class="py-0.2 rounded bg-slate-100 px-1 font-semibold text-slate-700"
+                                                >{{
+                                                    p.organizational_unit
+                                                }}</span
                                             >
-                                            <span v-if="p.position">{{ p.position }}</span>
+                                            <span v-if="p.position">{{
+                                                p.position
+                                            }}</span>
                                         </div>
                                     </td>
                                     <td
@@ -506,7 +492,7 @@ function printDocument(): void {
                     </div>
 
                     <div
-                        class="grid grid-cols-3 gap-8 pt-8 text-center text-xs"
+                        class="grid grid-cols-1 gap-8 pt-8 text-center text-xs sm:grid-cols-3 print:grid-cols-3"
                     >
                         <div>
                             <div
@@ -553,10 +539,11 @@ function printDocument(): void {
                     </div>
 
                     <div
-                        class="mt-8 flex items-center justify-between border-t border-slate-100 pt-4 font-mono text-[9px] text-slate-400"
+                        class="mt-8 flex flex-col gap-1 border-t border-slate-100 pt-4 text-center font-mono text-[9px] text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:text-left print:flex-row print:text-left"
                     >
                         <span
-                            >Municipalidad Distrital de San Jerónimo · Sistema SIGC-MDSJ</span
+                            >Municipalidad Distrital de San Jerónimo · Sistema
+                            SIGC-MDSJ</span
                         >
                         <span
                             >Documento Oficial Certificado

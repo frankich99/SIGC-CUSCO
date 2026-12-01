@@ -270,7 +270,7 @@ defineExpose({ refresh });
                 <h3
                     class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"
                 >
-                    <Users class="size-4 text-rose-900" />
+                    <Users class="size-4 text-[#3484a5]" />
                     Lista en vivo · Sesión {{ session }}
                 </h3>
                 <p class="mt-0.5 text-[11px] text-slate-500">
@@ -290,7 +290,7 @@ defineExpose({ refresh });
                 <Button
                     size="sm"
                     variant="outline"
-                    class="h-8 text-xs font-bold"
+                    class="min-h-10 text-xs font-bold sm:min-h-8"
                     :disabled="isLoading"
                     @click="refresh(true)"
                 >
@@ -305,7 +305,10 @@ defineExpose({ refresh });
                 <Button
                     v-if="canManage"
                     size="sm"
-                    :class="[THEME_BUTTONS.primary, 'h-8 text-xs font-black']"
+                    :class="[
+                        THEME_BUTTONS.primary,
+                        'min-h-10 text-xs font-black sm:min-h-8',
+                    ]"
                     :disabled="!roster || roster.is_acta_closed"
                     @click="isCloseDialogOpen = true"
                 >
@@ -331,8 +334,8 @@ defineExpose({ refresh });
                     :class="[
                         'rounded-full border px-2.5 py-1 text-[11px] font-black transition-colors',
                         filter === f.key
-                            ? 'border-rose-900 bg-rose-900 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-rose-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                            ? 'border-[#3484a5] bg-[#3484a5] text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-[#3484a5]/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
                     ]"
                     @click="filter = f.key"
                 >
@@ -356,7 +359,7 @@ defineExpose({ refresh });
                 v-if="!roster && isLoading"
                 class="flex items-center justify-center p-6"
             >
-                <Loader2 class="size-6 animate-spin text-rose-900" />
+                <Loader2 class="size-6 animate-spin text-[#3484a5]" />
             </div>
 
             <div v-else class="w-full overflow-x-auto">
@@ -454,7 +457,7 @@ defineExpose({ refresh });
                                     v-if="p.state === 'sin_salida'"
                                     size="sm"
                                     variant="outline"
-                                    class="h-7 border-rose-200 px-2 text-[11px] font-bold text-rose-900"
+                                    class="min-h-10 border-amber-300 bg-amber-50/70 px-2.5 text-[11px] font-bold text-amber-950 sm:min-h-8 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
                                     :disabled="roster?.is_acta_closed"
                                     @click="openJustify(p)"
                                 >
@@ -504,7 +507,7 @@ defineExpose({ refresh });
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle class="flex items-center gap-2">
-                        <DoorClosed class="size-4 text-rose-900" />
+                        <DoorClosed class="size-4 text-[#3484a5]" />
                         Cerrar la sesión {{ session }}
                     </DialogTitle>
                     <DialogDescription>
@@ -544,7 +547,7 @@ defineExpose({ refresh });
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle class="flex items-center gap-2">
-                        <ShieldAlert class="size-4 text-rose-900" />
+                        <ShieldAlert class="size-4 text-[#3484a5]" />
                         Justificar sesión sin salida
                     </DialogTitle>
                     <DialogDescription>

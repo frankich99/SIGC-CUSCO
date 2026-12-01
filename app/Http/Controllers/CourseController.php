@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AttendanceStatus;
 use App\Enums\CourseStatus;
+use App\Enums\EnrollmentStatus;
 use App\Enums\MunicipalUnit;
 use App\Enums\UserRole;
 use App\Http\Requests\StoreCourseRequest;
@@ -11,6 +13,8 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\CertificateService;
+use App\Services\CourseCertificateConfigService;
+use App\Services\QrSvgGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,13 +28,13 @@ class CourseController extends Controller
     /**
      * Generar un QR estándar con el enlace público de la capacitación.
      */
-    public function courseQr(Course $course): JsonResponse
+    public function courseQr(Course $course, QrSvgGenerator $qrGenerator): JsonResponse
     {
         $url = route('courses.show', $course);
 
         return response()->json([
             'url' => $url,
-            'svg' => CertificateService::generateQrSvg($url, 260),
+            'svg' => $qrGenerator->generate($url, 260),
         ]);
     }
 
@@ -161,12 +165,16 @@ class CourseController extends Controller
     /**
      * Display the specified course.
      */
-    public function show(Request $request, Course $course): Response
-    {
+    public function show(
+        Request $request,
+        Course $course,
+        QrSvgGenerator $qrGenerator,
+        CourseCertificateConfigService $certificateConfigService,
+    ): Response {
         $user = $request->user();
-        $isStaff = $user && ($user->isAdmin() || ($user->isDocente() && $course->instructor_id === $user->id));
+        $isStaff = $user && $user->can('manageAcademic', $course);
 
-        $course->loadCount(['enrollments' => fn ($q) => $q->where('status', '!=', 'cancelado')]);
+        $course->loadCount(['enrollments' => fn ($q) => $q->where('status', '!=', EnrollmentStatus::Cancelado->value)]);
 
         $instructorFields = $isStaff
             ? 'id,name,paterno,materno,email,role,dni'
@@ -175,6 +183,7 @@ class CourseController extends Controller
         $course->load([
             'instructor:'.$instructorFields,
             'materials',
+            'certificateSetting',
         ]);
 
         $myEnrollment = null;
@@ -187,6 +196,7 @@ class CourseController extends Controller
                 },
                 'actaCloser:id,name,paterno',
             ]);
+            $course->enrollments->each(fn (Enrollment $enrollment) => $enrollment->setRelation('course', $course));
         } else {
             // SEGURIDAD Y PRIVACIDAD ACADÉMICA:
             // Para el público general y visitantes: NUNCA enviar la lista nominal ni datos de otros participantes
@@ -204,12 +214,12 @@ class CourseController extends Controller
                     ->first();
 
                 if ($myEnrollmentModel) {
-                    $totalSessions = max(1, $course->total_sessions);
-                    $attendedCount = $myEnrollmentModel->attendanceRecords->whereIn('status', ['presente', 'tardanza'])->count();
-                    $myEnrollmentModel->attendance_percentage = round(($attendedCount / $totalSessions) * 100);
+                    $myEnrollmentModel->setRelation('course', $course);
+                    $attendedCount = $myEnrollmentModel->attendanceRecords->whereIn('status', AttendanceStatus::countedValues())->count();
+                    $myEnrollmentModel->attended_sessions = $attendedCount;
 
                     $certificatePayload = null;
-                    if ($myEnrollmentModel->status === 'aprobado' || $myEnrollmentModel->certificate_code) {
+                    if ($myEnrollmentModel->isApproved() || $myEnrollmentModel->certificate_code) {
                         $certificatePayload = CertificateService::getCertificatePayload($myEnrollmentModel);
                     }
 
@@ -227,7 +237,7 @@ class CourseController extends Controller
                         'attendance_percentage' => $myEnrollmentModel->attendance_percentage,
                         'final_grade' => $myEnrollmentModel->final_grade,
                         'credential_code' => $myEnrollmentModel->credential_code,
-                        'credential_qr_svg' => CertificateService::generateQrSvg($myEnrollmentModel->credential_code, 260),
+                        'credential_qr_svg' => $qrGenerator->generate($myEnrollmentModel->credential_code, 260),
                         'certificate_code' => $myEnrollmentModel->certificate_code,
                         'certificate_hash' => $myEnrollmentModel->certificate_hash,
                         'certificate_issued_at' => $myEnrollmentModel->certificate_issued_at?->format('d/m/Y'),
@@ -237,21 +247,24 @@ class CourseController extends Controller
             }
         }
 
-        $modules = CertificateService::getCourseModules($course);
+        $certificateConfig = $certificateConfigService->resolveForRender($course);
+        $certificateConfigDefaults = $certificateConfigService->defaultsForCourse($course);
 
         return Inertia::render('courses/Show', [
             'course' => $course,
             'isStaff' => $isStaff,
             'myEnrollment' => $myEnrollment,
-            'modules' => $modules,
+            'modules' => $certificateConfig['modules'],
+            'certificateConfig' => $isStaff ? $certificateConfig : null,
+            'certificateConfigDefaults' => $isStaff ? $certificateConfigDefaults : null,
             'municipalUnits' => MunicipalUnit::options(),
             'can' => [
-                'update' => $user?->isAdmin() ?? false,
-                'delete' => $user?->isAdmin() ?? false,
+                'update' => $user?->can('update', $course) ?? false,
+                'delete' => $user?->can('delete', $course) ?? false,
                 'manage_enrollments' => $isStaff,
                 'close_acta' => $isStaff,
                 'issue_certificates' => $isStaff,
-                'reopen_acta' => $user?->isAdmin() ?? false,
+                'reopen_acta' => $user?->can('reopenActa', $course) ?? false,
             ],
         ]);
     }

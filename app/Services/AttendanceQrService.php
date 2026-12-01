@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\URL;
 
 class AttendanceQrService
 {
+    public function __construct(private readonly QrSvgGenerator $qrGenerator) {}
+
     /**
      * Build a short-lived, signed attendance URL and a standards-compliant QR SVG.
      *
@@ -27,7 +29,7 @@ class AttendanceQrService
 
         return [
             'url' => $url,
-            'svg' => CertificateService::generateQrSvg($url, 300),
+            'svg' => $this->qrGenerator->generate($url, 300),
             'expires_at' => Carbon::parse($expiresAt)->toIso8601String(),
         ];
     }

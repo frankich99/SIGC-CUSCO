@@ -25,7 +25,7 @@ const { systemName, institutionName, logoUrl } = useBranding();
                 {{ systemName }}
             </span>
             <span
-                class="hidden max-w-[150px] truncate text-[9px] font-extrabold tracking-wider uppercase min-[440px]:block sm:max-w-xs md:max-w-sm lg:max-w-none sm:text-[10px]"
+                class="hidden max-w-[150px] truncate text-[9px] font-extrabold tracking-wider uppercase min-[440px]:block sm:max-w-xs sm:text-[10px] md:max-w-sm lg:max-w-none"
                 :style="{ color: 'var(--institutional, #3484a5)' }"
             >
                 {{ institutionName }}

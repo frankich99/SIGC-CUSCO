@@ -17,11 +17,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { formatDateRange, formatDate } from '@/lib/formatters';
+import { formatDateRange } from '@/lib/formatters';
 import { THEME_BUTTONS } from '@/lib/theme';
+import CertificateDiplomaDialog from '@/components/certificates/CertificateDiplomaDialog.vue';
 import {
-    generateOfficialCertificateHtml,
-    printCertificate,
     type CertificateModule,
     type CertificateRecord,
 } from '@/lib/certificateTemplate';
@@ -39,7 +38,6 @@ import {
     FileText,
     ExternalLink,
     Plus,
-    Download,
     QrCode,
     GraduationCap,
     Check,
@@ -55,8 +53,8 @@ export interface PublicCourseDetail {
     id: number;
     code: string;
     title: string;
-    institution?: string;
-    description?: string;
+    institution?: string | null;
+    description?: string | null;
     start_date: string;
     end_date: string;
     hours: number;
@@ -65,8 +63,8 @@ export interface PublicCourseDetail {
     capacity: number;
     status: 'abierto' | 'en_curso' | 'concluido' | 'cancelado';
     enrollments_count?: number;
-    instructor_name?: string;
-    instructor_display_name?: string;
+    instructor_name?: string | null;
+    instructor_display_name?: string | null;
     instructor?: {
         id: number;
         name: string;
@@ -169,7 +167,8 @@ const statusConfig = computed(() => {
         default:
             return {
                 label: String(props.course.status).toUpperCase(),
-                badgeClass: 'bg-rose-100 text-rose-950 border-rose-300 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-600 font-bold',
+                badgeClass:
+                    'bg-rose-100 text-rose-950 border-rose-300 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-600 font-bold',
                 canEnroll: false,
             };
     }
@@ -183,17 +182,10 @@ const credentialQrSvg = computed(
 
 // Modal y Visor de Certificado Oficial (Anverso / Reverso)
 const isCertificateModalOpen = ref(false);
-const activeCertificateFace = ref<'front' | 'back'>('front');
 
 function openCertificatePreview() {
     if (!props.myEnrollment?.certificate) return;
-    activeCertificateFace.value = 'front';
     isCertificateModalOpen.value = true;
-}
-
-function handlePrintCertificate() {
-    if (!props.myEnrollment?.certificate) return;
-    printCertificate(props.myEnrollment.certificate);
 }
 
 async function copyCode(code: string) {
@@ -241,7 +233,15 @@ async function copyCode(code: string) {
                         class="flex items-center gap-1.5 rounded-lg border border-[#3484a5]/40 bg-[#1a6b8a]/30 px-3 py-1 text-xs font-bold text-sky-200"
                     >
                         <Building2 class="size-3.5 text-sky-300" />
-                        <span><span class="font-extrabold text-sky-300">Organiza:</span> {{ course.institution || 'Municipalidad de San Jerónimo' }}</span>
+                        <span
+                            ><span class="font-extrabold text-sky-300"
+                                >Organiza:</span
+                            >
+                            {{
+                                course.institution ||
+                                'Municipalidad de San Jerónimo'
+                            }}</span
+                        >
                     </div>
 
                     <!-- Ponente / Docente a Cargo (Ámbar Vivo) -->
@@ -249,7 +249,12 @@ async function copyCode(code: string) {
                         class="flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-bold text-amber-200"
                     >
                         <GraduationCap class="size-3.5 text-amber-300" />
-                        <span><span class="text-amber-300 font-extrabold">Ponente / Docente:</span> {{ instructorDisplayName }}</span>
+                        <span
+                            ><span class="font-extrabold text-amber-300"
+                                >Ponente / Docente:</span
+                            >
+                            {{ instructorDisplayName }}</span
+                        >
                     </div>
                 </div>
 
@@ -769,7 +774,8 @@ async function copyCode(code: string) {
                                     Docente Titular / Especialista
                                 </div>
                                 <div class="text-[11px] text-slate-500">
-                                    Municipalidad Distrital de San Jerónimo - Cusco, Perú
+                                    Municipalidad Distrital de San Jerónimo -
+                                    Cusco, Perú
                                 </div>
                             </div>
                         </div>
@@ -900,7 +906,7 @@ async function copyCode(code: string) {
                             >
                                 {{
                                     myEnrollment.credential_code ||
-                                    `INS-${course.id}-${myEnrollment.dni.slice(-4)}`
+                                    `INS-${course.id}-${myEnrollment.dni}`
                                 }}
                             </span>
                         </div>
@@ -909,291 +915,11 @@ async function copyCode(code: string) {
             </DialogContent>
         </Dialog>
 
-        <!-- MODAL: VISOR DE CERTIFICADO OFICIAL DEL ALUMNO (ANVERSO / REVERSO) -->
-        <Dialog
+        <!-- MODAL UNIFICADO: VISOR DE CERTIFICADO OFICIAL DEL ALUMNO (ANVERSO / REVERSO) -->
+        <CertificateDiplomaDialog
             :open="isCertificateModalOpen"
+            :certificate="myEnrollment?.certificate ?? null"
             @update:open="isCertificateModalOpen = $event"
-        >
-            <DialogContent class="max-w-5xl p-6">
-                <DialogHeader class="border-b pb-3">
-                    <div
-                        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                        <div>
-                            <DialogTitle
-                                class="flex items-center gap-2 text-lg font-black"
-                            >
-                                <Award class="size-5 text-amber-500" />
-                                Certificado Digital Oficial MDSJ
-                            </DialogTitle>
-                            <DialogDescription class="mt-0.5 text-xs">
-                                Diploma oficial de 2 caras (Anverso / Reverso)
-                                emitido con código QR perpetuo.
-                            </DialogDescription>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <Button
-                                size="sm"
-                                class="cursor-pointer bg-[#3484a5] text-xs font-black text-white shadow-xs hover:bg-[#153542]"
-                                @click="handlePrintCertificate"
-                            >
-                                <Download class="mr-1.5 size-3.5" />
-                                Descargar PDF (2 Páginas)
-                            </Button>
-                        </div>
-                    </div>
-                </DialogHeader>
-
-                <!-- Selector de Caras: Anverso / Reverso -->
-                <div class="flex items-center justify-center gap-2 pt-2">
-                    <button
-                        type="button"
-                        class="cursor-pointer rounded-lg px-4 py-1.5 text-xs font-black transition-all"
-                        :class="
-                            activeCertificateFace === 'front'
-                                ? 'bg-[#3484a5] text-white shadow-xs'
-                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800'
-                        "
-                        @click="activeCertificateFace = 'front'"
-                    >
-                        Anverso (Diploma Oficial)
-                    </button>
-                    <button
-                        type="button"
-                        class="cursor-pointer rounded-lg px-4 py-1.5 text-xs font-black transition-all"
-                        :class="
-                            activeCertificateFace === 'back'
-                                ? 'bg-[#3484a5] text-white shadow-xs'
-                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800'
-                        "
-                        @click="activeCertificateFace = 'back'"
-                    >
-                        Reverso (Malla y Calificación)
-                    </button>
-                </div>
-
-                <!-- Visor Gráfico -->
-                <div v-if="myEnrollment?.certificate" class="py-4">
-                    <!-- Cara 1: Anverso -->
-                    <div
-                        v-if="activeCertificateFace === 'front'"
-                        class="space-y-4 rounded-2xl border-2 border-[#3484a5] bg-white p-6 text-center shadow-sm dark:border-[#3484a5]/40 dark:bg-slate-900"
-                    >
-                        <div class="flex items-center justify-between px-4">
-                            <img
-                                src="/images/mdsj/escudo_sm.webp"
-                                alt="MDSJ"
-                                class="h-14 object-contain"
-                            />
-                            <div class="text-center">
-                                <div
-                                    class="text-[11px] font-black tracking-widest text-[#3484a5] uppercase dark:text-[#88c0d7]"
-                                >
-                                    Municipalidad Distrital de San Jerónimo
-                                </div>
-                                <div
-                                    class="text-[10px] font-bold text-slate-600 dark:text-slate-400"
-                                >
-                                    Gerencia de Desarrollo Social y Humano
-                                </div>
-                            </div>
-                            <img
-                                src="/images/mdsj/logo_mdsj_sm.webp"
-                                alt="MDSJ Logo"
-                                class="h-14 object-contain"
-                            />
-                        </div>
-
-                        <div class="space-y-2 py-4">
-                            <div
-                                class="font-serif text-xs font-bold tracking-widest text-amber-700 uppercase dark:text-amber-400"
-                            >
-                                Otorga el presente
-                            </div>
-                            <h2
-                                class="font-serif text-2xl font-black tracking-wider text-sky-950 uppercase sm:text-3xl dark:text-sky-200"
-                            >
-                                Diploma de Certificación
-                            </h2>
-                            <div
-                                class="text-xs text-slate-600 dark:text-slate-400"
-                            >
-                                a favor de:
-                            </div>
-                            <div
-                                class="font-serif text-xl font-black text-slate-900 underline decoration-amber-600/50 underline-offset-8 sm:text-2xl dark:text-white"
-                            >
-                                {{
-                                    myEnrollment.certificate.student_name ||
-                                    myEnrollment.certificate.full_name
-                                }}
-                            </div>
-                            <div
-                                class="pt-1 font-mono text-xs font-bold text-slate-600 dark:text-slate-400"
-                            >
-                                Documento Nacional de Identidad N°
-                                {{ myEnrollment.certificate.dni }}
-                            </div>
-                        </div>
-
-                        <div
-                            class="mx-auto max-w-2xl font-serif text-xs leading-relaxed text-slate-700 dark:text-slate-300"
-                        >
-                            Por haber aprobado satisfactoriamente el curso de
-                            especialización profesional:
-                            <div
-                                class="py-1 text-sm font-bold text-sky-950 dark:text-sky-200"
-                            >
-                                "{{ myEnrollment.certificate.course_title }}"
-                            </div>
-                            Desarrollado
-                            <strong>{{
-                                myEnrollment.certificate.date_range_formal ||
-                                formatDateRange(
-                                    course.start_date,
-                                    course.end_date,
-                                )
-                            }}</strong
-                            >, con una duración lectiva de
-                            <strong
-                                >{{ myEnrollment.certificate.hours }} horas
-                                académicas</strong
-                            >.
-                        </div>
-
-                        <div
-                            class="mx-auto my-1 max-w-lg pr-2 text-right font-serif text-[11px] font-bold text-slate-600 italic dark:text-slate-400"
-                        >
-                            {{
-                                myEnrollment.certificate.city_issued_formal ||
-                                'Cusco, ' +
-                                    formatDate(
-                                        myEnrollment.certificate
-                                            .certificate_issued_at ||
-                                            course.end_date,
-                                    )
-                            }}
-                        </div>
-
-                        <div
-                            class="mx-auto grid max-w-lg grid-cols-2 gap-8 border-t pt-4 text-center font-serif text-xs"
-                        >
-                            <div>
-                                <div
-                                    class="border-t border-slate-400 pt-1 text-[11px] font-bold"
-                                >
-                                    {{
-                                        myEnrollment.certificate.instructor_name
-                                    }}
-                                </div>
-                                <div class="text-[9px] text-slate-500">
-                                    Docente Responsable
-                                </div>
-                            </div>
-                            <div>
-                                <div
-                                    class="border-t border-slate-400 pt-1 text-[11px] font-bold"
-                                >
-                                    Dirección Académica
-                                </div>
-                                <div class="text-[9px] text-slate-500">
-                                    San Jerónimo - Cusco
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Cara 2: Reverso -->
-                    <div
-                        v-else
-                        class="space-y-4 rounded-2xl border-2 border-slate-300 bg-white p-6 text-xs shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                    >
-                        <div
-                            class="flex items-center justify-between border-b pb-2"
-                        >
-                            <span
-                                class="text-sm font-black text-slate-900 dark:text-white"
-                                >Plan Curricular y Calificación Oficial</span
-                            >
-                            <span class="font-mono text-[10px] text-slate-500"
-                                >Código:
-                                {{
-                                    myEnrollment.certificate.certificate_code
-                                }}</span
-                            >
-                        </div>
-
-                        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                            <!-- Módulos -->
-                            <div class="space-y-2 md:col-span-2">
-                                <div
-                                    class="text-xs font-bold text-sky-950 dark:text-[#badbe9]"
-                                >
-                                    Contenido Temático Cursado:
-                                </div>
-                                <div
-                                    v-for="(mod, i) in myEnrollment.certificate
-                                        .modules"
-                                    :key="i"
-                                    class="rounded-xl border bg-slate-50 p-2.5 text-[11px] dark:bg-slate-800"
-                                >
-                                    <div
-                                        class="font-bold text-slate-900 dark:text-white"
-                                    >
-                                        {{ mod.number }}: {{ mod.title }}
-                                    </div>
-                                    <div class="text-[10px] text-slate-500">
-                                        {{ mod.topics }}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Calificación y QR -->
-                            <div
-                                class="flex flex-col items-center space-y-4 rounded-xl border bg-slate-50 p-3 text-center dark:bg-slate-800"
-                            >
-                                <div class="space-y-1">
-                                    <div
-                                        class="text-[10px] font-bold text-slate-500 uppercase"
-                                    >
-                                        Calificación Obtenida
-                                    </div>
-                                    <div
-                                        class="text-xl font-black text-sky-950 dark:text-[#badbe9]"
-                                    >
-                                        {{
-                                            myEnrollment.certificate
-                                                .final_grade ||
-                                            myEnrollment.certificate
-                                                .grade_numeric
-                                        }}
-                                        / 20.00
-                                    </div>
-                                    <div
-                                        class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400"
-                                    >
-                                        {{
-                                            myEnrollment.certificate
-                                                .final_grade_text ||
-                                            myEnrollment.certificate.grade_text
-                                        }}
-                                    </div>
-                                </div>
-
-                                <div
-                                    class="rounded-md border bg-white p-2"
-                                    v-html="myEnrollment.certificate.qr_svg"
-                                />
-                                <div
-                                    class="font-mono text-[10px] text-slate-500"
-                                >
-                                    Validación QR en tiempo real
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </DialogContent>
-        </Dialog>
+        />
     </div>
 </template>

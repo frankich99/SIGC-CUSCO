@@ -105,7 +105,10 @@ function submitLogin() {
                         class="flex items-center gap-2 text-[11px] font-black tracking-wider text-[#3484a5] uppercase dark:text-[#badbe9]"
                     >
                         <picture class="size-4.5 shrink-0">
-                            <source srcset="/images/mdsj/escudo_sm.webp" type="image/webp" />
+                            <source
+                                srcset="/images/mdsj/escudo_sm.webp"
+                                type="image/webp"
+                            />
                             <img
                                 src="/images/mdsj/escudo_sm.png"
                                 alt="MDSJ"
@@ -139,9 +142,11 @@ function submitLogin() {
                     <!-- Generic error alert -->
                     <div
                         v-if="form.errors.email || form.errors.password"
-                        class="flex items-center gap-2 rounded-lg border border-sky-300 bg-sky-100 p-2.5 text-xs font-bold text-sky-950 dark:border-sky-900 dark:bg-sky-950/60 dark:text-sky-200"
+                        class="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs font-bold text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
                     >
-                        <AlertCircle class="size-4 shrink-0 text-[#296d88]" />
+                        <AlertCircle
+                            class="size-4 shrink-0 text-red-600 dark:text-red-400"
+                        />
                         <span>{{
                             form.errors.email || form.errors.password
                         }}</span>

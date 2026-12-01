@@ -3,6 +3,9 @@
  * Genera el documento de doble cara (Anverso y Reverso) en formato A4 Landscape de alta resolución.
  */
 
+import { escapeHtml, safeAssetUrl, safeHexColor } from '@/lib/sanitize';
+import type { CertificateTemplateConfig } from '@/types/courses';
+
 export interface CertificateModule {
     number: string;
     title: string;
@@ -12,13 +15,16 @@ export interface CertificateModule {
 
 export interface CertificateRecord {
     id: number;
+    course_id?: number;
     dni: string;
+    dni_masked?: string | null;
     student_name: string;
     full_name?: string;
     course_code: string;
     course_title: string;
     institution: string;
     hours: number;
+    attendance_percentage?: number | null;
     start_date: string;
     end_date: string;
     date_range_formal?: string;
@@ -27,16 +33,99 @@ export interface CertificateRecord {
     instructor_name: string;
     instructor_title?: string;
     status: string;
-    final_grade: string;
-    final_grade_text?: string;
-    grade_numeric?: string;
-    grade_text?: string;
+    final_grade?: string | null;
+    final_grade_text?: string | null;
+    grade_numeric?: string | null;
+    grade_text?: string | null;
     certificate_code: string;
     certificate_hash?: string | null;
+    signature_valid?: boolean;
+    qr_signature?: string | null;
+    qr_permanent?: boolean;
     certificate_issued_at?: string | null;
     verification_url: string;
     qr_svg: string;
     modules: CertificateModule[];
+    template_config?: Partial<CertificateTemplateConfig> | null;
+}
+
+export function resolveCertificateConfig(
+    record: CertificateRecord,
+    origin = '',
+): CertificateTemplateConfig {
+    const raw = record.template_config ?? {};
+    const institution =
+        raw.institution_header ??
+        record.institution ??
+        'Municipalidad Distrital de San Jerónimo';
+
+    return {
+        document_label: raw.document_label || 'CERTIFICADO',
+        subtitle_text:
+            raw.subtitle_text ??
+            'Por culminación académica satisfactoria y acreditación de competencias profesionales',
+        institution_header: institution,
+        institution_subheader:
+            raw.institution_subheader ??
+            'Gerencia de Desarrollo Social y Humano · Registro de Capacitaciones',
+        body_text:
+            raw.body_text ??
+            'Por haber aprobado satisfactoriamente el programa de capacitación especializada:',
+        honors_text:
+            raw.honors_text ??
+            'en cumplimiento de los estándares de acreditación y fe pública institucional.',
+        issue_city: raw.issue_city || 'Cusco',
+        issue_date_override: raw.issue_date_override ?? null,
+        footer_note:
+            raw.footer_note ??
+            'REGISTRO OFICIAL DE FE PÚBLICA • VERIFICACIÓN PERMANENTE SHA-256',
+        instructor_signer_name:
+            raw.instructor_signer_name ?? record.instructor_name,
+        instructor_signer_title:
+            raw.instructor_signer_title ??
+            record.instructor_title ??
+            'Docente Responsable / Ponente',
+        director_signer_name: raw.director_signer_name ?? 'DIRECCIÓN ACADÉMICA',
+        director_signer_title:
+            raw.director_signer_title ?? 'Coordinación General SIGC',
+        primary_color: safeHexColor(raw.primary_color, '#1a6b8a'),
+        accent_color: safeHexColor(raw.accent_color, '#c99c2e'),
+        border_style:
+            raw.border_style === 'moderno' || raw.border_style === 'minimal'
+                ? raw.border_style
+                : 'clasico',
+        theme_source_key: raw.theme_source_key ?? null,
+        logo_url:
+            safeAssetUrl(raw.logo_url ?? '/images/mdsj/escudo.webp', origin) ??
+            `${origin}/images/mdsj/escudo.webp`,
+        background_url: safeAssetUrl(raw.background_url, origin),
+        instructor_signature_url: safeAssetUrl(
+            raw.instructor_signature_url,
+            origin,
+        ),
+        director_signature_url: safeAssetUrl(
+            raw.director_signature_url,
+            origin,
+        ),
+        show_institution_logo: raw.show_institution_logo ?? true,
+        show_watermark: raw.show_watermark ?? true,
+        show_gold_seal: raw.show_gold_seal ?? true,
+        show_student_dni: raw.show_student_dni ?? true,
+        show_hours: raw.show_hours ?? true,
+        show_dates: raw.show_dates ?? true,
+        show_grade: raw.show_grade ?? true,
+        show_attendance: raw.show_attendance ?? true,
+        show_modules: raw.show_modules ?? true,
+        show_qr: raw.show_qr ?? true,
+        show_hash: raw.show_hash ?? true,
+        show_instructor_signature: raw.show_instructor_signature ?? true,
+        show_director_signature: raw.show_director_signature ?? true,
+        show_stamps: raw.show_stamps ?? true,
+        modules:
+            raw.modules && raw.modules.length > 0
+                ? raw.modules
+                : record.modules || [],
+    };
 }
 
 export const SPANISH_MONTHS: Record<number, string> = {
@@ -217,81 +306,268 @@ export function generateOfficialCertificateHtml(
     record: CertificateRecord,
 ): string {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const mdsjEscudoUrl = `${origin}/images/mdsj/escudo.webp`;
-    const verificationUrl =
+    const cfg = resolveCertificateConfig(record, origin);
+    const primaryColor = escapeHtml(cfg.primary_color);
+    const accentColor = escapeHtml(cfg.accent_color);
+
+    const verificationUrl = escapeHtml(
         record.verification_url ||
-        `${origin}/certificates?dni=${record.dni}&code=${record.certificate_code}`;
-    const gradeNum = parseFloat(record.final_grade) || 20;
+            `${origin}/certificates/verify/${encodeURIComponent(record.certificate_code)}${record.qr_signature ? `?sig=${encodeURIComponent(record.qr_signature)}` : ''}`,
+    );
+
+    const parsedGrade =
+        record.final_grade !== null && record.final_grade !== undefined
+            ? parseFloat(record.final_grade)
+            : Number.NaN;
+    const hasPublicGrade = cfg.show_grade && Number.isFinite(parsedGrade);
     const gradeHonor =
-        gradeNum >= 18
+        hasPublicGrade && parsedGrade >= 18
             ? 'Con Mención de Excelencia Académica'
             : 'Acreditado Oficialmente';
 
-    const dateRangeProse =
+    const hasAttendance =
+        cfg.show_attendance &&
+        record.attendance_percentage !== null &&
+        record.attendance_percentage !== undefined;
+
+    const safeDocLabel = escapeHtml(cfg.document_label);
+    const safeSubtitle = escapeHtml(cfg.subtitle_text);
+    const safeInstitution = escapeHtml(cfg.institution_header);
+    const safeSubheader = escapeHtml(cfg.institution_subheader);
+    const safeBodyText = escapeHtml(cfg.body_text);
+    const safeHonorsText = escapeHtml(cfg.honors_text);
+    const safeFooterNote = escapeHtml(cfg.footer_note);
+
+    const safeStudentName = escapeHtml(record.student_name);
+    const safeDni = escapeHtml(record.dni);
+    const safeCourseTitle = escapeHtml(record.course_title);
+    const safeCourseCode = escapeHtml(record.course_code);
+    const safeHours = escapeHtml(record.hours);
+    const safeCertCode = escapeHtml(record.certificate_code);
+    const safeCertHash = escapeHtml(
+        record.certificate_hash || 'SHA-256 INMUTABLE',
+    );
+    const safeInstructorName = escapeHtml(cfg.instructor_signer_name);
+    const safeInstructorTitle = escapeHtml(cfg.instructor_signer_title);
+    const safeDirectorName = escapeHtml(cfg.director_signer_name);
+    const safeDirectorTitle = escapeHtml(cfg.director_signer_title);
+
+    const safeGradeDisplay = hasPublicGrade
+        ? `${escapeHtml(record.final_grade)} / 20.00`
+        : 'Reservada';
+    const safeGradeNumberOnly = hasPublicGrade
+        ? escapeHtml(record.final_grade)
+        : '—';
+    const safeGradeText = escapeHtml(
+        cfg.show_grade ? record.final_grade_text || gradeHonor : gradeHonor,
+    );
+    const safeStatusLabel = escapeHtml(
+        record.status === 'aprobado'
+            ? '✓ APROBADO'
+            : record.status.toUpperCase(),
+    );
+
+    const dateRangeProse = escapeHtml(
         record.date_range_formal ||
-        formatSpanishDateRange(record.start_date, record.end_date);
-    const issuedDateProse =
-        record.issued_date_formal ||
-        formatSpanishDate(record.certificate_issued_at || record.end_date);
-    const cityIssuedProse =
-        record.city_issued_formal || `Cusco, ${issuedDateProse}`;
+            formatSpanishDateRange(record.start_date, record.end_date),
+    );
+    const issuedDateProse = escapeHtml(
+        cfg.issue_date_override
+            ? formatSpanishDate(cfg.issue_date_override)
+            : record.issued_date_formal ||
+                  formatSpanishDate(
+                      record.certificate_issued_at || record.end_date,
+                  ),
+    );
+    const cityIssuedProse = escapeHtml(
+        record.city_issued_formal ||
+            `${cfg.issue_city || 'Cusco'}, ${issuedDateProse}`,
+    );
 
-    const goldMedalSvg = GOLD_MEDAL_SVG;
-    const emblemSvg = EMBLEM_SVG;
-    const docenteStampSvg = DOCENTE_STAMP_SVG;
-    const direccionStampSvg = DIRECCION_STAMP_SVG;
+    const safeLogoUrl = escapeHtml(
+        cfg.logo_url || `${origin}/images/mdsj/escudo.webp`,
+    );
+    const safeCustomBgUrl = cfg.background_url
+        ? escapeHtml(cfg.background_url)
+        : null;
+    const safeInstrSignUrl = cfg.instructor_signature_url
+        ? escapeHtml(cfg.instructor_signature_url)
+        : null;
+    const safeDirSignUrl = cfg.director_signature_url
+        ? escapeHtml(cfg.director_signature_url)
+        : null;
 
-    // Renderizado de módulos curriculares
-    const modulesHtml =
-        record.modules && record.modules.length > 0
-            ? record.modules
+    const borderHtml =
+        cfg.border_style === 'moderno'
+            ? `
+        <div class="page-border-modern"></div>
+        <div class="modern-top-band"></div>`
+            : cfg.border_style === 'minimal'
+              ? '<div class="page-border-minimal"></div>'
+              : `
+        <div class="page-border"></div>
+        <div class="page-border-inner"></div>`;
+
+    const watermarkHtml = cfg.show_watermark
+        ? safeCustomBgUrl
+            ? `<img class="watermark-cover" src="${safeCustomBgUrl}" alt="Fondo del Certificado" />`
+            : `<img class="watermark" src="${safeLogoUrl}" alt="Marca Institucional" />`
+        : '';
+
+    const logoLeftHtml = cfg.show_institution_logo
+        ? `<div class="header-logo-box"><img src="${safeLogoUrl}" class="header-logo-img" alt="Logo Institucional" /></div>`
+        : '<div class="header-logo-box"></div>';
+
+    const medalRightHtml = cfg.show_gold_seal
+        ? `<div class="header-logo-box">${GOLD_MEDAL_SVG}</div>`
+        : '<div class="header-logo-box"></div>';
+
+    const dniPillHtml = cfg.show_student_dni
+        ? `<br><div class="student-dni-tag">DOCUMENTO NACIONAL DE IDENTIDAD: D.N.I. N° ${safeDni}</div>`
+        : '';
+
+    const detailsParts: string[] = [];
+    if (cfg.show_dates) {
+        detailsParts.push(`Desarrollado <strong>${dateRangeProse}</strong>`);
+    }
+    if (cfg.show_hours) {
+        detailsParts.push(
+            `con una duración lectiva de <strong>${safeHours} HORAS ACADÉMICAS</strong>`,
+        );
+    }
+    if (safeHonorsText) {
+        detailsParts.push(safeHonorsText);
+    }
+
+    const metricPills: string[] = [];
+    if (hasPublicGrade) {
+        metricPills.push(
+            `Calificación Obtenida: <strong>${safeGradeDisplay}</strong> — ${safeGradeText}`,
+        );
+    }
+    if (hasAttendance) {
+        metricPills.push(
+            `Asistencia Acreditada: <strong>${escapeHtml(record.attendance_percentage)}%</strong>`,
+        );
+    }
+    const metricLineHtml =
+        metricPills.length > 0
+            ? `<div class="grade-badge-line">${metricPills.join(' &nbsp;•&nbsp; ')}</div>`
+            : '';
+
+    const instructorColHtml = cfg.show_instructor_signature
+        ? `
+                <div class="sign-col">
+                    ${cfg.show_stamps ? `<div class="sign-stamp-overlay">${DOCENTE_STAMP_SVG}</div>` : ''}
+                    ${safeInstrSignUrl ? `<img class="sign-upload-img" src="${safeInstrSignUrl}" alt="Firma Docente" />` : '<div class="sign-spacer"></div>'}
+                    <div class="sign-line">
+                        <div class="sign-name">${safeInstructorName}</div>
+                        <div class="sign-role">${safeInstructorTitle}</div>
+                        <div class="sign-univ">${safeInstitution}</div>
+                    </div>
+                </div>`
+        : '';
+
+    const centerEmblemHtml = cfg.show_gold_seal
+        ? `<div class="sign-col" style="width: 100px; display: flex; justify-content: center; align-items: center;">${EMBLEM_SVG}</div>`
+        : '';
+
+    const directorColHtml = cfg.show_director_signature
+        ? `
+                <div class="sign-col">
+                    ${cfg.show_stamps ? `<div class="sign-stamp-overlay">${DIRECCION_STAMP_SVG}</div>` : ''}
+                    ${safeDirSignUrl ? `<img class="sign-upload-img" src="${safeDirSignUrl}" alt="Firma Dirección" />` : '<div class="sign-spacer"></div>'}
+                    <div class="sign-line">
+                        <div class="sign-name">${safeDirectorName}</div>
+                        <div class="sign-role">${safeDirectorTitle}</div>
+                        <div class="sign-univ">${safeInstitution}</div>
+                    </div>
+                </div>`
+        : '';
+
+    const modulesList = cfg.modules || [];
+    const modulesHtml = cfg.show_modules
+        ? modulesList.length > 0
+            ? modulesList
                   .map(
                       (m, idx) => `
             <div class="module-card">
                 <div class="module-header">
-                    <span class="module-num">${m.number || `MÓDULO 0${idx + 1}`}</span>
-                    <span class="module-title">${m.title}</span>
-                    <span class="module-hours">${m.hours || '10 hrs.'}</span>
+                    <span class="module-num">${escapeHtml(m.number || `MÓDULO 0${idx + 1}`)}</span>
+                    <span class="module-title">${escapeHtml(m.title)}</span>
+                    <span class="module-hours">${escapeHtml(m.hours || '8 hrs.')}</span>
                 </div>
-                <div class="module-topics">${m.topics}</div>
-            </div>
-        `,
+                <div class="module-topics">${escapeHtml(m.topics)}</div>
+            </div>`,
                   )
                   .join('')
-            : `
-            <div class="module-card">
-                <div class="module-header">
-                    <span class="module-num">MÓDULO I</span>
-                    <span class="module-title">Fundamentos y Marco Normativo de ${record.course_title}</span>
-                    <span class="module-hours">10 hrs.</span>
+            : '<div class="module-card"><div class="module-topics">Programa aprobado conforme a la estructura académica vigente.</div></div>'
+        : '<div class="module-card"><div class="module-topics">El temario detallado se encuentra archivado en el expediente oficial del curso.</div></div>';
+
+    const backGradeBoxHtml =
+        hasPublicGrade || hasAttendance
+            ? `
+                    <div class="grade-box-card">
+                        <div class="grade-box-info">
+                            <div class="grade-title">REGISTRO DE ACREDITACIÓN OFICIAL</div>
+                            ${hasPublicGrade ? `<div class="grade-number-large">${safeGradeNumberOnly}</div><div class="grade-text-sub">${safeGradeText}</div>` : `<div class="grade-number-large">${escapeHtml(record.attendance_percentage)}%</div><div class="grade-text-sub">Asistencia Acreditada</div>`}
+                            ${hasPublicGrade && hasAttendance ? `<div class="grade-text-sub" style="margin-top:2px;">Asistencia: ${escapeHtml(record.attendance_percentage)}%</div>` : ''}
+                        </div>
+                        <div class="grade-status-tag">
+                            ${safeStatusLabel}
+                        </div>
+                    </div>`
+            : '';
+
+    const qrBlockHtml = cfg.show_qr
+        ? `
+                    <div class="qr-permanent-card">
+                        <div class="qr-svg-holder">
+                            ${record.qr_svg || '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ddd"/><text x="50" y="50" text-anchor="middle">QR</text></svg>'}
+                        </div>
+                        <div class="qr-info-right">
+                            <div class="qr-main-instruction">ESCANEE PARA VERIFICAR AUTENTICIDAD EN LÍNEA</div>
+                            <div class="qr-security-note">
+                                El código QR enlaza permanentemente y sin caducidad al registro oficial verificable.
+                            </div>
+                            <span class="qr-url-display">${verificationUrl}</span>
+                            <div style="font-size: 7.5px; color: #475569; margin-top: 2px;">
+                                Código: <strong>${safeCertCode}</strong>${cfg.show_student_dni ? ` | DNI: <strong>${safeDni}</strong>` : ''}
+                            </div>
+                        </div>
+                    </div>`
+        : '';
+
+    const hashFooterHtml = cfg.show_hash
+        ? `
+            <div class="back-crypto-footer">
+                <div>
+                    <strong>HUELLA DIGITAL CRIPTOGRÁFICA (HMAC-SHA-256):</strong>
+                    <div class="hash-string">${safeCertHash}</div>
                 </div>
-                <div class="module-topics">Bases teóricas, conceptos fundamentales, arquitectura y estándares de calidad institucional.</div>
-            </div>
-            <div class="module-card">
-                <div class="module-header">
-                    <span class="module-num">MÓDULO II</span>
-                    <span class="module-title">Desarrollo Técnico y Aplicación Práctica Especializada</span>
-                    <span class="module-hours">15 hrs.</span>
+                <div style="text-align: right; flex-shrink: 0; margin-left: 10px;">
+                    FECHA DE REGISTRO EN ACTAS: <strong>${issuedDateProse}</strong>
                 </div>
-                <div class="module-topics">Metodologías operativas, resolución de casos reales, herramientas tecnológicas avanzadas.</div>
-            </div>
-            <div class="module-card">
-                <div class="module-header">
-                    <span class="module-num">MÓDULO III</span>
-                    <span class="module-title">Evaluación Integral, Síntesis y Acreditación Profesional</span>
-                    <span class="module-hours">15 hrs.</span>
+            </div>`
+        : `
+            <div class="back-crypto-footer">
+                <div><strong>${safeFooterNote}</strong></div>
+                <div style="text-align: right; flex-shrink: 0; margin-left: 10px;">
+                    REGISTRO: <strong>${issuedDateProse}</strong>
                 </div>
-                <div class="module-topics">Presentación de proyecto aplicativo final y evaluación de competencias adquiridas.</div>
-            </div>
-        `;
+            </div>`;
 
     return `
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Certificado Oficial - ${record.course_title} - ${record.student_name}</title>
+    <title>${safeDocLabel} - ${safeCourseTitle} - ${safeStudentName}</title>
     <style>
+        :root {
+            --cert-primary: ${primaryColor};
+            --cert-accent: ${accentColor};
+        }
         @page {
             size: A4 landscape;
             margin: 0;
@@ -313,8 +589,6 @@ export function generateOfficialCertificateHtml(
             justify-content: flex-start;
             padding: 20px 0;
         }
-
-        /* Hoja A4 Landscape exacta: 297mm x 210mm */
         .page-sheet {
             width: 297mm;
             height: 210mm;
@@ -332,7 +606,6 @@ export function generateOfficialCertificateHtml(
             page-break-after: auto;
             margin-top: 25px;
         }
-
         @media print {
             body {
                 background: none !important;
@@ -350,15 +623,13 @@ export function generateOfficialCertificateHtml(
                 margin-top: 0 !important;
             }
         }
-
-        /* Marco Perimetral Académico Doble Oficial (Líneas Clásicas Nobres - Sin Esquinas Cloradas) */
         .page-border {
             position: absolute;
             top: 5mm;
             left: 5mm;
             right: 5mm;
             bottom: 5mm;
-            border: 2.5px solid #1a6b8a;
+            border: 2.5px solid var(--cert-primary);
             pointer-events: none;
             z-index: 10;
         }
@@ -368,11 +639,41 @@ export function generateOfficialCertificateHtml(
             left: 7.5mm;
             right: 7.5mm;
             bottom: 7.5mm;
-            border: 1px solid #b45309;
+            border: 1px solid var(--cert-accent);
             pointer-events: none;
             z-index: 10;
         }
-
+        .page-border-modern {
+            position: absolute;
+            top: 5mm;
+            left: 5mm;
+            right: 5mm;
+            bottom: 5mm;
+            border: 2px solid var(--cert-primary);
+            border-radius: 6px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .modern-top-band {
+            position: absolute;
+            top: 5mm;
+            left: 5mm;
+            right: 5mm;
+            height: 4mm;
+            background: linear-gradient(90deg, var(--cert-primary), var(--cert-accent));
+            pointer-events: none;
+            z-index: 10;
+        }
+        .page-border-minimal {
+            position: absolute;
+            top: 6mm;
+            left: 6mm;
+            right: 6mm;
+            bottom: 6mm;
+            border: 1px solid #cbd5e1;
+            pointer-events: none;
+            z-index: 10;
+        }
         .issue-date-line {
             font-size: 11px;
             font-weight: 700;
@@ -383,8 +684,6 @@ export function generateOfficialCertificateHtml(
             margin: 3px 0 2px 0;
             font-family: 'Times New Roman', Times, Georgia, serif;
         }
-
-        /* Marca de agua institucional suave */
         .watermark {
             position: absolute;
             top: 50%;
@@ -395,7 +694,16 @@ export function generateOfficialCertificateHtml(
             pointer-events: none;
             z-index: 1;
         }
-
+        .watermark-cover {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.13;
+            pointer-events: none;
+            z-index: 1;
+        }
         .cert-content {
             position: relative;
             z-index: 5;
@@ -405,15 +713,13 @@ export function generateOfficialCertificateHtml(
             justify-content: space-between;
             text-align: center;
         }
-
-        /* Cabecera Superior */
         .header-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            border-bottom: 2px solid #1a6b8a;
+            border-bottom: 2px solid var(--cert-primary);
             padding-bottom: 6px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
         .header-logo-box {
             width: 85px;
@@ -422,7 +728,7 @@ export function generateOfficialCertificateHtml(
             align-items: center;
         }
         .header-logo-img {
-            max-height: 72px;
+            max-height: 70px;
             max-width: 80px;
             object-fit: contain;
         }
@@ -431,9 +737,9 @@ export function generateOfficialCertificateHtml(
             padding: 0 15px;
         }
         .gov-title {
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: bold;
-            color: #1a6b8a;
+            color: var(--cert-primary);
             letter-spacing: 2px;
             text-transform: uppercase;
         }
@@ -444,7 +750,6 @@ export function generateOfficialCertificateHtml(
             letter-spacing: 1.5px;
             text-transform: uppercase;
             margin: 2px 0;
-            font-family: 'Times New Roman', Georgia, serif;
         }
         .fac-title {
             font-size: 9.5px;
@@ -455,7 +760,7 @@ export function generateOfficialCertificateHtml(
         }
         .sigc-badge-title {
             display: inline-block;
-            background: #1a6b8a;
+            background: var(--cert-primary);
             color: #ffffff;
             font-size: 8.5px;
             font-weight: bold;
@@ -465,19 +770,16 @@ export function generateOfficialCertificateHtml(
             border-radius: 3px;
             margin-top: 3px;
         }
-
-        /* Título del Diploma */
         .diploma-title-box {
-            margin: 4px 0 2px 0;
+            margin: 3px 0 2px 0;
         }
         .main-diploma-title {
-            font-size: 32px;
+            font-size: 31px;
             font-weight: 900;
-            color: #1a6b8a;
-            letter-spacing: 5px;
+            color: var(--cert-primary);
+            letter-spacing: 4px;
             text-transform: uppercase;
             margin-bottom: 2px;
-            text-shadow: 0 1px 1px rgba(0,0,0,0.08);
         }
         .diploma-subtitle {
             font-size: 11px;
@@ -485,58 +787,55 @@ export function generateOfficialCertificateHtml(
             font-style: italic;
             letter-spacing: 0.8px;
         }
-
-        /* Cuerpo de Otorgamiento */
         .confer-text {
-            font-size: 11.5px;
+            font-size: 11px;
             color: #475569;
             text-transform: uppercase;
             letter-spacing: 1.8px;
             font-weight: bold;
-            margin-top: 6px;
+            margin-top: 4px;
         }
         .student-name {
-            font-size: 26px;
+            font-size: 25px;
             font-weight: 900;
             color: #0f172a;
             text-transform: uppercase;
             letter-spacing: 1.5px;
             display: inline-block;
             padding: 3px 25px;
-            border-bottom: 2.5px solid #1a6b8a;
-            margin: 4px 0 3px 0;
+            border-bottom: 2.5px solid var(--cert-primary);
+            margin: 3px 0 3px 0;
         }
         .student-dni-tag {
             font-family: 'Courier New', Courier, monospace;
             font-size: 11px;
             font-weight: bold;
-            color: #1a6b8a;
+            color: var(--cert-primary);
             background: #f0f7fa;
             padding: 3px 14px;
-            border: 1px solid #badbe9;
+            border: 1px solid var(--cert-accent);
             border-radius: 9999px;
             display: inline-block;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
-
         .cert-reason {
-            font-size: 13px;
-            line-height: 1.55;
+            font-size: 12.5px;
+            line-height: 1.5;
             color: #334155;
             max-width: 250mm;
             margin: 0 auto;
         }
         .course-title-highlight {
-            font-size: 18px;
+            font-size: 17.5px;
             font-weight: 900;
-            color: #1a6b8a;
+            color: var(--cert-primary);
             text-transform: uppercase;
             letter-spacing: 0.8px;
             display: block;
             margin: 4px 0;
         }
         .cert-details-line {
-            font-size: 11.5px;
+            font-size: 11px;
             color: #475569;
             margin-top: 3px;
         }
@@ -546,45 +845,55 @@ export function generateOfficialCertificateHtml(
             border: 1.2px solid #cbd5e1;
             padding: 3px 14px;
             border-radius: 20px;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: bold;
             color: #0f172a;
             margin-top: 5px;
         }
         .grade-badge-line strong {
             color: #047857;
-            font-size: 12.5px;
+            font-size: 12px;
         }
-
-        /* Firmas y Sellos */
         .signatures-grid {
             display: flex;
             justify-content: space-around;
             align-items: flex-end;
-            margin-top: 10px;
-            padding: 0 40px;
+            margin-top: 6px;
+            padding: 0 35px;
         }
         .sign-col {
-            width: 220px;
+            width: 225px;
             text-align: center;
             position: relative;
         }
         .sign-stamp-overlay {
             position: absolute;
-            top: -45px;
+            top: -42px;
             left: 50%;
             transform: translateX(-50%);
             pointer-events: none;
             z-index: 2;
         }
+        .sign-upload-img {
+            max-height: 44px;
+            max-width: 140px;
+            object-fit: contain;
+            margin: 0 auto 2px auto;
+            display: block;
+            position: relative;
+            z-index: 3;
+        }
+        .sign-spacer {
+            height: 30px;
+        }
         .sign-line {
             border-top: 1.5px solid #475569;
-            padding-top: 6px;
+            padding-top: 5px;
             position: relative;
             z-index: 3;
         }
         .sign-name {
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 900;
             color: #0f172a;
             text-transform: uppercase;
@@ -600,28 +909,22 @@ export function generateOfficialCertificateHtml(
             color: #94a3b8;
             text-transform: uppercase;
         }
-
-        /* Footer de la Primera Página */
         .cert-footer-meta {
             display: flex;
             justify-content: space-between;
             align-items: center;
             border-top: 1px dashed #cbd5e1;
             padding-top: 6px;
-            font-size: 9.5px;
+            font-size: 9px;
             color: #64748b;
             font-family: 'Courier New', Courier, monospace;
         }
         .meta-code {
-            color: #1a6b8a;
+            color: var(--cert-primary);
             font-weight: bold;
         }
-
-        /* ========================================================
-           PÁGINA 2: REVERSO (SYLLABUS, NOTAS, DOCENTE Y QR PERMANENTE)
-           ======================================================== */
         .back-header {
-            border-bottom: 2.5px solid #1a6b8a;
+            border-bottom: 2.5px solid var(--cert-primary);
             padding-bottom: 6px;
             margin-bottom: 8px;
             display: flex;
@@ -635,12 +938,12 @@ export function generateOfficialCertificateHtml(
         .back-title-sub {
             font-size: 10px;
             font-weight: bold;
-            color: #1a6b8a;
+            color: var(--cert-primary);
             letter-spacing: 1.5px;
             text-transform: uppercase;
         }
         .back-title-main {
-            font-size: 16px;
+            font-size: 15.5px;
             font-weight: 900;
             color: #0f172a;
             text-transform: uppercase;
@@ -651,7 +954,6 @@ export function generateOfficialCertificateHtml(
             color: #475569;
             font-weight: 700;
         }
-
         .back-content-grid {
             display: grid;
             grid-template-columns: 1.35fr 1fr;
@@ -660,8 +962,6 @@ export function generateOfficialCertificateHtml(
             text-align: left;
             margin-bottom: 8px;
         }
-
-        /* Columna Izquierda: Temario / Módulos */
         .syllabus-container {
             display: flex;
             flex-direction: column;
@@ -669,9 +969,9 @@ export function generateOfficialCertificateHtml(
             gap: 6px;
         }
         .section-label {
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 900;
-            color: #1a6b8a;
+            color: var(--cert-primary);
             text-transform: uppercase;
             letter-spacing: 1px;
             border-bottom: 1.5px solid #cbd5e1;
@@ -683,7 +983,7 @@ export function generateOfficialCertificateHtml(
         .module-card {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-left: 3.5px solid #1a6b8a;
+            border-left: 3.5px solid var(--cert-primary);
             padding: 5px 8px;
             border-radius: 3px;
         }
@@ -697,7 +997,7 @@ export function generateOfficialCertificateHtml(
             margin-bottom: 2px;
         }
         .module-num {
-            color: #1a6b8a;
+            color: var(--cert-primary);
             font-size: 9px;
             font-weight: 900;
             margin-right: 6px;
@@ -721,16 +1021,12 @@ export function generateOfficialCertificateHtml(
             color: #475569;
             line-height: 1.35;
         }
-
-        /* Columna Derecha: Calificación, Docente, QR y Criptografía */
         .meta-container {
             display: flex;
             flex-direction: column;
             gap: 8px;
             justify-content: space-between;
         }
-
-        /* Caja de Calificación Oficial */
         .grade-box-card {
             background: #f0fdf4;
             border: 1.5px solid #86efac;
@@ -751,7 +1047,7 @@ export function generateOfficialCertificateHtml(
             letter-spacing: 0.5px;
         }
         .grade-number-large {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 900;
             color: #14532d;
             line-height: 1.1;
@@ -771,8 +1067,6 @@ export function generateOfficialCertificateHtml(
             letter-spacing: 1px;
             text-transform: uppercase;
         }
-
-        /* Caja del Docente */
         .docente-info-card {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
@@ -795,17 +1089,14 @@ export function generateOfficialCertificateHtml(
             font-size: 9px;
             color: #475569;
         }
-
-        /* Caja de Validación QR Permanente */
         .qr-permanent-card {
             background: #ffffff;
-            border: 1.5px solid #1a6b8a;
+            border: 1.5px solid var(--cert-primary);
             border-radius: 6px;
             padding: 8px;
             display: flex;
             align-items: center;
             gap: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
         .qr-svg-holder {
             width: 90px;
@@ -833,13 +1124,13 @@ export function generateOfficialCertificateHtml(
         .qr-main-instruction {
             font-size: 9.5px;
             font-weight: 900;
-            color: #1a6b8a;
+            color: var(--cert-primary);
             text-transform: uppercase;
             margin-bottom: 2px;
         }
         .qr-url-display {
             font-family: monospace;
-            font-size: 8px;
+            font-size: 7.5px;
             color: #1e3a8a;
             word-break: break-all;
             background: #f1f5f9;
@@ -852,8 +1143,6 @@ export function generateOfficialCertificateHtml(
             font-size: 8px;
             color: #64748b;
         }
-
-        /* Hash Criptográfico Footer */
         .back-crypto-footer {
             border-top: 1px solid #cbd5e1;
             padding-top: 5px;
@@ -874,197 +1163,101 @@ export function generateOfficialCertificateHtml(
     </style>
 </head>
 <body>
-
-    <!-- ========================================================
-         HOJA 1: ANVERSO - DIPLOMA DE HONOR INSTITUCIONAL
-         ======================================================== -->
     <div class="page-sheet">
-        <!-- Borde Académico Doble Oficial -->
-        <div class="page-border"></div>
-        <div class="page-border-inner"></div>
-
-        <!-- Marca de Agua Central -->
-        <img class="watermark" src="${mdsjEscudoUrl}" alt="Escudo MDSJ" />
+        ${borderHtml}
+        ${watermarkHtml}
 
         <div class="cert-content">
-            <!-- Cabecera Oficial Superior: 3 Logos -->
             <div class="header-top">
-                <div class="header-logo-box">
-                    <img src="${mdsjEscudoUrl}" class="header-logo-img" alt="Escudo MDSJ" />
-                </div>
+                ${logoLeftHtml}
                 <div class="header-center-text">
                     <div class="gov-title">REPÚBLICA DEL PERÚ • REGIÓN CUSCO</div>
-                    <div class="univ-title">MUNICIPALIDAD DISTRITAL DE SAN JERÓNIMO</div>
-                    <div class="fac-title">GERENCIA DE DESARROLLO SOCIAL Y HUMANO · REGISTRO DE CAPACITACIONES</div>
-                    <div class="sigc-badge-title">SISTEMA INTEGRAL DE GESTIÓN DE CAPACITACIONES (SIGC-MDSJ)</div>
+                    <div class="univ-title">${safeInstitution}</div>
+                    <div class="fac-title">${safeSubheader}</div>
+                    <div class="sigc-badge-title">SISTEMA INTEGRAL DE GESTIÓN DE CAPACITACIONES</div>
                 </div>
-                <div class="header-logo-box">
-                    ${goldMedalSvg}
-                </div>
+                ${medalRightHtml}
             </div>
 
-            <!-- Título del Certificado -->
             <div class="diploma-title-box">
-                <div class="main-diploma-title">CERTIFICADO</div>
-                <div class="diploma-subtitle">Por culminación académica satisfactoria y acreditación de competencias profesionales</div>
+                <div class="main-diploma-title">${safeDocLabel}</div>
+                <div class="diploma-subtitle">${safeSubtitle}</div>
             </div>
 
-            <!-- Otorgado a -->
             <div>
                 <div class="confer-text">Conferido en testimonio de honor a:</div>
-                <div class="student-name">${record.student_name}</div>
-                <br>
-                <div class="student-dni-tag">DOCUMENTO NACIONAL DE IDENTIDAD: D.N.I. N° ${record.dni}</div>
+                <div class="student-name">${safeStudentName}</div>
+                ${dniPillHtml}
             </div>
 
-            <!-- Motivo y Curso -->
             <div class="cert-reason">
-                Por haber aprobado satisfactoriamente con alto rendimiento académico el programa de capacitación especializada en:
-                <span class="course-title-highlight">"${record.course_title}"</span>
-                <div class="cert-details-line">
-                    Desarrollado <strong>${dateRangeProse}</strong>,
-                    con una duración lectiva de <strong>${record.hours} HORAS ACADÉMICAS</strong>,
-                    en cumplimiento de los estándares de acreditación y fe pública municipal.
-                </div>
-                <div class="grade-badge-line">
-                    Calificación Obtenida: <strong>${record.final_grade} / 20.00</strong> — ${record.final_grade_text || gradeHonor}
-                </div>
+                ${safeBodyText}
+                <span class="course-title-highlight">"${safeCourseTitle}"</span>
+                ${detailsParts.length > 0 ? `<div class="cert-details-line">${detailsParts.join(', ')}.</div>` : ''}
+                ${metricLineHtml}
             </div>
 
-            <!-- Lugar y Fecha Oficial de Emisión -->
-            <div class="issue-date-line">
-                ${cityIssuedProse}
-            </div>
+            <div class="issue-date-line">${cityIssuedProse}</div>
 
-            <!-- Firmas y Sellos Digitales -->
             <div class="signatures-grid">
-                <div class="sign-col">
-                    <div class="sign-stamp-overlay">
-                        ${docenteStampSvg}
-                    </div>
-                    <div class="sign-line">
-                        <div class="sign-name">${record.instructor_name}</div>
-                        <div class="sign-role">${record.instructor_title || 'Docente Responsable / Especialista'}</div>
-                        <div class="sign-univ">${record.institution || 'Municipalidad Distrital de San Jerónimo'}</div>
-                    </div>
-                </div>
-
-                <div class="sign-col" style="width: 100px; display: flex; justify-content: center; align-items: center;">
-                    ${emblemSvg}
-                </div>
-
-                <div class="sign-col">
-                    <div class="sign-stamp-overlay">
-                        ${direccionStampSvg}
-                    </div>
-                    <div class="sign-line">
-                        <div class="sign-name">DIRECCIÓN ACADÉMICA</div>
-                        <div class="sign-role">Coordinación General SIGC-MDSJ</div>
-                        <div class="sign-univ">Municipalidad Distrital de San Jerónimo</div>
-                    </div>
-                </div>
+                ${instructorColHtml}
+                ${centerEmblemHtml}
+                ${directorColHtml}
             </div>
 
-            <!-- Metadatos del Certificado -->
             <div class="cert-footer-meta">
-                <span>CÓDIGO DE REGISTRO: <strong class="meta-code">${record.certificate_code}</strong></span>
-                <span>FECHA DE EMISIÓN: <strong>${issuedDateProse}</strong></span>
-                <span>ACREDITADO • LEY N° 27972 • SAN JERÓNIMO, CUSCO, PERÚ</span>
+                <span>CÓDIGO: <strong class="meta-code">${safeCertCode}</strong></span>
+                <span>EMISIÓN: <strong>${issuedDateProse}</strong></span>
+                <span>${safeFooterNote}</span>
             </div>
         </div>
     </div>
 
-    <!-- ========================================================
-         HOJA 2: REVERSO - SYLLABUS, NOTAS Y QR PERMANENTE
-         ======================================================== -->
     <div class="page-sheet">
-        <!-- Borde Académico Doble Oficial -->
-        <div class="page-border"></div>
-        <div class="page-border-inner"></div>
+        ${borderHtml}
 
         <div class="cert-content">
-            <!-- Cabecera del Reverso -->
             <div class="back-header">
                 <div class="back-header-left">
-                    <div class="back-title-sub">MUNICIPALIDAD DISTRITAL DE SAN JERÓNIMO • SIGC</div>
+                    <div class="back-title-sub">${safeInstitution} • SIGC</div>
                     <div class="back-title-main">PLAN DE ESTUDIOS Y REGISTRO OFICIAL DE CALIFICACIONES</div>
-                    <div class="back-course-tag">Curso: <strong>${record.course_title}</strong> (Código: ${record.course_code})</div>
+                    <div class="back-course-tag">Curso: <strong>${safeCourseTitle}</strong> (Código: ${safeCourseCode})</div>
                 </div>
-                <div style="text-align: right; font-family: monospace; font-size: 9.5px; color: #1a6b8a;">
-                    <div>REGISTRO N°: <strong>${record.certificate_code}</strong></div>
-                    <div>TOTAL: <strong>${record.hours} HORAS ACADÉMICAS</strong></div>
+                <div style="text-align: right; font-family: monospace; font-size: 9.5px; color: ${primaryColor};">
+                    <div>REGISTRO N°: <strong>${safeCertCode}</strong></div>
+                    ${cfg.show_hours ? `<div>TOTAL: <strong>${safeHours} HORAS ACADÉMICAS</strong></div>` : ''}
                 </div>
             </div>
 
-            <!-- Contenido Principal: 2 Columnas -->
             <div class="back-content-grid">
-                <!-- Columna 1: Módulos del Plan Curricular -->
                 <div class="syllabus-container">
                     <div class="section-label">
                         <span>ESTRUCTURA CURRICULAR Y COMPETENCIAS</span>
-                        <span style="font-size: 9px; color: #64748b;">${record.hours} Horas Lectivas</span>
+                        ${cfg.show_hours ? `<span style="font-size: 9px; color: #64748b;">${safeHours} Horas Lectivas</span>` : ''}
                     </div>
                     ${modulesHtml}
                 </div>
 
-                <!-- Columna 2: Calificación, Docente y QR Permanente -->
                 <div class="meta-container">
-                    <!-- Registro de Calificación -->
-                    <div class="grade-box-card">
-                        <div class="grade-box-info">
-                            <div class="grade-title">REGISTRO DE CALIFICACIÓN OFICIAL</div>
-                            <div class="grade-number-large">${record.final_grade}</div>
-                            <div class="grade-text-sub">${record.final_grade_text || 'Veinte (20) - Sobresaliente'}</div>
-                        </div>
-                        <div class="grade-status-tag">
-                            ${record.status === 'aprobado' ? '✓ APROBADO' : record.status.toUpperCase()}
-                        </div>
-                    </div>
+                    ${backGradeBoxHtml}
 
-                    <!-- Docente Responsable -->
                     <div class="docente-info-card">
                         <div class="docente-label">DOCENTE ASIGNADO / PONENTE:</div>
-                        <div class="docente-val">${record.instructor_name}</div>
-                        <div class="docente-subval">${record.instructor_title || 'Docente Principal e Investigador'} • ${record.institution || 'Municipalidad Distrital de San Jerónimo'}</div>
+                        <div class="docente-val">${safeInstructorName}</div>
+                        <div class="docente-subval">${safeInstructorTitle} • ${safeInstitution}</div>
                     </div>
 
-                    <!-- Código QR Permanente de Validación en Línea -->
-                    <div class="qr-permanent-card">
-                        <div class="qr-svg-holder">
-                            ${record.qr_svg || '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ddd"/><text x="50" y="50" text-anchor="middle">QR</text></svg>'}
-                        </div>
-                        <div class="qr-info-right">
-                            <div class="qr-main-instruction">ESCANEE PARA VERIFICAR AUTENTICIDAD EN LÍNEA</div>
-                            <div class="qr-security-note">
-                                El código QR enlaza al registro inmutable y permanente del Sistema Integral de Capacitaciones.
-                            </div>
-                            <span class="qr-url-display">${verificationUrl}</span>
-                            <div style="font-size: 7.5px; color: #475569; margin-top: 2px;">
-                                Código: <strong>${record.certificate_code}</strong> | DNI: <strong>${record.dni}</strong>
-                            </div>
-                        </div>
-                    </div>
+                    ${qrBlockHtml}
                 </div>
             </div>
 
-            <!-- Footer con Firma Criptográfica SHA-256 -->
-            <div class="back-crypto-footer">
-                <div>
-                    <strong>HUELLA DIGITAL CRIPTOGRÁFICA (SHA-256):</strong>
-                    <div class="hash-string">${record.certificate_hash || 'SHA-256 INMUTABLE'}</div>
-                </div>
-                <div style="text-align: right; flex-shrink: 0; margin-left: 10px;">
-                    FECHA DE REGISTRO EN ACTAS: <strong>${issuedDateProse}</strong>
-                </div>
-            </div>
+            ${hashFooterHtml}
         </div>
     </div>
-
 </body>
 </html>
     `;
 }
-
 /**
  * Dispara la impresión / guardado directo en PDF del certificado oficial de dos páginas
  */

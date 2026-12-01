@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     Award,
+    Calendar,
     FolderGit2,
     Globe,
     GraduationCap,
@@ -39,6 +40,11 @@ const mainNavItems = computed<NavItem[]>(() => {
             title: 'Capacitaciones',
             href: '/courses',
             icon: GraduationCap,
+        },
+        {
+            title: 'Horarios',
+            href: '/horarios',
+            icon: Calendar,
         },
         {
             title: 'Certificados Digitales',

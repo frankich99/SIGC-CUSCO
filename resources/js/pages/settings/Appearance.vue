@@ -70,7 +70,11 @@ function selectPreset(preset: (typeof presets)[0]) {
     formSystemSubtitle.value = preset.systemSubtitle;
     formLogoUrl.value = preset.logoUrl;
     formPrimaryColor.value = preset.color;
-    notify.success('Paleta Aplicada', `Identidad visual cambiada a ${preset.label}`, 2500);
+    notify.success(
+        'Paleta Aplicada',
+        `Identidad visual cambiada a ${preset.label}`,
+        2500,
+    );
 }
 
 function onManualColorInput(e: Event) {
@@ -103,7 +107,10 @@ function handleReset() {
     formSystemSubtitle.value = systemSubtitle.value;
     formLogoUrl.value = logoUrl.value;
     formPrimaryColor.value = primaryColor.value;
-    notify.info('Restaurado', 'Se ha restablecido la identidad oficial de la MDSJ San Jerónimo.');
+    notify.info(
+        'Restaurado',
+        'Se ha restablecido la identidad oficial de la MDSJ San Jerónimo.',
+    );
 }
 </script>
 
@@ -117,7 +124,9 @@ function handleReset() {
         <div
             class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900"
         >
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div
+                class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            >
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
                         <div
@@ -125,12 +134,17 @@ function handleReset() {
                         >
                             <Sun class="size-4" />
                         </div>
-                        <h2 class="text-sm font-bold text-slate-900 sm:text-base dark:text-white">
+                        <h2
+                            class="text-sm font-bold text-slate-900 sm:text-base dark:text-white"
+                        >
                             Modo Visual del Sistema
                         </h2>
                     </div>
-                    <p class="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                        Selecciona el tema de contraste que mejor se adapte a tu preferencia de trabajo.
+                    <p
+                        class="text-xs text-slate-500 sm:text-sm dark:text-slate-400"
+                    >
+                        Selecciona el tema de contraste que mejor se adapte a tu
+                        preferencia de trabajo.
                     </p>
                 </div>
 
@@ -151,12 +165,15 @@ function handleReset() {
                     <div class="space-y-1">
                         <div class="flex items-center gap-2">
                             <Sparkles class="size-4 text-amber-500" />
-                            <h3 class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200">
+                            <h3
+                                class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200"
+                            >
                                 Preajustes de Entidad y Colores
                             </h3>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Aplica configuraciones oficiales con un solo clic. Modifica colores, escudo y lema institucional.
+                            Aplica configuraciones oficiales con un solo clic.
+                            Modifica colores, escudo y lema institucional.
                         </p>
                     </div>
 
@@ -177,13 +194,20 @@ function handleReset() {
                                 class="relative flex size-9 shrink-0 items-center justify-center rounded-lg shadow-sm"
                                 :style="{ backgroundColor: p.color }"
                             >
-                                <Check v-if="presetKey === p.key" class="size-4 text-white stroke-[3]" />
+                                <Check
+                                    v-if="presetKey === p.key"
+                                    class="size-4 stroke-[3] text-white"
+                                />
                             </div>
                             <div class="min-w-0 flex-1">
-                                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                                <div
+                                    class="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white"
+                                >
                                     <span class="truncate">{{ p.label }}</span>
                                 </div>
-                                <p class="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
+                                <p
+                                    class="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400"
+                                >
                                     {{ p.description }}
                                 </p>
                             </div>
@@ -195,16 +219,23 @@ function handleReset() {
                 <div
                     class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-800 dark:bg-slate-900"
                 >
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div
+                        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">
                                 <Palette class="size-4 text-[#3484a5]" />
-                                <h3 class="text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
+                                <h3
+                                    class="text-xs font-bold text-slate-900 sm:text-sm dark:text-white"
+                                >
                                     Color Institucional Personalizado (HEX)
                                 </h3>
                             </div>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">
-                                Modifica el tono maestro en tiempo real para todos los botones, bordes y diplomas.
+                            <p
+                                class="text-xs text-slate-500 dark:text-slate-400"
+                            >
+                                Modifica el tono maestro en tiempo real para
+                                todos los botones, bordes y diplomas.
                             </p>
                         </div>
 
@@ -236,18 +267,25 @@ function handleReset() {
                     <div class="space-y-1">
                         <div class="flex items-center gap-2">
                             <Building2 class="size-4 text-[#3484a5]" />
-                            <h3 class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200">
+                            <h3
+                                class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200"
+                            >
                                 Información de la Entidad
                             </h3>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Nombres oficiales que figurarán en diplomas de graduación, actas y credenciales.
+                            Nombres oficiales que figurarán en diplomas de
+                            graduación, actas y credenciales.
                         </p>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="space-y-1.5 sm:col-span-2">
-                            <Label for="settings_inst_name" class="text-xs font-bold">Nombre Oficial de la Entidad</Label>
+                            <Label
+                                for="settings_inst_name"
+                                class="text-xs font-bold"
+                                >Nombre Oficial de la Entidad</Label
+                            >
                             <Input
                                 id="settings_inst_name"
                                 v-model="formInstitutionName"
@@ -257,7 +295,11 @@ function handleReset() {
                         </div>
 
                         <div class="space-y-1.5">
-                            <Label for="settings_sys_name" class="text-xs font-bold">Sigla / Nombre del Sistema</Label>
+                            <Label
+                                for="settings_sys_name"
+                                class="text-xs font-bold"
+                                >Sigla / Nombre del Sistema</Label
+                            >
                             <Input
                                 id="settings_sys_name"
                                 v-model="formSystemName"
@@ -267,7 +309,11 @@ function handleReset() {
                         </div>
 
                         <div class="space-y-1.5">
-                            <Label for="settings_sys_sub" class="text-xs font-bold">Lema o Subtítulo Institucional</Label>
+                            <Label
+                                for="settings_sys_sub"
+                                class="text-xs font-bold"
+                                >Lema o Subtítulo Institucional</Label
+                            >
                             <Input
                                 id="settings_sys_sub"
                                 v-model="formSystemSubtitle"
@@ -277,7 +323,11 @@ function handleReset() {
                         </div>
 
                         <div class="space-y-2 sm:col-span-2">
-                            <Label for="settings_logo_url" class="text-xs font-bold">Ruta o URL del Logotipo</Label>
+                            <Label
+                                for="settings_logo_url"
+                                class="text-xs font-bold"
+                                >Ruta o URL del Logotipo</Label
+                            >
                             <div class="flex gap-2">
                                 <Input
                                     id="settings_logo_url"
@@ -292,19 +342,31 @@ function handleReset() {
                                         :src="formLogoUrl"
                                         alt="Vista Previa Logo"
                                         class="max-h-full max-w-full object-contain"
-                                        @error="(e) => ((e.target as HTMLImageElement).src = '/images/escudo.png')"
+                                        @error="
+                                            (e) =>
+                                                ((
+                                                    e.target as HTMLImageElement
+                                                ).src = '/images/escudo.png')
+                                        "
                                     />
                                 </div>
                             </div>
 
                             <!-- Opciones Rápidas de Logotipo -->
-                            <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                                <span class="text-slate-500">Logotipos disponibles:</span>
+                            <div
+                                class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]"
+                            >
+                                <span class="text-slate-500"
+                                    >Logotipos disponibles:</span
+                                >
                                 <button
                                     v-for="logo in availableLogos"
                                     :key="logo.url"
                                     type="button"
-                                    @click="formLogoUrl = logo.url; setLogoUrl(logo.url)"
+                                    @click="
+                                        formLogoUrl = logo.url;
+                                        setLogoUrl(logo.url);
+                                    "
                                     class="cursor-pointer rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 transition-colors hover:border-[#3484a5] hover:text-[#3484a5] dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300"
                                 >
                                     {{ logo.label }}
@@ -322,25 +384,33 @@ function handleReset() {
                     <div
                         class="space-y-4 rounded-2xl border-2 border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                     >
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+                        <div
+                            class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800"
+                        >
                             <div class="flex items-center gap-2">
                                 <Eye class="size-4 text-emerald-500" />
-                                <h3 class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200">
+                                <h3
+                                    class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200"
+                                >
                                     Vista Previa en Vivo
                                 </h3>
                             </div>
                             <span
-                                class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                                class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase"
                                 :style="{ backgroundColor: formPrimaryColor }"
                             >
-                                <span class="size-1.5 rounded-full bg-white animate-pulse" />
+                                <span
+                                    class="size-1.5 animate-pulse rounded-full bg-white"
+                                />
                                 Activo
                             </span>
                         </div>
 
                         <!-- 1. MOCKUP DE NAVBAR -->
                         <div class="space-y-1.5">
-                            <div class="text-[11px] font-bold text-slate-500">Cabecera del Sistema</div>
+                            <div class="text-[11px] font-bold text-slate-500">
+                                Cabecera del Sistema
+                            </div>
                             <div
                                 class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
                             >
@@ -352,24 +422,36 @@ function handleReset() {
                                             :src="formLogoUrl"
                                             alt="Logo"
                                             class="size-full object-contain"
-                                            @error="(e) => ((e.target as HTMLImageElement).src = '/images/escudo.png')"
+                                            @error="
+                                                (e) =>
+                                                    ((
+                                                        e.target as HTMLImageElement
+                                                    ).src =
+                                                        '/images/escudo.png')
+                                            "
                                         />
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="truncate text-xs font-black text-slate-900 dark:text-white">
+                                        <div
+                                            class="truncate text-xs font-black text-slate-900 dark:text-white"
+                                        >
                                             {{ formSystemName || 'SIGC' }}
                                         </div>
                                         <div
                                             class="truncate text-[10px] font-bold uppercase"
                                             :style="{ color: formPrimaryColor }"
                                         >
-                                            {{ formInstitutionName || 'Entidad' }}
+                                            {{
+                                                formInstitutionName || 'Entidad'
+                                            }}
                                         </div>
                                     </div>
                                 </div>
                                 <div
                                     class="rounded-md px-2 py-0.5 text-[10px] font-black text-white"
-                                    :style="{ backgroundColor: formPrimaryColor }"
+                                    :style="{
+                                        backgroundColor: formPrimaryColor,
+                                    }"
                                 >
                                     Panel
                                 </div>
@@ -378,28 +460,37 @@ function handleReset() {
 
                         <!-- 2. MOCKUP DE COMPONENTES INTERACTIVOS -->
                         <div class="space-y-1.5">
-                            <div class="text-[11px] font-bold text-slate-500">Componentes y Botones</div>
+                            <div class="text-[11px] font-bold text-slate-500">
+                                Componentes y Botones
+                            </div>
                             <div
                                 class="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
                             >
                                 <button
                                     type="button"
                                     class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-xs"
-                                    :style="{ backgroundColor: formPrimaryColor }"
+                                    :style="{
+                                        backgroundColor: formPrimaryColor,
+                                    }"
                                 >
                                     <GraduationCap class="size-3.5" />
                                     <span>Inscribirme</span>
                                 </button>
                                 <span
-                                    class="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase text-white shadow-2xs"
-                                    :style="{ backgroundColor: formPrimaryColor }"
+                                    class="rounded-full px-2.5 py-0.5 text-[10px] font-black text-white uppercase shadow-2xs"
+                                    :style="{
+                                        backgroundColor: formPrimaryColor,
+                                    }"
                                 >
                                     <Award class="mr-0.5 inline size-3" />
                                     Certificado
                                 </span>
                                 <span
                                     class="rounded-lg border px-2 py-1 text-[11px] font-bold"
-                                    :style="{ borderColor: formPrimaryColor, color: formPrimaryColor }"
+                                    :style="{
+                                        borderColor: formPrimaryColor,
+                                        color: formPrimaryColor,
+                                    }"
                                 >
                                     20 hrs acad.
                                 </span>
@@ -408,34 +499,53 @@ function handleReset() {
 
                         <!-- 3. MOCKUP DE DIPLOMA OFICIAL -->
                         <div class="space-y-1.5">
-                            <div class="text-[11px] font-bold text-slate-500">Diploma Oficial MDSJ</div>
+                            <div class="text-[11px] font-bold text-slate-500">
+                                Diploma Oficial MDSJ
+                            </div>
                             <div
                                 class="relative overflow-hidden rounded-xl border-2 bg-white/95 p-3 text-center dark:bg-slate-900"
                                 :style="{ borderColor: formPrimaryColor }"
                             >
                                 <div
-                                    class="absolute inset-1 rounded-lg border pointer-events-none opacity-40"
+                                    class="pointer-events-none absolute inset-1 rounded-lg border opacity-40"
                                     :style="{ borderColor: formPrimaryColor }"
                                 />
                                 <div class="relative space-y-1">
-                                    <div class="flex items-center justify-center gap-1.5">
-                                        <FileText class="size-3.5" :style="{ color: formPrimaryColor }" />
+                                    <div
+                                        class="flex items-center justify-center gap-1.5"
+                                    >
+                                        <FileText
+                                            class="size-3.5"
+                                            :style="{ color: formPrimaryColor }"
+                                        />
                                         <span
-                                            class="font-serif text-[11px] font-black tracking-wider uppercase text-slate-900 dark:text-white"
+                                            class="font-serif text-[11px] font-black tracking-wider text-slate-900 uppercase dark:text-white"
                                         >
                                             DIPLOMA DE CAPACITACIÓN
                                         </span>
                                     </div>
-                                    <p class="text-[10px] text-slate-600 dark:text-slate-300">
-                                        Otorgado por: <strong class="text-slate-900 dark:text-white">{{ formInstitutionName }}</strong>
+                                    <p
+                                        class="text-[10px] text-slate-600 dark:text-slate-300"
+                                    >
+                                        Otorgado por:
+                                        <strong
+                                            class="text-slate-900 dark:text-white"
+                                            >{{ formInstitutionName }}</strong
+                                        >
                                     </p>
-                                    <div class="flex items-center justify-center gap-3 pt-1 text-[9px] text-slate-500 dark:text-slate-400">
+                                    <div
+                                        class="flex items-center justify-center gap-3 pt-1 text-[9px] text-slate-500 dark:text-slate-400"
+                                    >
                                         <span class="flex items-center gap-1">
-                                            <QrCode class="size-3 text-emerald-600" />
+                                            <QrCode
+                                                class="size-3 text-emerald-600"
+                                            />
                                             QR de Fe Pública
                                         </span>
                                         <span class="flex items-center gap-1">
-                                            <ShieldCheck class="size-3 text-blue-600" />
+                                            <ShieldCheck
+                                                class="size-3 text-blue-600"
+                                            />
                                             Firma Criptográfica
                                         </span>
                                     </div>
@@ -468,8 +578,11 @@ function handleReset() {
                             Restablecer Oficial MDSJ
                         </Button>
 
-                        <p class="text-center text-[11px] text-slate-500 dark:text-slate-400">
-                            Los cambios se guardan localmente y se propagan inmediatamente a todos los módulos.
+                        <p
+                            class="text-center text-[11px] text-slate-500 dark:text-slate-400"
+                        >
+                            Los cambios se guardan localmente y se propagan
+                            inmediatamente a todos los módulos.
                         </p>
                     </div>
                 </div>

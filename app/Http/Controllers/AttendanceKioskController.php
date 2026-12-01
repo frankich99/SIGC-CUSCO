@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Attendance\JustifySessionAbsenceRequest;
+use App\Http\Requests\Attendance\StoreKioskMarkRequest;
+use App\Http\Requests\Attendance\SyncKioskMarksRequest;
 use App\Models\AttendanceMark;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -9,7 +12,6 @@ use App\Services\AttendancePermanenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,24 +49,16 @@ class AttendanceKioskController extends Controller
     /**
      * Registrar una marca de ingreso o salida (lector de DNI o modo alterno).
      */
-    public function storeMark(Request $request, Course $course, int $session): JsonResponse
+    public function storeMark(StoreKioskMarkRequest $request, Course $course, int $session): JsonResponse
     {
-        Gate::authorize('manageAttendance', $course);
-
-        $validated = $request->validate([
-            'identifier' => ['required', 'string', 'max:50'],
-            'type' => ['required', Rule::in([AttendanceMark::TYPE_ENTRY, AttendanceMark::TYPE_EXIT])],
-            'origin' => ['nullable', Rule::in([AttendanceMark::ORIGIN_DNI_READER, AttendanceMark::ORIGIN_MANUAL])],
-        ], [
-            'identifier.required' => 'Escanee o digite el DNI del servidor.',
-        ]);
+        $validated = $request->validated();
 
         $result = $this->permanence->registerMark(
             $course,
             $session,
-            $validated['identifier'],
-            $validated['type'],
-            $validated['origin'] ?? AttendanceMark::ORIGIN_DNI_READER,
+            (string) $validated['identifier'],
+            (string) $validated['type'],
+            (string) ($validated['origin'] ?? AttendanceMark::ORIGIN_DNI_READER),
             $request->user()?->id,
         );
 
@@ -83,21 +77,9 @@ class AttendanceKioskController extends Controller
      *
      * Responde una línea por `client_uuid`; reenviar el mismo lote es seguro.
      */
-    public function syncMarks(Request $request, Course $course, int $session): JsonResponse
+    public function syncMarks(SyncKioskMarksRequest $request, Course $course, int $session): JsonResponse
     {
-        Gate::authorize('manageAttendance', $course);
-
-        $validated = $request->validate([
-            'marks' => ['required', 'array', 'min:1', 'max:'.AttendancePermanenceService::SYNC_MAX_BATCH],
-            'marks.*.client_uuid' => ['required', 'uuid', 'distinct'],
-            'marks.*.identifier' => ['required', 'string', 'max:50'],
-            'marks.*.type' => ['required', Rule::in([AttendanceMark::TYPE_ENTRY, AttendanceMark::TYPE_EXIT])],
-            'marks.*.origin' => ['nullable', Rule::in([AttendanceMark::ORIGIN_DNI_READER, AttendanceMark::ORIGIN_MANUAL])],
-            'marks.*.captured_at' => ['required', 'date'],
-        ], [
-            'marks.max' => 'Envíe como máximo '.AttendancePermanenceService::SYNC_MAX_BATCH.' marcaciones por lote.',
-            'marks.*.client_uuid.distinct' => 'El lote tiene marcaciones repetidas.',
-        ]);
+        $validated = $request->validated();
 
         /** @var list<array{client_uuid: string, identifier: string, type: string, origin?: string|null, captured_at: string}> $marks */
         $marks = $validated['marks'];
@@ -138,21 +120,14 @@ class AttendanceKioskController extends Controller
     /**
      * Justificar una sesión «Sin salida» con motivo (queda en bitácora con usuario y hora).
      */
-    public function justify(Request $request, Course $course, int $session, Enrollment $enrollment): JsonResponse
+    public function justify(JustifySessionAbsenceRequest $request, Course $course, int $session, Enrollment $enrollment): JsonResponse
     {
-        Gate::authorize('manageAttendance', $course);
-
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-        ], [
-            'reason.required' => 'Indique el motivo de la justificación.',
-            'reason.min' => 'El motivo debe tener al menos 5 caracteres.',
-        ]);
+        $validated = $request->validated();
 
         $userId = $request->user()?->id;
         abort_if($userId === null, 403);
 
-        $record = $this->permanence->justify($course, $enrollment, $session, trim($validated['reason']), $userId);
+        $record = $this->permanence->justify($course, $enrollment, $session, trim((string) $validated['reason']), $userId);
 
         return response()->json([
             'success' => true,

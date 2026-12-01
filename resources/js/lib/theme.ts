@@ -73,9 +73,9 @@ export const THEME_BADGES = {
     en_curso:
         'bg-sky-100 text-[#0c2d3d] border border-sky-300 dark:bg-[#153542] dark:text-sky-200 dark:border-[#296d88] font-bold',
     concluido:
-        'bg-rose-100 text-rose-950 border border-rose-300 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-600 font-bold',
+        'bg-slate-100 text-slate-900 border border-slate-300 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-600 font-bold',
     cerrado:
-        'bg-rose-100 text-rose-950 border border-rose-300 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-600 font-bold',
+        'bg-slate-100 text-slate-900 border border-slate-300 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-600 font-bold',
     agotado:
         'bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-600 font-bold',
     cancelado:
@@ -86,8 +86,7 @@ export const THEME_BADGES = {
         'bg-teal-100 text-teal-950 border border-teal-300 dark:bg-teal-950/80 dark:text-teal-200 dark:border-teal-600 font-bold',
     reprobado:
         'bg-red-100 text-red-950 border border-red-300 dark:bg-red-950/90 dark:text-red-300 dark:border-red-600 font-bold',
-    urgent:
-        'bg-red-100 text-red-950 border border-red-300 dark:bg-red-950/90 dark:text-red-200 dark:border-red-600 font-extrabold',
+    urgent: 'bg-red-100 text-red-950 border border-red-300 dark:bg-red-950/90 dark:text-red-200 dark:border-red-600 font-extrabold',
     official:
         'bg-slate-100 text-[#0c2d3d] border border-slate-300 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800 font-bold',
 } as const;

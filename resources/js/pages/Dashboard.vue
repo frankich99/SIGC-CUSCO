@@ -48,57 +48,12 @@ import {
 import type { BreadcrumbItem } from '@/types';
 import { useBranding } from '@/composables/useBranding';
 
+import type {
+    CourseSummary as CourseItem,
+    DashboardEnrollmentItem as EnrollmentItem,
+} from '@/types/courses';
+
 const { systemName, institutionName, primaryColor } = useBranding();
-
-interface InstructorSnippet {
-    id: number;
-    name: string;
-    paterno?: string;
-    materno?: string;
-}
-
-interface CourseItem {
-    id: number;
-    code: string;
-    title: string;
-    institution?: string | null;
-    description?: string | null;
-    start_date: string;
-    end_date: string;
-    hours: number;
-    total_sessions?: number;
-    capacity: number;
-    status: string;
-    enrollments_count?: number;
-    instructor?: InstructorSnippet;
-    instructor_name?: string | null;
-}
-
-interface EnrollmentItem {
-    id: number;
-    course_id: number;
-    credential_code?: string | null;
-    attendance_percentage?: number;
-    dni: string;
-    nombres: string;
-    paterno: string;
-    materno?: string;
-    email: string;
-    phone?: string;
-    status:
-        | 'inscrito'
-        | 'en_curso'
-        | 'aprobado'
-        | 'desaprobado'
-        | 'reprobado'
-        | 'cancelado'
-        | string;
-    attended_sessions: number;
-    final_grade?: number | string | null;
-    certificate_code?: string | null;
-    created_at: string;
-    course: CourseItem;
-}
 
 const props = defineProps<{
     metrics: {
@@ -248,12 +203,14 @@ function enrollmentStatusBadge(status: string) {
         <Head title="Panel de Control - SIGC-MDSJ" />
 
         <div
-            class="mx-auto w-full max-w-7xl min-w-0 space-y-8 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+            class="mx-auto w-full max-w-7xl min-w-0 space-y-8 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
             <!-- BANNER PRINCIPAL INSTITUCIONAL -->
             <div
-                class="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-[#121e27] dark:bg-[#0b1319] p-6 text-white shadow-xl sm:p-8"
-                :style="{ borderLeft: `6px solid ${primaryColor || 'var(--institutional, #3484a5)'}` }"
+                class="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-[#121e27] p-6 text-white shadow-xl sm:p-8 dark:bg-[#0b1319]"
+                :style="{
+                    borderLeft: `6px solid ${primaryColor || 'var(--institutional, #3484a5)'}`,
+                }"
             >
                 <div
                     class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
@@ -485,23 +442,39 @@ function enrollmentStatusBadge(status: string) {
                 </div>
 
                 <!-- Panel Municipal: Tablero de Control del Plan de Desarrollo de Personas (PDP • SERVIR • MDSJ) -->
-                <div v-if="pdpMetrics" class="rounded-2xl border border-sky-300/80 bg-linear-to-br from-sky-50/90 via-white to-sky-100/50 p-5 shadow-sm dark:border-sky-900/60 dark:from-[#112833] dark:via-slate-900 dark:to-[#0f242e]">
-                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-sky-200/80 pb-4 dark:border-sky-800/60">
+                <div
+                    v-if="pdpMetrics"
+                    class="rounded-2xl border border-sky-300/80 bg-linear-to-br from-sky-50/90 via-white to-sky-100/50 p-5 shadow-sm dark:border-sky-900/60 dark:from-[#112833] dark:via-slate-900 dark:to-[#0f242e]"
+                >
+                    <div
+                        class="flex flex-col gap-2 border-b border-sky-200/80 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-sky-800/60"
+                    >
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="rounded-md bg-[#3484a5] px-2 py-0.5 font-mono text-[10px] font-black text-white uppercase tracking-wider">
+                                <span
+                                    class="rounded-md bg-[#3484a5] px-2 py-0.5 font-mono text-[10px] font-black tracking-wider text-white uppercase"
+                                >
                                     SERVIR • MDSJ
                                 </span>
-                                <h3 class="text-lg font-black text-slate-950 dark:text-white flex items-center gap-2">
+                                <h3
+                                    class="flex items-center gap-2 text-lg font-black text-slate-950 dark:text-white"
+                                >
                                     <TrendingUp class="size-5 text-[#3484a5]" />
-                                    Tablero de Control del Plan de Desarrollo de Personas (PDP 2026)
+                                    Tablero de Control del Plan de Desarrollo de
+                                    Personas (PDP 2026)
                                 </h3>
                             </div>
-                            <p class="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
-                                Supervisión de ejecución de capacitaciones institucionales, presupuesto y participación por área municipal.
+                            <p
+                                class="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400"
+                            >
+                                Supervisión de ejecución de capacitaciones
+                                institucionales, presupuesto y participación por
+                                área municipal.
                             </p>
                         </div>
-                        <Badge class="self-start sm:self-auto rounded-full bg-sky-100 text-[#3484a5] border-sky-300 dark:bg-[#153542] dark:text-sky-200 font-extrabold text-xs px-3 py-1">
+                        <Badge
+                            class="self-start rounded-full border-sky-300 bg-sky-100 px-3 py-1 text-xs font-extrabold text-[#3484a5] sm:self-auto dark:bg-[#153542] dark:text-sky-200"
+                        >
                             Municipalidad Distrital de San Jerónimo
                         </Badge>
                     </div>
@@ -509,88 +482,163 @@ function enrollmentStatusBadge(status: string) {
                     <!-- 3 Métricas Estratégicas del PDP -->
                     <div class="grid grid-cols-1 gap-4 pt-5 sm:grid-cols-3">
                         <!-- KPI 1: Avance de Metas PDP -->
-                        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Avance del PDP Anual</span>
-                            <div class="mt-2 flex items-baseline justify-between">
-                                <span class="text-2xl font-black text-[#3484a5] dark:text-sky-300">
+                        <div
+                            class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70"
+                        >
+                            <span
+                                class="text-[11px] font-bold tracking-wider text-slate-500 uppercase"
+                                >Avance del PDP Anual</span
+                            >
+                            <div
+                                class="mt-2 flex items-baseline justify-between"
+                            >
+                                <span
+                                    class="text-2xl font-black text-[#3484a5] dark:text-sky-300"
+                                >
                                     {{ pdpMetrics.pdpExecutionRate }}%
                                 </span>
-                                <span class="text-xs font-bold text-slate-600 dark:text-slate-400">
-                                    {{ pdpMetrics.pdpCompleted }} de {{ pdpMetrics.pdpTotal }} concluidos
+                                <span
+                                    class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                                >
+                                    {{ pdpMetrics.pdpCompleted }} de
+                                    {{ pdpMetrics.pdpTotal }} concluidos
                                 </span>
                             </div>
                             <!-- Barra de Progreso -->
-                            <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                                class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                            >
                                 <div
                                     class="h-full rounded-full bg-[#3484a5] transition-all duration-500"
-                                    :style="{ width: `${Math.min(100, pdpMetrics.pdpExecutionRate)}%` }"
+                                    :style="{
+                                        width: `${Math.min(100, pdpMetrics.pdpExecutionRate)}%`,
+                                    }"
                                 />
                             </div>
                         </div>
 
                         <!-- KPI 2: Presupuesto Municipal Ejecutado -->
-                        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Presupuesto Municipal</span>
-                            <div class="mt-2 flex items-baseline justify-between">
-                                <span class="text-xl font-black text-emerald-700 dark:text-emerald-400">
-                                    S/. {{ pdpMetrics.budgetExecuted.toLocaleString('es-PE', { minimumFractionDigits: 2 }) }}
+                        <div
+                            class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70"
+                        >
+                            <span
+                                class="text-[11px] font-bold tracking-wider text-slate-500 uppercase"
+                                >Presupuesto Municipal</span
+                            >
+                            <div
+                                class="mt-2 flex items-baseline justify-between"
+                            >
+                                <span
+                                    class="text-xl font-black text-emerald-700 dark:text-emerald-400"
+                                >
+                                    S/.
+                                    {{
+                                        pdpMetrics.budgetExecuted.toLocaleString(
+                                            'es-PE',
+                                            { minimumFractionDigits: 2 },
+                                        )
+                                    }}
                                 </span>
-                                <span class="text-[11px] font-medium text-slate-500">
-                                    de S/. {{ pdpMetrics.budgetAllocated.toLocaleString('es-PE', { minimumFractionDigits: 2 }) }}
+                                <span
+                                    class="text-[11px] font-medium text-slate-500"
+                                >
+                                    de S/.
+                                    {{
+                                        pdpMetrics.budgetAllocated.toLocaleString(
+                                            'es-PE',
+                                            { minimumFractionDigits: 2 },
+                                        )
+                                    }}
                                 </span>
                             </div>
-                            <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                                class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                            >
                                 <div
                                     class="h-full rounded-full bg-emerald-600 transition-all duration-500"
-                                    :style="{ width: `${pdpMetrics.budgetAllocated > 0 ? Math.min(100, Math.round((pdpMetrics.budgetExecuted / pdpMetrics.budgetAllocated) * 100)) : 0}%` }"
+                                    :style="{
+                                        width: `${pdpMetrics.budgetAllocated > 0 ? Math.min(100, Math.round((pdpMetrics.budgetExecuted / pdpMetrics.budgetAllocated) * 100)) : 0}%`,
+                                    }"
                                 />
                             </div>
                         </div>
 
                         <!-- KPI 3: Horas de Formación Acreditables -->
-                        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70">
-                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Carga Horaria Acreditable</span>
-                            <div class="mt-2 flex items-baseline justify-between">
-                                <span class="text-2xl font-black text-amber-600 dark:text-amber-400">
+                        <div
+                            class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70"
+                        >
+                            <span
+                                class="text-[11px] font-bold tracking-wider text-slate-500 uppercase"
+                                >Carga Horaria Acreditable</span
+                            >
+                            <div
+                                class="mt-2 flex items-baseline justify-between"
+                            >
+                                <span
+                                    class="text-2xl font-black text-amber-600 dark:text-amber-400"
+                                >
                                     {{ pdpMetrics.totalTrainingHours }} hrs.
                                 </span>
-                                <span class="text-xs font-bold text-slate-600 dark:text-slate-400">
+                                <span
+                                    class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                                >
                                     Oferta SERVIR
                                 </span>
                             </div>
-                            <p class="mt-3 text-[11px] font-medium text-slate-500">
-                                Horas acumulables para el legajo digital Cero Papel.
+                            <p
+                                class="mt-3 text-[11px] font-medium text-slate-500"
+                            >
+                                Horas acumulables para el legajo digital Cero
+                                Papel.
                             </p>
                         </div>
                     </div>
 
                     <!-- Desglose por Unidades Orgánicas (Áreas Municipales) -->
-                    <div class="mt-5 pt-4 border-t border-sky-200/60 dark:border-sky-800/40">
-                        <h4 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5 mb-3">
+                    <div
+                        class="mt-5 border-t border-sky-200/60 pt-4 dark:border-sky-800/40"
+                    >
+                        <h4
+                            class="mb-3 flex items-center gap-1.5 text-xs font-black tracking-wider text-slate-900 uppercase dark:text-white"
+                        >
                             <Building2 class="size-3.5 text-[#3484a5]" />
                             Servidores Capacitados por Unidad Orgánica (MDSJ)
                         </h4>
 
-                        <div v-if="pdpMetrics.unitBreakdown.length > 0" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                        <div
+                            v-if="pdpMetrics.unitBreakdown.length > 0"
+                            class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+                        >
                             <div
                                 v-for="unit in pdpMetrics.unitBreakdown"
                                 :key="unit.organizational_unit"
-                                class="rounded-xl border border-slate-200 bg-white p-2.5 text-center dark:border-slate-800 dark:bg-slate-950/80 shadow-2xs"
+                                class="rounded-xl border border-slate-200 bg-white p-2.5 text-center shadow-2xs dark:border-slate-800 dark:bg-slate-950/80"
                             >
-                                <span class="block text-xs font-black text-[#3484a5] dark:text-sky-300 truncate" :title="unit.organizational_unit">
+                                <span
+                                    class="block truncate text-xs font-black text-[#3484a5] dark:text-sky-300"
+                                    :title="unit.organizational_unit"
+                                >
                                     {{ unit.organizational_unit }}
                                 </span>
-                                <span class="block text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                                <span
+                                    class="mt-0.5 block text-lg font-black text-slate-900 dark:text-white"
+                                >
                                     {{ unit.total }}
                                 </span>
-                                <span class="block text-[10px] font-bold text-slate-500">
+                                <span
+                                    class="block text-[10px] font-bold text-slate-500"
+                                >
                                     inscritos
                                 </span>
                             </div>
                         </div>
 
-                        <div v-else class="text-xs font-medium text-slate-500 italic py-2">
-                            Aún no se registran matrículas con área organizativa en el año en curso.
+                        <div
+                            v-else
+                            class="py-2 text-xs font-medium text-slate-500 italic"
+                        >
+                            Aún no se registran matrículas con área organizativa
+                            en el año en curso.
                         </div>
                     </div>
                 </div>
@@ -598,7 +646,7 @@ function enrollmentStatusBadge(status: string) {
                 <!-- Sección: Mis Cursos Asignados -->
                 <div class="space-y-4">
                     <div
-                        class="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800"
+                        class="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
                     >
                         <div>
                             <h2
@@ -904,7 +952,7 @@ function enrollmentStatusBadge(status: string) {
                 <!-- Sección: Mis Capacitaciones Inscritas -->
                 <div class="space-y-4">
                     <div
-                        class="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800"
+                        class="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
                     >
                         <div>
                             <h2
@@ -992,8 +1040,15 @@ function enrollmentStatusBadge(status: string) {
                                         class="size-3.5 shrink-0 text-[#1a6b8a] dark:text-[#3484a5]"
                                     />
                                     <span class="block min-w-0 flex-1 truncate">
-                                        <span class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]">Organiza:</span>
-                                        {{ item.course?.institution || institutionName || 'Municipalidad de San Jerónimo' }}
+                                        <span
+                                            class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]"
+                                            >Organiza:</span
+                                        >
+                                        {{
+                                            item.course?.institution ||
+                                            institutionName ||
+                                            'Municipalidad de San Jerónimo'
+                                        }}
                                     </span>
                                 </div>
 
@@ -1005,11 +1060,15 @@ function enrollmentStatusBadge(status: string) {
                                         class="size-4 shrink-0 text-amber-600 dark:text-amber-400"
                                     />
                                     <span class="min-w-0 flex-1 truncate">
-                                        <span class="font-extrabold text-amber-700 dark:text-amber-400">Ponente / Docente:</span>
+                                        <span
+                                            class="font-extrabold text-amber-700 dark:text-amber-400"
+                                            >Ponente / Docente:</span
+                                        >
                                         {{
                                             item.course?.instructor
                                                 ? `${item.course.instructor.name} ${item.course.instructor.paterno || ''}`
-                                                : item.course?.instructor_name ||
+                                                : item.course
+                                                      ?.instructor_name ||
                                                   'Por asignar'
                                         }}
                                     </span>
@@ -1169,7 +1228,7 @@ function enrollmentStatusBadge(status: string) {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="h-9 min-w-[100px] flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-white dark:bg-slate-800/80"
+                                    class="h-9 min-w-[100px] flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:text-white"
                                 >
                                     <Link :href="`/courses/${item.course_id}`">
                                         <BookOpen
@@ -1180,7 +1239,8 @@ function enrollmentStatusBadge(status: string) {
                                 </Button>
                                 <Button
                                     v-if="
-                                        item.status === 'aprobado' ||
+                                        (item.status === 'aprobado' ||
+                                            item.certificate_code) &&
                                         item.certificate_code
                                     "
                                     as-child
@@ -1189,7 +1249,7 @@ function enrollmentStatusBadge(status: string) {
                                     class="h-9 min-w-[110px] flex-1 border-amber-500 bg-amber-50 text-xs font-black text-amber-950 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-200"
                                 >
                                     <a
-                                        :href="`/certificates?dni=${item.dni}&code=${item.certificate_code || ''}`"
+                                        :href="`/certificates?code=${encodeURIComponent(item.certificate_code)}`"
                                         target="_blank"
                                     >
                                         <Award
@@ -1272,8 +1332,15 @@ function enrollmentStatusBadge(status: string) {
                                         class="size-3.5 shrink-0 text-[#1a6b8a] dark:text-[#3484a5]"
                                     />
                                     <span class="block min-w-0 flex-1 truncate">
-                                        <span class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]">Organiza:</span>
-                                        {{ course.institution || institutionName || 'Municipalidad de San Jerónimo' }}
+                                        <span
+                                            class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]"
+                                            >Organiza:</span
+                                        >
+                                        {{
+                                            course.institution ||
+                                            institutionName ||
+                                            'Municipalidad de San Jerónimo'
+                                        }}
                                     </span>
                                 </div>
 
@@ -1285,7 +1352,10 @@ function enrollmentStatusBadge(status: string) {
                                         class="size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
                                     />
                                     <span class="min-w-0 flex-1 truncate">
-                                        <span class="font-extrabold text-amber-700 dark:text-amber-400">Ponente:</span>
+                                        <span
+                                            class="font-extrabold text-amber-700 dark:text-amber-400"
+                                            >Ponente:</span
+                                        >
                                         {{
                                             course.instructor
                                                 ? `${course.instructor.name} ${course.instructor.paterno || ''}`
@@ -1346,7 +1416,7 @@ function enrollmentStatusBadge(status: string) {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="h-9 flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:text-slate-900 dark:border-slate-700 dark:text-slate-200 dark:hover:text-white dark:bg-slate-800/80"
+                                    class="h-9 flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:text-white"
                                 >
                                     <Link :href="`/courses/${course.id}`"
                                         >Temario</Link
@@ -1513,7 +1583,7 @@ function enrollmentStatusBadge(status: string) {
                                 'INS-' +
                                     activeCredentialEnrollment?.course_id +
                                     '-' +
-                                    activeCredentialEnrollment?.dni?.slice(-4)
+                                    activeCredentialEnrollment?.dni
                             }}
                         </div>
                         <p class="pt-1 text-[11px] text-slate-500">

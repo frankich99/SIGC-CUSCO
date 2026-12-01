@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\CourseMaterial;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\CertificateService;
 
 test('course can be created with PDP SERVIR attributes, modality and budget', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
@@ -186,7 +187,8 @@ test('staff can add and delete course materials and video links', function () {
     expect(CourseMaterial::where('id', $material->id)->exists())->toBeFalse();
 });
 
-test('sgd interoperability endpoint returns accredited records of public servant by DNI', function () {
+test('sgd interoperability endpoint requires staff auth or token and returns accredited records by DNI', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
     $course = Course::create([
         'code' => 'SIGC-2026-SGD',
         'pdp_code' => 'PDP-2026-001',
@@ -199,7 +201,7 @@ test('sgd interoperability endpoint returns accredited records of public servant
         'status' => CourseStatus::Concluido,
     ]);
 
-    Enrollment::create([
+    $enrollment = Enrollment::create([
         'course_id' => $course->id,
         'dni' => '12344321',
         'nombres' => 'ELENA',
@@ -211,11 +213,16 @@ test('sgd interoperability endpoint returns accredited records of public servant
         'attended_sessions' => 4,
         'final_grade' => 19.5,
         'certificate_code' => 'CERT-2026-UNSAAC-MDSJ-001',
-        'certificate_hash' => hash_hmac('sha256', 'test-data', 'test-key'),
         'certificate_issued_at' => now(),
     ]);
+    $enrollment->update([
+        'certificate_hash' => CertificateService::sign($enrollment->load('course')),
+    ]);
 
-    $response = $this->getJson(route('api.sgd.servants', ['dni' => '12344321']));
+    $this->getJson(route('api.sgd.servants', ['dni' => '12344321']))
+        ->assertUnauthorized();
+
+    $response = $this->actingAs($admin)->getJson(route('api.sgd.servants', ['dni' => '12344321']));
 
     $response->assertOk()
         ->assertJson([
@@ -227,4 +234,10 @@ test('sgd interoperability endpoint returns accredited records of public servant
             'total_accredited_hours' => 40,
             'certificates_count' => 1,
         ]);
+
+    config(['services.sigc.sgd_token' => 'secret-sgd-token']);
+
+    $this->withHeader('X-SGD-Token', 'secret-sgd-token')
+        ->getJson(route('api.sgd.servants', ['dni' => '12344321']))
+        ->assertOk();
 });

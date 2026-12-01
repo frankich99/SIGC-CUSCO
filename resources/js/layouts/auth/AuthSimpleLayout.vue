@@ -191,12 +191,15 @@ const mobileMenuOpen = ref(false);
                 >
                     <GraduationCap class="size-4 text-[#3484a5]" />
                     <span
-                        >SIGC-MDSJ • Municipalidad Distrital de San Jerónimo</span
+                        >SIGC-MDSJ • Municipalidad Distrital de San
+                        Jerónimo</span
                     >
                 </div>
                 <div class="flex items-center gap-4">
                     <PeruGeoBadge />
-                    <span class="hidden md:inline">San Jerónimo, Cusco 2026</span>
+                    <span class="hidden md:inline"
+                        >San Jerónimo, Cusco 2026</span
+                    >
                 </div>
             </div>
         </footer>

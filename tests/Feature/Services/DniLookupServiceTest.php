@@ -79,3 +79,55 @@ test('not found dni returns null', function () {
 
     expect($person)->toBeNull();
 });
+
+test('any DniLookupService implementation satisfies Liskov contract invariants', function (callable $factory) {
+    Http::fake([
+        'api.perudevs.com/*/dni/complete?document=12345678*' => Http::response([
+            'estado' => true,
+            'resultado' => [
+                'id' => '12345678',
+                'nombres' => 'ELENA',
+                'apellido_paterno' => 'SOTO',
+                'apellido_materno' => 'QUISPE',
+                'nombre_completo' => 'ELENA SOTO QUISPE',
+            ],
+        ], 200),
+        'api.perudevs.com/*' => Http::response(['estado' => false], 200),
+    ]);
+
+    /** @var DniLookupService $adapter */
+    $adapter = $factory();
+
+    expect($adapter->search('abc'))->toBeNull()
+        ->and($adapter->search('99999999'))->toBeNull();
+
+    $found = $adapter->search('12345678');
+
+    expect($found)->toBeInstanceOf(DniPerson::class)
+        ->and($found->dni)->toBe('12345678')
+        ->and($found->nombres)->not->toBeEmpty()
+        ->and($found->nombreCompleto)->not->toBeEmpty();
+})->with([
+    'PeruDevsDniService adapter' => [
+        fn (): DniLookupService => app(DniLookupService::class),
+    ],
+    'In-memory stub adapter' => [
+        fn (): DniLookupService => new class implements DniLookupService
+        {
+            public function search(string $dni): ?DniPerson
+            {
+                if (! preg_match('/^\d{8}$/', trim($dni)) || $dni !== '12345678') {
+                    return null;
+                }
+
+                return new DniPerson(
+                    dni: '12345678',
+                    nombres: 'ELENA',
+                    apellidoPaterno: 'SOTO',
+                    apellidoMaterno: 'QUISPE',
+                    nombreCompleto: 'ELENA SOTO QUISPE',
+                );
+            }
+        },
+    ],
+]);

@@ -3,6 +3,7 @@
 use App\Enums\CourseStatus;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Services\CertificateService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guest can access public landing page with course catalog and stats', function () {
@@ -100,9 +101,9 @@ test('guest is redirected to certificate portal when scanning verification code 
     $response = $this->get(route('certificates.verify', 'SIGC-2026-TESTCODE'));
 
     $response->assertRedirect(route('certificates.index', [
-        'dni' => '88888888',
         'code' => 'SIGC-2026-TESTCODE',
     ]));
+    expect($response->headers->get('Location'))->not->toContain('88888888');
 });
 
 test('guest can query certificates lookup api with valid dni', function () {
@@ -111,7 +112,7 @@ test('guest can query certificates lookup api with valid dni', function () {
         'status' => CourseStatus::Concluido,
     ]);
 
-    Enrollment::create([
+    $enrollment = Enrollment::create([
         'course_id' => $course->id,
         'dni' => '77777777',
         'nombres' => 'CARLOS',
@@ -120,8 +121,10 @@ test('guest can query certificates lookup api with valid dni', function () {
         'status' => 'aprobado',
         'final_grade' => 19,
         'certificate_code' => 'SIGC-2026-VALID01',
-        'certificate_hash' => hash('sha256', 'mock_hash_2'),
         'certificate_issued_at' => now(),
+    ]);
+    $enrollment->update([
+        'certificate_hash' => CertificateService::sign($enrollment->load('course')),
     ]);
 
     $response = $this->getJson('/api/certificates/lookup?dni=77777777');
@@ -139,9 +142,12 @@ test('guest can query certificates lookup api with valid dni', function () {
                 'certificate_code',
                 'course_title',
                 'student_name',
+                'signature_valid',
             ],
         ],
     ]);
+    expect($response->json('records.0.final_grade'))->toBeNull();
+    expect($response->json('records.0.signature_valid'))->toBeTrue();
 });
 
 test('guest receives 422 error when querying lookup api with invalid dni format', function () {
@@ -161,7 +167,7 @@ test('guest can query lookup api with check_only flag to verify student existenc
         'status' => CourseStatus::Concluido,
     ]);
 
-    Enrollment::create([
+    $enrollment = Enrollment::create([
         'course_id' => $course->id,
         'dni' => '77777777',
         'nombres' => 'CARLOS',
@@ -170,8 +176,10 @@ test('guest can query lookup api with check_only flag to verify student existenc
         'status' => 'aprobado',
         'final_grade' => 19,
         'certificate_code' => 'SIGC-2026-VALID01',
-        'certificate_hash' => hash('sha256', 'mock_hash_2'),
         'certificate_issued_at' => now(),
+    ]);
+    $enrollment->update([
+        'certificate_hash' => CertificateService::sign($enrollment->load('course')),
     ]);
 
     $response = $this->getJson('/api/certificates/lookup?dni=77777777&check_only=1');
@@ -183,4 +191,30 @@ test('guest can query lookup api with check_only flag to verify student existenc
         'has_records' => true,
         'student_name' => 'CARLOS CONDORI',
     ]);
+});
+
+test('tampered certificate hash is rejected when querying lookup api by code', function () {
+    $course = Course::factory()->create([
+        'status' => CourseStatus::Concluido,
+    ]);
+
+    Enrollment::create([
+        'course_id' => $course->id,
+        'dni' => '66666666',
+        'nombres' => 'LUIS',
+        'paterno' => 'QUISPE',
+        'email' => 'luis@example.com',
+        'status' => 'aprobado',
+        'final_grade' => 17,
+        'certificate_code' => 'SIGC-2026-TAMPERED',
+        'certificate_hash' => str_repeat('a', 64),
+        'certificate_issued_at' => now(),
+    ]);
+
+    $this->getJson('/api/certificates/lookup?code=SIGC-2026-TAMPERED')
+        ->assertStatus(422)
+        ->assertJson([
+            'success' => false,
+            'signature_valid' => false,
+        ]);
 });

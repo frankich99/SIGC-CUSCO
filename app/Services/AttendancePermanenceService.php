@@ -54,14 +54,11 @@ class AttendancePermanenceService
     public function __construct(private readonly AttendanceService $attendanceService) {}
 
     /**
-     * Duración programada de una sesión en minutos (horas del curso / número de sesiones).
+     * Duración programada de una sesión en minutos alineada al bloque horario máximo institucional.
      */
     public function sessionDurationMinutes(Course $course): int
     {
-        $totalSessions = max(1, (int) ($course->total_sessions ?: 4));
-        $hours = max(0, (int) $course->hours);
-
-        return max(1, (int) round(($hours * 60) / $totalSessions));
+        return $course->scheduledSessionMinutes();
     }
 
     /**
@@ -203,23 +200,53 @@ class AttendancePermanenceService
                 'duration_minutes' => $duration,
             ];
 
-            $record = $this->attendanceService->record(
-                $course,
-                $enrollment,
-                $session,
-                $attended ? 'presente' : 'parcial',
-                $this->methodForOrigin($origin),
-                $recordedBy,
-                $at,
-                ['minutes_present' => $minutes],
-            );
+            /** @var AttendanceRecord|null $existingRecord */
+            $existingRecord = AttendanceRecord::query()
+                ->where('enrollment_id', $enrollment->getKey())
+                ->where('session_number', $session)
+                ->lockForUpdate()
+                ->first();
+
+            $targetStatus = $attended ? 'presente' : 'parcial';
+
+            if ($existingRecord === null) {
+                $record = $this->attendanceService->record(
+                    $course,
+                    $enrollment,
+                    $session,
+                    $targetStatus,
+                    $this->methodForOrigin($origin),
+                    $recordedBy,
+                    $at,
+                    ['minutes_present' => $minutes],
+                );
+                $updatedExisting = $record !== null;
+            } elseif ($existingRecord->status === 'sin_salida') {
+                // Si se cerró la sesión antes de escanear salida y luego llega la marca de salida,
+                // recalculamos la permanencia real para evitar que quede atrapado en «sin_salida».
+                $existingRecord->update([
+                    'status' => $targetStatus,
+                    'method' => $this->methodForOrigin($origin),
+                    'minutes_present' => $minutes,
+                    'minutes_attended' => $minutes,
+                    'check_out_at' => Carbon::instance($at),
+                    'recorded_at' => Carbon::instance($at),
+                    'recorded_by' => $recordedBy,
+                ]);
+                $enrollment->update([
+                    'attended_sessions' => $this->attendanceService->recalculate($enrollment),
+                ]);
+                $updatedExisting = true;
+            } else {
+                $updatedExisting = false;
+            }
 
             $message = $attended
                 ? "Salida registrada: {$enrollment->full_name}. Sesión asistida ({$minutes} min, {$percent} %)."
                 : "Salida registrada: {$enrollment->full_name}. Asistencia parcial: {$minutes} min ({$percent} %), se exige ".self::MIN_PERMANENCE_PERCENT.' %.';
 
-            if ($record === null) {
-                $message .= ' La sesión ya tenía un registro de asistencia y no se modificó.';
+            if (! $updatedExisting) {
+                $message .= ' La sesión ya tenía un registro definitivo y no se sobrescribió.';
             }
 
             return $this->response(

@@ -90,3 +90,38 @@ test('users can authenticate using their dni instead of email', function () {
     $this->assertAuthenticatedAs($user);
     $response->assertRedirect(route('dashboard', absolute: false));
 });
+
+test('users cannot authenticate with empty credentials', function () {
+    $response = $this->post(route('login.store'), [
+        'email' => '',
+        'password' => '',
+    ]);
+
+    $response->assertSessionHasErrors(['email', 'password']);
+    $this->assertGuest();
+});
+
+test('users cannot authenticate with unknown dni', function () {
+    $response = $this->post(route('login.store'), [
+        'email' => '99998888',
+        'password' => 'password',
+    ]);
+
+    $response->assertSessionHasErrors(['email']);
+    $this->assertGuest();
+});
+
+test('users can authenticate with surrounding whitespace around dni', function () {
+    $user = User::factory()->create([
+        'dni' => '70123459',
+        'password' => 'password',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => '  70123459  ',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('dashboard', absolute: false));
+});

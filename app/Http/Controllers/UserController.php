@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Http\Requests\UpdateUserRoleRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,11 +18,7 @@ class UserController extends Controller
      */
     public function index(Request $request): Response
     {
-        $currentUser = $request->user();
-
-        if (! $currentUser || ! $currentUser->isAdmin()) {
-            abort(403, 'Acceso denegado. Se requieren privilegios de Administrador para gestionar roles y permisos.');
-        }
+        Gate::authorize('viewAny', User::class);
 
         $search = trim((string) $request->input('search', ''));
         $selectedRole = (string) $request->input('role', 'all');
@@ -118,20 +116,12 @@ class UserController extends Controller
     /**
      * Actualizar el rol institucional de un usuario registrado.
      */
-    public function updateRole(Request $request, User $user): RedirectResponse
+    public function updateRole(UpdateUserRoleRequest $request, User $user): RedirectResponse
     {
+        /** @var User $currentUser */
         $currentUser = $request->user();
 
-        if (! $currentUser || ! $currentUser->isAdmin()) {
-            abort(403, 'Acceso no autorizado.');
-        }
-
-        $validated = $request->validate([
-            'role' => ['required', 'string', 'in:admin,docente,participante'],
-        ], [
-            'role.required' => 'Debe seleccionar un rol válido.',
-            'role.in' => 'El rol seleccionado no es válido en el sistema.',
-        ]);
+        $validated = $request->validated();
 
         $newRole = $validated['role'];
 

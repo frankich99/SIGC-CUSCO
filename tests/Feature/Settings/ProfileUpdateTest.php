@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -82,4 +84,38 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('updating dni on profile validates 8 digits and links orphaned enrollments', function () {
+    $course = Course::factory()->create();
+    $enrollment = Enrollment::create([
+        'course_id' => $course->id,
+        'dni' => '75554433',
+        'nombres' => 'PEDRO',
+        'paterno' => 'RAMOS',
+        'email' => 'pedro@example.com',
+        'status' => 'inscrito',
+    ]);
+
+    $user = User::factory()->create(['dni' => null]);
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'dni' => 'abc',
+        ])
+        ->assertSessionHasErrors(['dni']);
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'dni' => '75554433',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    expect($user->fresh()->dni)->toBe('75554433')
+        ->and($enrollment->fresh()->user_id)->toBe($user->id);
 });

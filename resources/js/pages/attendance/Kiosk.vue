@@ -508,11 +508,11 @@ onUnmounted(() => {
         <Head :title="`Kiosco de asistencia · ${course.code}`" />
 
         <div
-            class="mx-auto w-full max-w-6xl min-w-0 space-y-5 px-4 py-6 sm:px-6 lg:px-8"
+            class="mx-auto w-full max-w-7xl min-w-0 space-y-6 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
             <!-- Encabezado -->
             <div
-                class="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-rose-950 via-rose-900 to-rose-950 p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-[#0b1e27] via-[#153542] to-[#296d88] p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between"
             >
                 <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
@@ -551,7 +551,7 @@ onUnmounted(() => {
                     <h1 class="text-xl font-black tracking-tight sm:text-2xl">
                         Control de ingreso y salida · Sesión {{ session }}
                     </h1>
-                    <p class="text-xs text-rose-200">
+                    <p class="text-xs text-sky-200">
                         {{ course.title }} ({{ course.code }})
                     </p>
                 </div>
@@ -560,7 +560,7 @@ onUnmounted(() => {
                         as-child
                         size="sm"
                         variant="outline"
-                        class="h-8 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20"
+                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 sm:min-h-8"
                     >
                         <Link :href="`/courses/${course.id}`">
                             <ArrowLeft class="mr-1.5 size-3.5" />
@@ -570,7 +570,7 @@ onUnmounted(() => {
                     <Button
                         size="sm"
                         variant="outline"
-                        class="h-8 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20"
+                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 sm:min-h-8"
                         @click="toggleFullscreen"
                     >
                         <Maximize2 class="mr-1.5 size-3.5" />
@@ -610,8 +610,8 @@ onUnmounted(() => {
                     :variant="n === session ? 'default' : 'outline'"
                     :class="
                         n === session
-                            ? 'h-7 bg-rose-900 px-2.5 text-xs font-black text-white'
-                            : 'h-7 px-2.5 text-xs font-bold'
+                            ? 'min-h-10 bg-[#3484a5] px-3 text-xs font-black text-white sm:min-h-8'
+                            : 'min-h-10 px-3 text-xs font-bold sm:min-h-8'
                     "
                     @click="goToSession(n)"
                 >
@@ -637,10 +637,10 @@ onUnmounted(() => {
                 <button
                     type="button"
                     :class="[
-                        'flex items-center justify-center gap-3 rounded-2xl border-2 p-5 text-lg font-black transition-all',
+                        'flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 p-4 text-base font-black transition-all sm:p-5 sm:text-lg',
                         mode === 'salida'
-                            ? 'border-rose-900 bg-rose-900 text-white shadow-lg'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300',
+                            ? 'border-[#153542] bg-[#3484a5] text-white shadow-lg'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-[#3484a5]/60 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300',
                     ]"
                     @click="setMode('salida')"
                 >
@@ -660,9 +660,9 @@ onUnmounted(() => {
                 >
                     <ScanBarcode
                         v-if="origin === 'dni_lector'"
-                        class="size-5 text-rose-900"
+                        class="size-5 text-[#3484a5]"
                     />
-                    <Keyboard v-else class="size-5 text-rose-900" />
+                    <Keyboard v-else class="size-5 text-[#3484a5]" />
                     {{
                         origin === 'dni_lector'
                             ? 'Pase el DNI por el lector'
@@ -683,11 +683,11 @@ onUnmounted(() => {
                                 : 'DNI de 8 dígitos'
                         "
                         :disabled="course.is_acta_closed"
-                        class="h-14 flex-1 text-center font-mono text-2xl font-black tracking-[0.3em] placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:tracking-normal"
+                        class="h-14 flex-1 text-center font-mono text-lg font-black tracking-[0.16em] placeholder:font-sans placeholder:text-sm placeholder:font-medium placeholder:tracking-normal sm:text-2xl sm:tracking-[0.3em] sm:placeholder:text-base"
                     />
                     <Button
                         type="submit"
-                        class="h-14 bg-rose-900 px-6 text-sm font-black text-white hover:bg-rose-950"
+                        class="h-14 cursor-pointer bg-[#3484a5] px-6 text-sm font-black text-white hover:bg-[#153542]"
                         :disabled="
                             isSubmitting ||
                             !identifier.trim() ||
@@ -710,7 +710,7 @@ onUnmounted(() => {
                     >
                         <input
                             type="checkbox"
-                            class="size-4 accent-rose-900"
+                            class="size-4 accent-[#3484a5]"
                             :checked="origin === 'manual'"
                             @change="
                                 origin = ($event.target as HTMLInputElement)
@@ -728,7 +728,7 @@ onUnmounted(() => {
                         Fuera del auditorio: proyecte el
                         <Link
                             :href="`/courses/${course.id}`"
-                            class="font-bold text-rose-900 underline"
+                            class="font-bold text-[#3484a5] underline dark:text-[#88c0d7]"
                             >QR dinámico de la sesión</Link
                         >.
                     </span>
@@ -944,7 +944,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Resumen rápido -->
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 <div
                     class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-center"
                 >
@@ -990,7 +990,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div
-                    class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center"
+                    class="col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-center sm:col-span-1"
                 >
                     <div class="text-2xl font-black text-amber-900">
                         {{ summary.no_inscritos }}

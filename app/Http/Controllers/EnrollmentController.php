@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CourseStatus;
+use App\Enums\EnrollmentStatus;
+use App\Http\Requests\StoreEnrollmentRequest;
+use App\Http\Requests\UpdateEnrollmentRequest;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Services\AcademicEvaluationService;
 use App\Services\AttendanceService;
 use App\Services\CertificateService;
+use App\Services\QrSvgGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class EnrollmentController extends Controller
@@ -18,28 +24,9 @@ class EnrollmentController extends Controller
     /**
      * Registrar una nueva matrícula en la capacitación.
      */
-    public function store(Request $request, Course $course): RedirectResponse
+    public function store(StoreEnrollmentRequest $request, Course $course): RedirectResponse
     {
-        $validated = $request->validate([
-            'dni' => ['required', 'string', 'size:8', 'regex:/^[0-9]{8}$/'],
-            'nombres' => ['required', 'string', 'max:150'],
-            'paterno' => ['required', 'string', 'max:100'],
-            'materno' => ['nullable', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'regex:/^9[0-9]{8}$/'],
-            'organizational_unit' => ['nullable', 'string', 'max:100'],
-            'position' => ['nullable', 'string', 'max:120'],
-            'employment_regime' => ['nullable', 'string', 'max:50'],
-        ], [
-            'dni.required' => 'El número de DNI es obligatorio.',
-            'dni.size' => 'El DNI debe contener exactamente 8 dígitos.',
-            'dni.regex' => 'El DNI solo debe contener caracteres numéricos.',
-            'nombres.required' => 'Los nombres del participante son obligatorios.',
-            'paterno.required' => 'El apellido paterno del participante es obligatorio.',
-            'email.required' => 'El correo electrónico es obligatorio.',
-            'email.email' => 'El correo electrónico ingresado no tiene un formato válido.',
-            'phone.regex' => 'El número de celular debe contener exactamente 9 dígitos e iniciar con 9 (ej. 9XXXXXXXX).',
-        ]);
+        $validated = $request->validated();
 
         $user = $request->user();
         $isStaff = $user && ($user->isAdmin() || ($user->isDocente() && $course->instructor_id === $user->id));
@@ -61,14 +48,14 @@ class EnrollmentController extends Controller
                     ? $lockedCourse->status
                     : $lockedCourse->status->value;
 
-                if ($statusValue !== 'abierto') {
+                if ($statusValue !== CourseStatus::Abierto->value) {
                     throw ValidationException::withMessages([
                         'dni' => 'Esta capacitación no se encuentra abierta para inscripciones actualmente.',
                     ]);
                 }
 
                 $occupiedSpots = $lockedCourse->enrollments()
-                    ->where('status', '!=', 'cancelado')
+                    ->where('status', '!=', EnrollmentStatus::Cancelado->value)
                     ->count();
 
                 if ($occupiedSpots >= $lockedCourse->capacity) {
@@ -138,22 +125,11 @@ class EnrollmentController extends Controller
     /**
      * Actualizar datos administrativos de una matrícula mientras el acta esté abierta.
      */
-    public function update(Request $request, Enrollment $enrollment): RedirectResponse
+    public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment): RedirectResponse
     {
-        $this->authorizeStaff($enrollment);
         $this->assertActaOpen($enrollment);
 
-        $validated = $request->validate([
-            'status' => ['required', 'string', 'in:inscrito,en_curso,cancelado'],
-            'final_grade' => ['nullable', 'numeric', 'min:0', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'regex:/^9[0-9]{8}$/'],
-            'organizational_unit' => ['nullable', 'string', 'max:100'],
-            'position' => ['nullable', 'string', 'max:120'],
-            'employment_regime' => ['nullable', 'string', 'max:50'],
-        ], [
-            'phone.regex' => 'El número de celular debe contener exactamente 9 dígitos e iniciar con 9 (ej. 9XXXXXXXX).',
-        ]);
+        $validated = $request->validated();
 
         $enrollment->update($validated);
 
@@ -165,7 +141,7 @@ class EnrollmentController extends Controller
      */
     public function recordAttendance(Enrollment $enrollment, AttendanceService $attendanceService): RedirectResponse
     {
-        $this->authorizeStaff($enrollment);
+        Gate::authorize('manage', $enrollment);
 
         $record = $attendanceService->recordNext(
             $enrollment,
@@ -186,9 +162,9 @@ class EnrollmentController extends Controller
     /**
      * Emitir certificado oficial solo después del cierre del acta y de validar elegibilidad.
      */
-    public function generateCertificate(Enrollment $enrollment, AttendanceService $attendanceService): RedirectResponse
+    public function generateCertificate(Enrollment $enrollment, AcademicEvaluationService $evaluationService): RedirectResponse
     {
-        $this->authorizeStaff($enrollment);
+        Gate::authorize('manage', $enrollment);
 
         $course = $enrollment->course;
         if (! $course->isActaClosed()) {
@@ -197,19 +173,21 @@ class EnrollmentController extends Controller
             ]);
         }
 
+        $evaluation = $evaluationService->evaluate($course, $enrollment);
+
         $enrollment->update([
-            'attended_sessions' => $attendanceService->recalculate($enrollment),
+            'attended_sessions' => $evaluation['attended_sessions'],
         ]);
         $enrollment->refresh();
 
-        if ($enrollment->final_grade === null || ! $enrollment->meetsPassingCriteria()) {
+        if (! $evaluation['approved']) {
             throw ValidationException::withMessages([
                 'certificate' => 'El participante no cumple los requisitos de asistencia y nota para recibir un certificado.',
             ]);
         }
 
         $enrollment->update([
-            'status' => 'aprobado',
+            'status' => EnrollmentStatus::Aprobado->value,
             'certificate_code' => $enrollment->certificate_code ?: CertificateService::makeCertificateCode($enrollment),
             'certificate_hash' => CertificateService::sign($enrollment),
             'certificate_issued_at' => $enrollment->certificate_issued_at ?: now(),
@@ -223,19 +201,15 @@ class EnrollmentController extends Controller
     /**
      * Devolver un QR estándar con el código de credencial del participante.
      */
-    public function credentialQr(Enrollment $enrollment): JsonResponse
+    public function credentialQr(Enrollment $enrollment, QrSvgGenerator $qrGenerator): JsonResponse
     {
-        $user = Auth::user();
-
-        if (! $user || $enrollment->user_id !== $user->id) {
-            $this->authorizeStaff($enrollment);
-        }
+        Gate::authorize('viewCredential', $enrollment);
 
         $code = $enrollment->credential_code;
 
         return response()->json([
             'code' => $code,
-            'svg' => CertificateService::generateQrSvg($code, 260),
+            'svg' => $qrGenerator->generate($code, 260),
         ]);
     }
 
@@ -244,7 +218,7 @@ class EnrollmentController extends Controller
      */
     public function destroy(Enrollment $enrollment): RedirectResponse
     {
-        $this->authorizeStaff($enrollment);
+        Gate::authorize('delete', $enrollment);
         $this->assertActaOpen($enrollment);
 
         if ($enrollment->certificate_issued_at || $enrollment->certificate_code) {
@@ -257,24 +231,6 @@ class EnrollmentController extends Controller
         $enrollment->delete();
 
         return back()->with('success', "La matrícula de {$name} ha sido eliminada del curso.");
-    }
-
-    /**
-     * Verificar que el usuario tenga permisos de administración o sea el docente asignado.
-     */
-    protected function authorizeStaff(Enrollment $enrollment): void
-    {
-        $user = Auth::user();
-
-        if (! $user) {
-            abort(403, 'Acceso no autorizado.');
-        }
-
-        $isStaff = $user->isAdmin() || ($user->isDocente() && $enrollment->course->instructor_id === $user->id);
-
-        if (! $isStaff) {
-            abort(403, 'No tienes permisos para gestionar matrículas en este curso.');
-        }
     }
 
     private function assertActaOpen(Enrollment $enrollment): void
