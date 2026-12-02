@@ -7,13 +7,10 @@ import {
     RotateCcw,
     Building2,
     Sparkles,
-    ShieldCheck,
     Award,
     Eye,
     Sun,
     GraduationCap,
-    QrCode,
-    FileText,
 } from '@lucide/vue';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
 import { Button } from '@/components/ui/button';
@@ -235,7 +232,7 @@ function handleReset() {
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
                                 Modifica el tono maestro en tiempo real para
-                                todos los botones, bordes y diplomas.
+                                botones, encabezados y acentos del portal web.
                             </p>
                         </div>
 
@@ -274,8 +271,8 @@ function handleReset() {
                             </h3>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Nombres oficiales que figurarán en diplomas de
-                            graduación, actas y credenciales.
+                            Nombres oficiales mostrados en la cabecera del
+                            portal web, navegación y documentos del sistema.
                         </p>
                     </div>
 
@@ -497,60 +494,17 @@ function handleReset() {
                             </div>
                         </div>
 
-                        <!-- 3. MOCKUP DE DIPLOMA OFICIAL -->
-                        <div class="space-y-1.5">
-                            <div class="text-[11px] font-bold text-slate-500">
-                                Diploma Oficial MDSJ
-                            </div>
-                            <div
-                                class="relative overflow-hidden rounded-xl border-2 bg-white/95 p-3 text-center dark:bg-slate-900"
-                                :style="{ borderColor: formPrimaryColor }"
+                        <!-- 3. NOTA DE ALCANCE: CERTIFICADOS POR EVENTO -->
+                        <div
+                            class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
+                        >
+                            La plantilla, diseño y configuración de certificados
+                            se administran de forma exclusiva e independiente en
+                            la pestaña
+                            <strong class="text-slate-900 dark:text-white"
+                                >Certificados</strong
                             >
-                                <div
-                                    class="pointer-events-none absolute inset-1 rounded-lg border opacity-40"
-                                    :style="{ borderColor: formPrimaryColor }"
-                                />
-                                <div class="relative space-y-1">
-                                    <div
-                                        class="flex items-center justify-center gap-1.5"
-                                    >
-                                        <FileText
-                                            class="size-3.5"
-                                            :style="{ color: formPrimaryColor }"
-                                        />
-                                        <span
-                                            class="font-serif text-[11px] font-black tracking-wider text-slate-900 uppercase dark:text-white"
-                                        >
-                                            DIPLOMA DE CAPACITACIÓN
-                                        </span>
-                                    </div>
-                                    <p
-                                        class="text-[10px] text-slate-600 dark:text-slate-300"
-                                    >
-                                        Otorgado por:
-                                        <strong
-                                            class="text-slate-900 dark:text-white"
-                                            >{{ formInstitutionName }}</strong
-                                        >
-                                    </p>
-                                    <div
-                                        class="flex items-center justify-center gap-3 pt-1 text-[9px] text-slate-500 dark:text-slate-400"
-                                    >
-                                        <span class="flex items-center gap-1">
-                                            <QrCode
-                                                class="size-3 text-emerald-600"
-                                            />
-                                            QR de Fe Pública
-                                        </span>
-                                        <span class="flex items-center gap-1">
-                                            <ShieldCheck
-                                                class="size-3 text-blue-600"
-                                            />
-                                            Firma Criptográfica
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                            dentro de cada capacitación.
                         </div>
                     </div>
 

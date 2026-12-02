@@ -561,7 +561,7 @@ function roleBadge(role?: string) {
                     </Link>
 
                     <!-- Capacitaciones Dropdown -->
-                    <DropdownMenu>
+                    <DropdownMenu :modal="false">
                         <DropdownMenuTrigger as-child>
                             <button
                                 type="button"
@@ -579,7 +579,8 @@ function roleBadge(role?: string) {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
                             align="start"
-                            class="w-64 rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95"
+                            :collision-padding="12"
+                            class="w-64 rounded-xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95"
                         >
                             <DropdownMenuLabel
                                 class="px-2 text-[11px] font-black tracking-wider text-[#3484a5] uppercase dark:text-[#88c0d7]"
@@ -789,7 +790,7 @@ function roleBadge(role?: string) {
                     </div>
 
                     <!-- Avatar Dropdown Menu -->
-                    <DropdownMenu>
+                    <DropdownMenu :modal="false">
                         <DropdownMenuTrigger as-child>
                             <button
                                 type="button"
@@ -814,7 +815,8 @@ function roleBadge(role?: string) {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
                             align="end"
-                            class="w-64 rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95"
+                            :collision-padding="12"
+                            class="w-64 rounded-xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95"
                         >
                             <UserMenuContent :user="auth.user" />
                         </DropdownMenuContent>

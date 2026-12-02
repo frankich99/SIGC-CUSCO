@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
-import { MapPin, Clock, Globe } from '@lucide/vue';
+import { MapPin, Clock } from '@lucide/vue';
 import { PERU_CONFIG, getCurrentPeruTime } from '@/lib/peru';
 
-const currentPeruTime = ref(getCurrentPeruTime());
+// Initialize deterministically for SSR, then sync live Peru clock on mount to avoid hydration mismatches.
+const currentPeruTime = ref('--/--/----, --:--:--');
 let intervalId: ReturnType<typeof setInterval> | null = null;
 
 onMounted(() => {
+    currentPeruTime.value = getCurrentPeruTime();
     intervalId = setInterval(() => {
         currentPeruTime.value = getCurrentPeruTime();
     }, 1000);

@@ -14,6 +14,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+
+import {
     Card,
     CardContent,
     CardDescription,
@@ -138,6 +146,8 @@ const props = withDefaults(
 
         certificateConfigDefaults?: CertificateTemplateConfig | null;
 
+        sampleQrSvg?: string | null;
+
         can: {
             update: boolean;
 
@@ -189,6 +199,15 @@ const activeTab = ref<AcademicTab>('matriculados');
 const barcodeInputRef = ref<HTMLInputElement | null>(null);
 const permanenceDni = ref('');
 const permanenceSession = ref<number>(1);
+const permanenceSessionModel = computed({
+    get: () => String(permanenceSession.value),
+    set: (val: string) => {
+        const parsed = Number(val);
+        if (Number.isFinite(parsed) && parsed > 0) {
+            permanenceSession.value = parsed;
+        }
+    },
+});
 const permanenceAction = ref<'auto' | 'check_in' | 'check_out'>('auto');
 const isSubmittingPermanence = ref(false);
 const lastPermanenceResult = ref<{
@@ -516,9 +535,8 @@ async function loadSessionQr(silent = false) {
         isLoadingQr.value = false;
     }
 }
-const isOnline = ref(
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-);
+// Default true during SSR; Node defines `navigator` without `navigator.onLine`, which would render offline UI before hydration.
+const isOnline = ref(true);
 
 const {
     queue: offlineQueue,
@@ -1188,6 +1206,8 @@ onMounted(() => {
     loadOfflineQueue();
 
     if (typeof window !== 'undefined') {
+        isOnline.value = navigator.onLine ?? true;
+
         window.addEventListener('online', () => {
             isOnline.value = true;
         });
@@ -1668,17 +1688,21 @@ onUnmounted(() => {
                         class="border-2 border-sky-300 bg-sky-50/50 shadow-xs dark:border-[#3484a5] dark:bg-[#153542]/20"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-sky-950 dark:text-[#badbe9]"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Total Inscritos</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-sky-950 dark:text-[#badbe9]"
+                                >
+                                    Total Inscritos
+                                </CardDescription>
 
                                 <div
                                     class="flex size-7 items-center justify-center rounded-lg bg-[#3484a5] text-white shadow-xs"
                                 >
                                     <Users class="size-3.5" />
                                 </div>
-                            </CardDescription>
+                            </div>
 
                             <CardTitle
                                 class="flex items-baseline gap-2 pt-1 text-2xl font-black text-slate-900 dark:text-white"
@@ -1714,17 +1738,21 @@ onUnmounted(() => {
                         class="border-2 border-amber-300 bg-amber-50/50 shadow-xs dark:border-amber-900 dark:bg-amber-950/20"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-amber-950 dark:text-amber-300"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Alumnos En Curso</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-amber-950 dark:text-amber-300"
+                                >
+                                    Alumnos En Curso
+                                </CardDescription>
 
                                 <div
                                     class="flex size-7 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs"
                                 >
                                     <Calendar class="size-3.5" />
                                 </div>
-                            </CardDescription>
+                            </div>
 
                             <CardTitle
                                 class="pt-1 text-2xl font-black text-slate-900 dark:text-white"
@@ -1746,17 +1774,21 @@ onUnmounted(() => {
                         class="border-2 border-emerald-300 bg-emerald-50/50 shadow-xs dark:border-emerald-900 dark:bg-emerald-950/20"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-emerald-950 dark:text-emerald-300"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Aprobados / Aptos</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-emerald-950 dark:text-emerald-300"
+                                >
+                                    Aprobados / Aptos
+                                </CardDescription>
 
                                 <div
                                     class="flex size-7 items-center justify-center rounded-lg bg-emerald-700 text-white shadow-xs"
                                 >
                                     <Award class="size-3.5" />
                                 </div>
-                            </CardDescription>
+                            </div>
 
                             <CardTitle
                                 class="pt-1 text-2xl font-black text-slate-900 dark:text-white"
@@ -1780,17 +1812,21 @@ onUnmounted(() => {
                         class="border-2 border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Vacantes Libres</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                                >
+                                    Vacantes Libres
+                                </CardDescription>
 
                                 <div
                                     class="flex size-7 items-center justify-center rounded-lg bg-slate-800 text-white shadow-xs"
                                 >
                                     <CheckCircle2 class="size-3.5" />
                                 </div>
-                            </CardDescription>
+                            </div>
 
                             <CardTitle
                                 class="pt-1 text-2xl font-black text-[#3484a5] dark:text-[#88c0d7]"
@@ -1810,7 +1846,7 @@ onUnmounted(() => {
                 <!-- NAVEGACIÓN POR 5 PESTAÑAS ACADÉMICAS (STICKY PERMANENTE EN SCROLL) -->
 
                 <div
-                    class="sticky top-16 z-30 -mx-4 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 dark:border-slate-800/90 dark:bg-slate-950/95"
+                    class="z-30 -mx-4 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur-md sm:-mx-6 sm:px-6 md:sticky md:top-16 lg:-mx-8 lg:px-8 dark:border-slate-800/90 dark:bg-slate-950/95"
                 >
                     <nav
                         class="flex flex-wrap items-center gap-1.5 sm:gap-2"
@@ -2075,14 +2111,14 @@ onUnmounted(() => {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="border-slate-300 text-xs font-bold hover:text-[#3484a5]"
+                                    class="border-slate-300 text-xs font-bold hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                                 >
                                     <a
                                         :href="`/courses/${course.id}/reports/attendance-csv`"
                                         target="_blank"
                                     >
                                         <FileSpreadsheet
-                                            class="mr-1.5 size-3.5 text-emerald-700"
+                                            class="mr-1.5 size-3.5 text-emerald-700 dark:text-emerald-400"
                                         />
 
                                         Descargar CSV
@@ -2122,42 +2158,72 @@ onUnmounted(() => {
                                     Estado:
                                 </span>
 
-                                <select
-                                    v-model="statusFilter"
-                                    class="h-9 w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 sm:w-auto dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                <Select
+                                    :model-value="statusFilter"
+                                    @update:model-value="
+                                        statusFilter = String(
+                                            $event ?? 'todos',
+                                        ) as EnrollmentStatusFilter
+                                    "
                                 >
-                                    <option value="todos">
-                                        Todos los Estados ({{ totalEnrolled }})
-                                    </option>
-
-                                    <option value="inscrito">
-                                        Inscritos ({{
-                                            registeredStudents.length
-                                        }})
-                                    </option>
-
-                                    <option value="en_curso">
-                                        En Curso ({{
-                                            inProgressStudents.length
-                                        }})
-                                    </option>
-
-                                    <option value="aprobado">
-                                        Aprobados ({{
-                                            approvedStudents.length
-                                        }})
-                                    </option>
-
-                                    <option value="reprobado">
-                                        Reprobados ({{ failedStudents.length }})
-                                    </option>
-
-                                    <option value="cancelado">
-                                        Cancelados ({{
-                                            cancelledStudents.length
-                                        }})
-                                    </option>
-                                </select>
+                                    <SelectTrigger
+                                        class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 sm:w-56 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                    >
+                                        <SelectValue
+                                            placeholder="Todos los Estados"
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            value="todos"
+                                            class="text-xs font-bold"
+                                        >
+                                            Todos los Estados ({{
+                                                totalEnrolled
+                                            }})
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="inscrito"
+                                            class="text-xs font-bold"
+                                        >
+                                            Inscritos ({{
+                                                registeredStudents.length
+                                            }})
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="en_curso"
+                                            class="text-xs font-bold"
+                                        >
+                                            En Curso ({{
+                                                inProgressStudents.length
+                                            }})
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="aprobado"
+                                            class="text-xs font-bold"
+                                        >
+                                            Aprobados ({{
+                                                approvedStudents.length
+                                            }})
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="reprobado"
+                                            class="text-xs font-bold"
+                                        >
+                                            Reprobados ({{
+                                                failedStudents.length
+                                            }})
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="cancelado"
+                                            class="text-xs font-bold"
+                                        >
+                                            Cancelados ({{
+                                                cancelledStudents.length
+                                            }})
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 
@@ -2471,7 +2537,7 @@ onUnmounted(() => {
                                                         "
                                                         size="sm"
                                                         variant="ghost"
-                                                        class="min-h-10 min-w-10 p-0 text-amber-800 hover:bg-amber-50 hover:text-amber-950 sm:min-h-8 sm:min-w-8"
+                                                        class="min-h-10 min-w-10 p-0 text-amber-800 hover:bg-amber-50 hover:text-amber-950 sm:min-h-8 sm:min-w-8 dark:text-amber-300 dark:hover:bg-amber-950/50 dark:hover:text-amber-200"
                                                         title="Emitir certificado oficial"
                                                         :disabled="
                                                             isIssuingSingleCert ===
@@ -2753,7 +2819,7 @@ onUnmounted(() => {
                                             "
                                             size="sm"
                                             variant="outline"
-                                            class="min-h-10 flex-1 text-xs font-bold text-amber-800"
+                                            class="min-h-10 flex-1 text-xs font-bold text-amber-800 dark:border-amber-800/70 dark:text-amber-300 dark:hover:bg-amber-950/40"
                                             :disabled="
                                                 isIssuingSingleCert ===
                                                 enrollment.id
@@ -2930,7 +2996,7 @@ onUnmounted(() => {
                                     as-child
                                     size="sm"
                                     variant="outline"
-                                    class="h-8 shrink-0 border-slate-300 text-xs font-bold hover:text-rose-900"
+                                    class="h-8 shrink-0 border-slate-300 text-xs font-bold hover:text-rose-900 dark:border-slate-700 dark:text-slate-200 dark:hover:text-rose-300"
                                 >
                                     <Link
                                         :href="`/courses/${course.id}/kiosco/${selectedSession}?modo=entrada`"
@@ -2973,14 +3039,35 @@ onUnmounted(() => {
                                 />
                             </div>
 
-                            <select
-                                v-model="manualStatus"
-                                class="h-9 cursor-pointer rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            <Select
+                                :model-value="manualStatus"
+                                @update:model-value="
+                                    manualStatus =
+                                        $event === 'tardanza'
+                                            ? 'tardanza'
+                                            : 'presente'
+                                "
                             >
-                                <option value="presente">Presente</option>
-
-                                <option value="tardanza">Tardanza</option>
-                            </select>
+                                <SelectTrigger
+                                    class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 sm:w-36 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        value="presente"
+                                        class="text-xs font-bold"
+                                    >
+                                        Presente
+                                    </SelectItem>
+                                    <SelectItem
+                                        value="tardanza"
+                                        class="text-xs font-bold"
+                                    >
+                                        Tardanza
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
 
                             <Button
                                 type="submit"
@@ -3063,14 +3150,14 @@ onUnmounted(() => {
                                 as-child
                                 variant="outline"
                                 size="sm"
-                                class="border-slate-300 text-xs font-bold hover:text-[#3484a5]"
+                                class="border-slate-300 text-xs font-bold hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                             >
                                 <a
                                     :href="`/courses/${course.id}/reports/attendance-csv`"
                                     target="_blank"
                                 >
                                     <FileSpreadsheet
-                                        class="mr-1.5 size-3.5 text-emerald-700"
+                                        class="mr-1.5 size-3.5 text-emerald-700 dark:text-emerald-400"
                                     />
 
                                     Descargar Matriz CSV
@@ -3284,7 +3371,7 @@ onUnmounted(() => {
                                                 <Badge
                                                     v-else
                                                     variant="outline"
-                                                    class="border-sky-300 text-[10px] font-bold text-[#3484a5]"
+                                                    class="border-sky-300 text-[10px] font-bold text-[#3484a5] dark:border-sky-800 dark:text-sky-300"
                                                 >
                                                     FALTA
                                                 </Badge>
@@ -3338,19 +3425,27 @@ onUnmounted(() => {
                                             class="font-bold text-slate-600 dark:text-slate-300"
                                             >Sesión:</span
                                         >
-                                        <select
-                                            v-model.number="permanenceSession"
-                                            class="bg-transparent font-bold text-[#3484a5] focus:outline-none"
+                                        <Select
+                                            v-model="permanenceSessionModel"
                                         >
-                                            <option
-                                                v-for="s in totalSessions"
-                                                :key="s"
-                                                :value="s"
+                                            <SelectTrigger
+                                                size="sm"
+                                                class="min-w-32 cursor-pointer border-0 bg-transparent px-1.5 text-xs font-bold text-[#3484a5] shadow-none focus-visible:ring-0"
                                             >
-                                                Sesión {{ s }} de
-                                                {{ totalSessions }}
-                                            </option>
-                                        </select>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem
+                                                    v-for="s in totalSessions"
+                                                    :key="s"
+                                                    :value="String(s)"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    Sesión {{ s }} de
+                                                    {{ totalSessions }}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
 
                                     <!-- Modo de Marcación -->
@@ -3821,14 +3916,14 @@ onUnmounted(() => {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="border-slate-300 text-xs font-bold hover:text-[#3484a5]"
+                                    class="border-slate-300 text-xs font-bold hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                                 >
                                     <a
                                         :href="`/courses/${course.id}/reports/acta-csv`"
                                         target="_blank"
                                     >
                                         <FileSpreadsheet
-                                            class="mr-1.5 size-3.5 text-emerald-700"
+                                            class="mr-1.5 size-3.5 text-emerald-700 dark:text-emerald-400"
                                         />
 
                                         Descargar Acta CSV
@@ -4030,7 +4125,7 @@ onUnmounted(() => {
                                                 <Badge
                                                     v-else
                                                     variant="outline"
-                                                    class="text-[10px] font-bold text-slate-600"
+                                                    class="text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300"
                                                 >
                                                     {{
                                                         (
@@ -4048,7 +4143,7 @@ onUnmounted(() => {
                                                 <Button
                                                     size="sm"
                                                     variant="ghost"
-                                                    class="min-h-10 min-w-10 cursor-pointer p-0 text-slate-700 hover:bg-sky-50 hover:text-sky-950 sm:min-h-8 sm:min-w-8"
+                                                    class="min-h-10 min-w-10 cursor-pointer p-0 text-slate-700 hover:bg-sky-50 hover:text-sky-950 sm:min-h-8 sm:min-w-8 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                                                     :title="
                                                         isActaClosed
                                                             ? 'Modificar calificación o condición'
@@ -4087,6 +4182,7 @@ onUnmounted(() => {
                     :is-issuing-certificates="isIssuingCertificates"
                     :certificate-config="certificateConfig"
                     :certificate-config-defaults="certificateConfigDefaults"
+                    :sample-qr-svg="sampleQrSvg"
                     @bulk-issue="bulkIssueCertificates"
                     @go-to-notas="activeTab = 'notas'"
                 />
@@ -4330,21 +4426,53 @@ onUnmounted(() => {
                             >Estado</Label
                         >
 
-                        <select
-                            id="edit-status"
-                            v-model="editForm.status"
-                            class="h-9 w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        <Select
+                            :model-value="editForm.status"
+                            @update:model-value="
+                                editForm.status = String(
+                                    $event ?? 'inscrito',
+                                ) as typeof editForm.status
+                            "
                         >
-                            <option value="inscrito">Inscrito</option>
-
-                            <option value="en_curso">En Curso</option>
-
-                            <option value="aprobado">Aprobado</option>
-
-                            <option value="reprobado">Reprobado</option>
-
-                            <option value="cancelado">Cancelado</option>
-                        </select>
+                            <SelectTrigger
+                                id="edit-status"
+                                class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    value="inscrito"
+                                    class="text-xs font-bold"
+                                >
+                                    Inscrito
+                                </SelectItem>
+                                <SelectItem
+                                    value="en_curso"
+                                    class="text-xs font-bold"
+                                >
+                                    En Curso
+                                </SelectItem>
+                                <SelectItem
+                                    value="aprobado"
+                                    class="text-xs font-bold"
+                                >
+                                    Aprobado
+                                </SelectItem>
+                                <SelectItem
+                                    value="reprobado"
+                                    class="text-xs font-bold"
+                                >
+                                    Reprobado
+                                </SelectItem>
+                                <SelectItem
+                                    value="cancelado"
+                                    class="text-xs font-bold"
+                                >
+                                    Cancelado
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -4619,21 +4747,50 @@ onUnmounted(() => {
                         <Label class="text-xs font-bold"
                             >Tipo de Recurso *</Label
                         >
-                        <select
-                            v-model="materialForm.type"
-                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        <Select
+                            :model-value="materialForm.type"
+                            @update:model-value="
+                                materialForm.type = String(
+                                    $event ?? 'documento',
+                                ) as
+                                    | 'documento'
+                                    | 'diapositiva'
+                                    | 'video'
+                                    | 'enlace'
+                            "
                         >
-                            <option value="documento">
-                                Documento (PDF, Word, Guía)
-                            </option>
-                            <option value="diapositiva">
-                                Presentación / Diapositivas
-                            </option>
-                            <option value="video">
-                                Grabación de Video / Sesión
-                            </option>
-                            <option value="enlace">Enlace Externo</option>
-                        </select>
+                            <SelectTrigger
+                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem
+                                    value="documento"
+                                    class="text-xs font-semibold"
+                                >
+                                    Documento (PDF, Word, Guía)
+                                </SelectItem>
+                                <SelectItem
+                                    value="diapositiva"
+                                    class="text-xs font-semibold"
+                                >
+                                    Presentación / Diapositivas
+                                </SelectItem>
+                                <SelectItem
+                                    value="video"
+                                    class="text-xs font-semibold"
+                                >
+                                    Grabación de Video / Sesión
+                                </SelectItem>
+                                <SelectItem
+                                    value="enlace"
+                                    class="text-xs font-semibold"
+                                >
+                                    Enlace Externo
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div class="space-y-1.5">

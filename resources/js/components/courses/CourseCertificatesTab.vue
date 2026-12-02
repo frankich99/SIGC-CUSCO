@@ -47,6 +47,7 @@ const props = defineProps<{
     isIssuingCertificates: boolean;
     certificateConfig?: CertificateTemplateConfig | null;
     certificateConfigDefaults?: CertificateTemplateConfig | null;
+    sampleQrSvg?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -106,7 +107,10 @@ function buildFallbackConfig(course: CourseDetail): CertificateTemplateConfig {
         accent_color: partial.accent_color || '#c99c2e',
         border_style:
             partial.border_style === 'moderno' ||
-            partial.border_style === 'minimal'
+            partial.border_style === 'minimal' ||
+            partial.border_style === 'diplomado' ||
+            partial.border_style === 'corporativo' ||
+            partial.border_style === 'vanguardia'
                 ? partial.border_style
                 : 'clasico',
         theme_source_key: partial.theme_source_key ?? null,
@@ -204,8 +208,8 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- BARRA DE CONMUTACIÓN ENTRE EMISIÓN Y DISEÑO INDEPENDIENTE -->
+    <div class="space-y-5">
+        <!-- ÚNICO SELECTOR DE MODO DENTRO DE CERTIFICADOS -->
         <div
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-950"
         >
@@ -221,7 +225,7 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
                     @click="activeSubTab = 'emision'"
                 >
                     <Award class="size-3.5" />
-                    Emisión y Verificación ({{ approvedStudents.length }})
+                    Emisión y Nómina ({{ approvedStudents.length }})
                 </button>
 
                 <button
@@ -235,18 +239,18 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
                     @click="activeSubTab = 'diseno'"
                 >
                     <Palette class="size-3.5" />
-                    Personalizar Plantilla del Evento
+                    Configuración y Diseño del Certificado
                 </button>
             </div>
 
             <span
                 class="hidden px-2 text-[11px] font-semibold text-slate-500 sm:inline dark:text-slate-400"
             >
-                Plantilla aislada para el evento {{ course.code }}
+                Plantilla exclusiva del evento {{ course.code }}
             </span>
         </div>
 
-        <!-- SUB-VISTA 1: EMISIÓN MASIVA Y NÓMINA -->
+        <!-- MODO 1: EMISIÓN MASIVA Y NÓMINA -->
         <Card
             v-if="activeSubTab === 'emision'"
             class="overflow-hidden border-slate-200 shadow-sm dark:border-slate-800"
@@ -269,16 +273,6 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        class="min-h-9 cursor-pointer text-xs font-bold"
-                        @click="activeSubTab = 'diseno'"
-                    >
-                        <Palette class="mr-1.5 size-3.5 text-[#3484a5]" />
-                        Configurar Plantilla
-                    </Button>
-
                     <Button
                         v-if="isActaClosed && canManageEnrollments"
                         size="sm"
@@ -329,15 +323,14 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
                 <p
                     class="mx-auto max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-400"
                 >
-                    Para garantizar la validez legal y académica de los
-                    certificados oficiales MDSJ, primero debe cerrar el acta
-                    oficial en la pestaña
-                    <strong>"Notas y Acta"</strong>. Mientras tanto ya puedes
-                    personalizar y previsualizar el diseño del diploma de este
-                    curso.
+                    Para emitir diplomas con validez legal, primero cierra el
+                    acta oficial en <strong>"Notas y Acta"</strong>. Puedes
+                    adelantar la personalización visual desde la pestaña
+                    superior
+                    <strong>Configuración y Diseño del Certificado</strong>.
                 </p>
 
-                <div class="flex flex-wrap justify-center gap-2 pt-2">
+                <div class="pt-2">
                     <Button
                         size="sm"
                         variant="outline"
@@ -346,16 +339,6 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
                     >
                         <FileText class="mr-1.5 size-3.5" />
                         Ir a Notas y Acta Oficial
-                    </Button>
-
-                    <Button
-                        size="sm"
-                        variant="secondary"
-                        class="min-h-9 cursor-pointer text-xs font-bold"
-                        @click="activeSubTab = 'diseno'"
-                    >
-                        <Palette class="mr-1.5 size-3.5" />
-                        Diseñar Certificado Ahora
                     </Button>
                 </div>
             </div>
@@ -651,7 +634,7 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
             </div>
         </Card>
 
-        <!-- SUB-VISTA 2: CONFIGURADOR INDEPENDIENTE POR CURSO -->
+        <!-- MODO 2: ESTUDIO ÚNICO DE CONFIGURACIÓN Y DISEÑO -->
         <CourseCertificateConfigPanel
             v-else
             :course="course"
@@ -659,9 +642,11 @@ async function handlePrintDiploma(enrollment: EnrollmentItem): Promise<void> {
             :course-defaults="resolvedDefaults"
             :can-manage="canManageEnrollments"
             :sample-student="sampleStudent"
+            :approved-students="approvedStudents"
+            :sample-qr-svg="sampleQrSvg"
         />
 
-        <!-- MODAL DE VISOR OFICIAL PARA DIPLOMA INDIVIDUAL -->
+        <!-- MODAL VISOR INDIVIDUAL PARA PARTICIPANTE -->
         <CertificateDiplomaDialog
             :open="isPreviewDialogOpen"
             :certificate="activePreviewRecord"

@@ -6,6 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import PageContainer from '@/components/PageContainer.vue';
+import {
     Card,
     CardContent,
     CardDescription,
@@ -114,9 +122,7 @@ function modalityBadgeClass(modality: string): string {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Consulta de Horarios - SIGC-MDSJ" />
 
-        <div
-            class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
-        >
+        <PageContainer>
             <!-- Encabezado -->
             <div
                 class="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
@@ -181,20 +187,30 @@ function modalityBadgeClass(modality: string): string {
                             >
                                 Modalidad
                             </label>
-                            <select
-                                id="schedule-modality"
-                                v-model="selectedModality"
-                                class="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                            >
-                                <option value="all">Todas</option>
-                                <option
-                                    v-for="mod in modalities"
-                                    :key="mod.value"
-                                    :value="mod.value"
+                            <Select v-model="selectedModality">
+                                <SelectTrigger
+                                    id="schedule-modality"
+                                    class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
-                                    {{ mod.label }}
-                                </option>
-                            </select>
+                                    <SelectValue placeholder="Todas" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        value="all"
+                                        class="text-xs font-bold"
+                                    >
+                                        Todas
+                                    </SelectItem>
+                                    <SelectItem
+                                        v-for="mod in modalities"
+                                        :key="mod.value"
+                                        :value="mod.value"
+                                        class="text-xs font-bold"
+                                    >
+                                        {{ mod.label }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div class="space-y-1 md:col-span-2">
@@ -204,20 +220,30 @@ function modalityBadgeClass(modality: string): string {
                             >
                                 Estado
                             </label>
-                            <select
-                                id="schedule-status"
-                                v-model="selectedStatus"
-                                class="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                            >
-                                <option value="all">Todos</option>
-                                <option
-                                    v-for="st in statuses"
-                                    :key="st.value"
-                                    :value="st.value"
+                            <Select v-model="selectedStatus">
+                                <SelectTrigger
+                                    id="schedule-status"
+                                    class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
-                                    {{ st.label }}
-                                </option>
-                            </select>
+                                    <SelectValue placeholder="Todos" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        value="all"
+                                        class="text-xs font-bold"
+                                    >
+                                        Todos
+                                    </SelectItem>
+                                    <SelectItem
+                                        v-for="st in statuses"
+                                        :key="st.value"
+                                        :value="st.value"
+                                        class="text-xs font-bold"
+                                    >
+                                        {{ st.label }}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div class="space-y-1 md:col-span-2">
@@ -439,6 +465,6 @@ function modalityBadgeClass(modality: string): string {
                     Mostrar todos los horarios
                 </Button>
             </div>
-        </div>
+        </PageContainer>
     </AppLayout>
 </template>

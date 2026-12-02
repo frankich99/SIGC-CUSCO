@@ -553,7 +553,7 @@ onMounted(() => {
                                             (searchMode === 'dni' &&
                                                 queryInput.length !== 8)
                                         "
-                                        class="h-12 shrink-0 cursor-pointer bg-[#059669] px-6 text-xs font-bold text-white shadow-md shadow-emerald-700/20 transition-all hover:bg-[#047857] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 sm:text-sm dark:bg-[#059669] dark:hover:bg-[#047857] dark:disabled:bg-slate-800 dark:disabled:text-slate-600"
+                                        class="h-12 shrink-0 cursor-pointer bg-[#059669] px-6 text-xs font-bold text-white shadow-md shadow-emerald-700/20 transition-all hover:bg-[#047857] disabled:cursor-not-allowed disabled:border disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-600 sm:text-sm dark:bg-[#059669] dark:hover:bg-[#047857] dark:disabled:border-slate-700 dark:disabled:bg-slate-800/90 dark:disabled:text-slate-300"
                                     >
                                         <Loader2
                                             v-if="loading"

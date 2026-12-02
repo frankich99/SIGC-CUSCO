@@ -2,15 +2,16 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import {
-    Award,
     CheckSquare,
     Eye,
     FileText,
     ImagePlus,
-    Layers,
+    Maximize2,
     Palette,
     PenTool,
     Plus,
+    Printer,
+    QrCode,
     RotateCcw,
     Save,
     Sparkles,
@@ -22,6 +23,7 @@ import {
     update as updateCertificateConfig,
 } from '@/actions/App/Http/Controllers/CourseCertificateConfigController';
 import CertificateDiplomaDialog from '@/components/certificates/CertificateDiplomaDialog.vue';
+import CertificateSheetView from '@/components/certificates/CertificateSheetView.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,11 +36,19 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { type BrandingPreset, useBranding } from '@/composables/useBranding';
 import {
     type CertificateRecord,
     formatSpanishDate,
     formatSpanishDateRange,
+    printCertificate,
 } from '@/lib/certificateTemplate';
 import { notify } from '@/lib/notify';
 import { safeHexColor } from '@/lib/sanitize';
@@ -50,6 +60,8 @@ import type {
     CourseDetail,
     EnrollmentItem,
 } from '@/types/courses';
+
+type StudioSection = 'modo' | 'textos' | 'temario' | 'imagenes';
 
 type ToggleKey =
     | 'show_institution_logo'
@@ -86,12 +98,19 @@ const SAMPLE_PREVIEW_QR_SVG = `<svg viewBox="0 0 120 120" xmlns="http://www.w3.o
   <rect x="96" y="88" width="16" height="16" fill="#0f172a"/>
 </svg>`;
 
+const DOC_LABEL_PRESETS = [
+    'CERTIFICADO',
+    'DIPLOMA',
+    'CONSTANCIA',
+    'CERTIFICADO DE APROBACIÓN',
+];
+
 const FRONT_TOGGLES: Array<{ key: ToggleKey; label: string }> = [
     { key: 'show_institution_logo', label: 'Logo institucional' },
     { key: 'show_watermark', label: 'Marca de agua / Fondo' },
     { key: 'show_gold_seal', label: 'Medalla dorada oficial' },
-    { key: 'show_student_dni', label: 'Mostrar DNI del alumno' },
-    { key: 'show_hours', label: 'Horas lectivas totales' },
+    { key: 'show_student_dni', label: 'DNI del participante' },
+    { key: 'show_hours', label: 'Carga horaria lectiva' },
     { key: 'show_dates', label: 'Periodo del evento' },
     { key: 'show_grade', label: 'Calificación aprobatoria' },
     { key: 'show_attendance', label: 'Porcentaje de asistencia' },
@@ -100,31 +119,70 @@ const FRONT_TOGGLES: Array<{ key: ToggleKey; label: string }> = [
 ];
 
 const BACK_TOGGLES: Array<{ key: ToggleKey; label: string }> = [
-    { key: 'show_modules', label: 'Tabla de módulos / temario' },
+    { key: 'show_modules', label: 'Tabla de temario / módulos' },
     { key: 'show_qr', label: 'Código QR permanente' },
-    { key: 'show_hash', label: 'Hash SHA-256 de integridad' },
-    { key: 'show_stamps', label: 'Sellos V°B° y Fe Pública' },
+    { key: 'show_hash', label: 'Huella HMAC-SHA-256' },
+    { key: 'show_stamps', label: 'Sellos circulares V°B°' },
 ];
 
-const BORDER_STYLE_OPTIONS: Array<{
+const DESIGN_MODES: Array<{
     value: CertificateBorderStyle;
     label: string;
-    hint: string;
+    subtitle: string;
 }> = [
     {
         value: 'clasico',
-        label: 'Clásico Institucional',
-        hint: 'Doble marco áureo con esquinas ornamentales',
+        label: 'Clásico Diplomático',
+        subtitle: 'Papel marfil, doble marco áureo y esquinas ornamentales',
     },
     {
         value: 'moderno',
         label: 'Moderno Ejecutivo',
-        hint: 'Bordes limpios con acento cromático contemporáneo',
+        subtitle: 'Banda vertical arquitectónica y tipografía contemporánea',
     },
     {
         value: 'minimal',
-        label: 'Minimal Sobrio',
-        hint: 'Línea fina sutil centrada en la tipografía',
+        label: 'Minimalista Editorial',
+        subtitle: 'Márgenes amplios, trazo fino y sobriedad institucional',
+    },
+    {
+        value: 'diplomado',
+        label: 'Diplomado Diagonal',
+        subtitle:
+            'Franjas diagonales, escuadras L y reverso curricular a 2 columnas',
+    },
+    {
+        value: 'corporativo',
+        label: 'Corporativo Asimétrico',
+        subtitle:
+            'Banda lateral con ficha de titular, escudo heráldico y QR frontal',
+    },
+    {
+        value: 'vanguardia',
+        label: 'Geométrico Vanguardia',
+        subtitle:
+            'Banda degradada, polígonos facetados, filetes áureos y QR integrado',
+    },
+];
+
+const EXTRA_CERT_PALETTES = [
+    {
+        key: 'colegio_diplomado',
+        label: 'Diplomado Colegio (Verde & Ámbar)',
+        primary: '#067d3b',
+        accent: '#f3a61e',
+    },
+    {
+        key: 'corporativo_tech',
+        label: 'Corporativo Azul (Tech)',
+        primary: '#1e3a8a',
+        accent: '#d97706',
+    },
+    {
+        key: 'vanguardia_data',
+        label: 'Vanguardia Data (Cian & Dorado)',
+        primary: '#0284c7',
+        accent: '#d97706',
     },
 ];
 
@@ -134,6 +192,8 @@ const props = defineProps<{
     courseDefaults: CertificateTemplateConfig;
     canManage: boolean;
     sampleStudent?: EnrollmentItem | null;
+    approvedStudents?: EnrollmentItem[];
+    sampleQrSvg?: string | null;
 }>();
 
 const {
@@ -159,44 +219,7 @@ function cloneModules(
     }));
 }
 
-function buildFormState(source: CertificateTemplateConfig): {
-    document_label: string;
-    subtitle_text: string;
-    institution_header: string;
-    institution_subheader: string;
-    body_text: string;
-    honors_text: string;
-    issue_city: string;
-    issue_date_override: string;
-    footer_note: string;
-    instructor_signer_name: string;
-    instructor_signer_title: string;
-    director_signer_name: string;
-    director_signer_title: string;
-    primary_color: string;
-    accent_color: string;
-    border_style: CertificateBorderStyle;
-    theme_source_key: string;
-    logo_url: string | null;
-    background_url: string | null;
-    instructor_signature_url: string | null;
-    director_signature_url: string | null;
-    show_institution_logo: boolean;
-    show_watermark: boolean;
-    show_gold_seal: boolean;
-    show_student_dni: boolean;
-    show_hours: boolean;
-    show_dates: boolean;
-    show_grade: boolean;
-    show_attendance: boolean;
-    show_modules: boolean;
-    show_qr: boolean;
-    show_hash: boolean;
-    show_instructor_signature: boolean;
-    show_director_signature: boolean;
-    show_stamps: boolean;
-    modules: CertificateModuleConfig[];
-} {
+function buildFormState(source: CertificateTemplateConfig) {
     return {
         document_label: source.document_label || 'CERTIFICADO',
         subtitle_text: source.subtitle_text ?? '',
@@ -213,11 +236,13 @@ function buildFormState(source: CertificateTemplateConfig): {
         director_signer_title: source.director_signer_title ?? '',
         primary_color: safeHexColor(source.primary_color, '#1a6b8a'),
         accent_color: safeHexColor(source.accent_color, '#c99c2e'),
-        border_style:
-            source.border_style === 'moderno' ||
-            source.border_style === 'minimal'
-                ? source.border_style
-                : 'clasico',
+        border_style: (source.border_style === 'moderno' ||
+        source.border_style === 'minimal' ||
+        source.border_style === 'diplomado' ||
+        source.border_style === 'corporativo' ||
+        source.border_style === 'vanguardia'
+            ? source.border_style
+            : 'clasico') as CertificateBorderStyle,
         theme_source_key: source.theme_source_key ?? '',
         logo_url: source.logo_url ?? null,
         background_url: source.background_url ?? null,
@@ -242,6 +267,11 @@ function buildFormState(source: CertificateTemplateConfig): {
 }
 
 const form = reactive(buildFormState(props.initialConfig));
+const activeSection = ref<StudioSection>('modo');
+const liveFace = ref<'anverso' | 'reverso' | 'completa'>('anverso');
+const selectedStudentId = ref<string>(
+    props.sampleStudent?.id ? String(props.sampleStudent.id) : 'sample',
+);
 
 const uploadedFiles = reactive<Record<ImageSlotKey, File | null>>({
     logo: null,
@@ -266,7 +296,7 @@ const objectUrls = reactive<Record<ImageSlotKey, string | null>>({
 
 const isSaving = ref(false);
 const isResetting = ref(false);
-const isPreviewOpen = ref(false);
+const isFullscreenPreviewOpen = ref(false);
 
 function revokeSlotUrl(slot: ImageSlotKey): void {
     const existing = objectUrls[slot];
@@ -370,8 +400,8 @@ function pullCurrentTheme(): void {
     }
     form.theme_source_key = themePresetKey.value || 'custom';
     notify.success(
-        'Tema institucional aplicado',
-        'Se jalaron colores y encabezados del tema activo hacia la vista de diseño.',
+        'Tema del portal aplicado',
+        'Los colores y encabezados del sistema se reflejaron en la vista previa.',
     );
 }
 
@@ -380,10 +410,9 @@ function applyPreset(preset: BrandingPreset): void {
     form.institution_header = preset.institutionName;
     form.institution_subheader = preset.systemSubtitle;
     form.theme_source_key = preset.key;
-    notify.info('Preajuste visual cargado', preset.label, 2000);
 }
 
-function syncCourseDataLocally(): void {
+function syncCourseData(): void {
     const defs = props.courseDefaults;
     form.document_label = defs.document_label || 'CERTIFICADO';
     form.subtitle_text = defs.subtitle_text ?? '';
@@ -413,12 +442,12 @@ function syncCourseDataLocally(): void {
             onSuccess: () => {
                 notify.success(
                     'Datos del evento recuperados',
-                    'Textos, ponente y temario restaurados desde este curso y guardados.',
+                    'Se sincronizaron textos, ponente y temario desde el curso.',
                 );
             },
             onError: () => {
                 notify.error(
-                    'No se pudieron guardar los datos restaurados',
+                    'Error al restaurar desde el curso',
                     'Los campos locales se actualizaron; intente guardar nuevamente.',
                 );
             },
@@ -430,10 +459,10 @@ function syncCourseDataLocally(): void {
 }
 
 function addModule(): void {
-    if (form.modules.length >= 8) {
+    if (form.modules.length >= 20) {
         notify.warning(
             'Límite de módulos alcanzado',
-            'El reverso del certificado admite hasta 8 módulos.',
+            'El reverso del certificado admite hasta 20 módulos.',
         );
         return;
     }
@@ -453,6 +482,38 @@ function removeModule(index: number): void {
 function setToggle(key: ToggleKey, checked: boolean | 'indeterminate'): void {
     form[key] = checked === true;
 }
+
+const previewStudentsPool = computed<EnrollmentItem[]>(() => {
+    if (props.approvedStudents && props.approvedStudents.length > 0) {
+        return props.approvedStudents;
+    }
+    return props.sampleStudent ? [props.sampleStudent] : [];
+});
+
+const activePreviewStudent = computed<EnrollmentItem | null>(() => {
+    if (selectedStudentId.value === 'sample') {
+        return props.sampleStudent ?? null;
+    }
+    return (
+        previewStudentsPool.value.find(
+            (item) => String(item.id) === selectedStudentId.value,
+        ) ??
+        props.sampleStudent ??
+        null
+    );
+});
+
+const docLabelSelectValue = computed({
+    get: () =>
+        DOC_LABEL_PRESETS.includes(form.document_label.trim())
+            ? form.document_label.trim()
+            : '__custom__',
+    set: (val: string) => {
+        if (val !== '__custom__') {
+            form.document_label = val;
+        }
+    },
+});
 
 const liveTemplateConfig = computed<CertificateTemplateConfig>(() => ({
     document_label: form.document_label.trim() || 'CERTIFICADO',
@@ -494,7 +555,7 @@ const liveTemplateConfig = computed<CertificateTemplateConfig>(() => ({
 }));
 
 const previewCertificateRecord = computed<CertificateRecord>(() => {
-    const student = props.sampleStudent;
+    const student = activePreviewStudent.value;
     const studentName = student
         ? `${student.paterno} ${student.materno ?? ''}, ${student.nombres}`
               .replace(/\s+/g, ' ')
@@ -511,8 +572,12 @@ const previewCertificateRecord = computed<CertificateRecord>(() => {
     const formalIssued = formatSpanishDate(issuedDateStr);
     const cityLabel = form.issue_city.trim() || 'Cusco';
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const sampleSig = student?.certificate_code ? 'VERIFICADO' : 'VISTA_PREVIA';
-    const verificationUrl = `${origin}/certificates/verify/${encodeURIComponent(certCode)}?sig=${sampleSig}`;
+    const sampleSig =
+        student?.certificate_qr_signature ||
+        (student?.certificate_code ? 'VERIFICADO' : 'VISTA_PREVIA');
+    const verificationUrl =
+        student?.certificate_verification_url ||
+        `${origin}/certificates/verify/${encodeURIComponent(certCode)}?sig=${sampleSig}`;
 
     return {
         id: student?.id ?? 0,
@@ -563,7 +628,10 @@ const previewCertificateRecord = computed<CertificateRecord>(() => {
         qr_permanent: true,
         certificate_issued_at: issuedDateStr,
         verification_url: verificationUrl,
-        qr_svg: SAMPLE_PREVIEW_QR_SVG,
+        qr_svg:
+            student?.certificate_qr_svg ||
+            props.sampleQrSvg ||
+            SAMPLE_PREVIEW_QR_SVG,
         modules: cloneModules(form.modules),
         template_config: liveTemplateConfig.value,
     };
@@ -644,7 +712,7 @@ function submitConfig(): void {
             resetPendingUploads();
             notify.success(
                 'Diseño del certificado guardado',
-                `Configuración independiente actualizada para "${props.course.title}".`,
+                `Plantilla independiente actualizada para "${props.course.title}".`,
             );
         },
         onError: (errors) => {
@@ -664,11 +732,11 @@ function submitConfig(): void {
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- BARRA SUPERIOR DE ACCIONES DEL EDITOR POR EVENTO -->
+    <div class="space-y-5">
         <Card
             class="overflow-hidden border-slate-200 shadow-sm dark:border-slate-800"
         >
+            <!-- CABECERA DEL ESTUDIO ÚNICO DE CERTIFICADOS -->
             <CardHeader
                 class="flex flex-col gap-4 border-b bg-slate-50/80 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between dark:bg-slate-900/80"
             >
@@ -678,7 +746,7 @@ function submitConfig(): void {
                             class="flex items-center gap-2 text-base font-black"
                         >
                             <Sparkles class="size-4 text-[#3484a5]" />
-                            Personalización Independiente del Certificado
+                            Estudio de Diseño del Certificado
                         </CardTitle>
                         <Badge
                             variant="outline"
@@ -688,26 +756,14 @@ function submitConfig(): void {
                         </Badge>
                     </div>
                     <CardDescription class="mt-1 text-xs">
-                        Este diseño aplica únicamente a
-                        <strong>{{ course.title }}</strong
-                        >: textos, firmantes, temario, visibilidad de campos,
-                        colores e imágenes institucionales. El hash SHA-256
-                        legal y QR permanente permanecen intactos.
+                        Configuración exclusiva para
+                        <strong>{{ course.title }}</strong> con vista previa A4
+                        exacta en tiempo real. El hash SHA-256 y QR permanente
+                        permanecen inalterados.
                     </CardDescription>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        class="min-h-9 cursor-pointer text-xs font-bold"
-                        @click="isPreviewOpen = true"
-                    >
-                        <Eye class="mr-1.5 size-3.5 text-[#3484a5]" />
-                        Vista Previa Completa (A4)
-                    </Button>
-
                     <Button
                         v-if="canManage"
                         type="button"
@@ -715,10 +771,10 @@ function submitConfig(): void {
                         variant="outline"
                         :disabled="isResetting || isSaving"
                         class="min-h-9 cursor-pointer text-xs font-bold"
-                        @click="syncCourseDataLocally"
+                        @click="syncCourseData"
                     >
                         <RotateCcw class="mr-1.5 size-3.5" />
-                        Recuperar datos del curso y temario
+                        Recuperar del curso
                     </Button>
 
                     <Button
@@ -734,6 +790,17 @@ function submitConfig(): void {
                     </Button>
 
                     <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        class="min-h-9 cursor-pointer text-xs font-bold"
+                        @click="printCertificate(previewCertificateRecord)"
+                    >
+                        <Printer class="mr-1.5 size-3.5" />
+                        Probar PDF
+                    </Button>
+
+                    <Button
                         v-if="canManage"
                         type="button"
                         size="sm"
@@ -746,412 +813,172 @@ function submitConfig(): void {
                     >
                         <Save class="mr-1.5 size-3.5" />
                         {{
-                            isSaving
-                                ? 'Guardando...'
-                                : 'Guardar Diseño del Evento'
+                            isSaving ? 'Guardando...' : 'Guardar Configuración'
                         }}
                     </Button>
                 </div>
             </CardHeader>
 
+            <!-- CUERPO SPLIT-SCREEN RESPONSIVO: CONTROLES + VISTA PREVIA EN VIVO -->
             <CardContent class="p-4 sm:p-6">
-                <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                    <!-- COLUMNA IZQUIERDA (7 cols): TEXTOS, FIRMANTES Y TEMARIO -->
-                    <div class="min-w-0 space-y-6 xl:col-span-7">
-                        <!-- 1. ENCABEZADOS Y REDACCIÓN DEL ANVERSO -->
-                        <section
-                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+                <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+                    <!-- PANEL IZQUIERDO DE CONTROLES (6 COLS EN DESKTOP) -->
+                    <div class="min-w-0 space-y-5 xl:col-span-6">
+                        <!-- NAVEGACIÓN DE SECCIONES DEL ESTUDIO -->
+                        <div
+                            class="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1.5 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
                         >
-                            <div
-                                class="flex items-center gap-2 border-b pb-2.5"
+                            <button
+                                type="button"
+                                @click="activeSection = 'modo'"
+                                :class="[
+                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    activeSection === 'modo'
+                                        ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
+                                ]"
                             >
-                                <FileText class="size-4 text-[#3484a5]" />
-                                <h4
-                                    class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-slate-100"
-                                >
-                                    Encabezado, Cuerpo y Fechas
-                                </h4>
-                            </div>
+                                <Palette class="size-3.5 shrink-0" />
+                                <span>Modo y Estilo</span>
+                            </button>
 
-                            <div
-                                class="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                            <button
+                                type="button"
+                                @click="activeSection = 'textos'"
+                                :class="[
+                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    activeSection === 'textos'
+                                        ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
+                                ]"
                             >
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-doc-label"
-                                        class="text-xs font-bold"
-                                    >
-                                        Tipo de documento
-                                    </Label>
-                                    <Input
-                                        id="cert-doc-label"
-                                        v-model="form.document_label"
-                                        :disabled="!canManage"
-                                        placeholder="CERTIFICADO / DIPLOMA / CONSTANCIA"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
+                                <FileText class="size-3.5 shrink-0" />
+                                <span>Textos y Firmas</span>
+                            </button>
 
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-issue-city"
-                                        class="text-xs font-bold"
-                                    >
-                                        Ciudad de emisión
-                                    </Label>
-                                    <Input
-                                        id="cert-issue-city"
-                                        v-model="form.issue_city"
-                                        :disabled="!canManage"
-                                        placeholder="Cusco"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
+                            <button
+                                type="button"
+                                @click="activeSection = 'temario'"
+                                :class="[
+                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    activeSection === 'temario'
+                                        ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
+                                ]"
+                            >
+                                <CheckSquare class="size-3.5 shrink-0" />
+                                <span>Datos y Temario</span>
+                            </button>
 
-                                <div class="space-y-1.5 sm:col-span-2">
-                                    <Label
-                                        for="cert-subtitle"
-                                        class="text-xs font-bold"
-                                    >
-                                        Subtítulo bajo el título oficial
-                                    </Label>
-                                    <Input
-                                        id="cert-subtitle"
-                                        v-model="form.subtitle_text"
-                                        :disabled="!canManage"
-                                        placeholder="Por culminación académica satisfactoria..."
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
+                            <button
+                                type="button"
+                                @click="activeSection = 'imagenes'"
+                                :class="[
+                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    activeSection === 'imagenes'
+                                        ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
+                                ]"
+                            >
+                                <ImagePlus class="size-3.5 shrink-0" />
+                                <span>Imágenes</span>
+                            </button>
+                        </div>
 
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-inst-header"
-                                        class="text-xs font-bold"
-                                    >
-                                        Institución emisora (Cabecera)
-                                    </Label>
-                                    <Input
-                                        id="cert-inst-header"
-                                        v-model="form.institution_header"
-                                        :disabled="!canManage"
-                                        placeholder="Municipalidad Distrital de San Jerónimo"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-inst-subheader"
-                                        class="text-xs font-bold"
-                                    >
-                                        Sub-área o unidad organizadora
-                                    </Label>
-                                    <Input
-                                        id="cert-inst-subheader"
-                                        v-model="form.institution_subheader"
-                                        :disabled="!canManage"
-                                        placeholder="Gerencia de Desarrollo Social y Humano"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5 sm:col-span-2">
-                                    <Label
-                                        for="cert-body-text"
-                                        class="text-xs font-bold"
-                                    >
-                                        Texto principal (antes del nombre del
-                                        curso)
-                                    </Label>
-                                    <textarea
-                                        id="cert-body-text"
-                                        v-model="form.body_text"
-                                        :disabled="!canManage"
-                                        rows="2"
-                                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
-                                        placeholder="Por haber aprobado satisfactoriamente el programa de capacitación..."
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5 sm:col-span-2">
-                                    <Label
-                                        for="cert-honors-text"
-                                        class="text-xs font-bold"
-                                    >
-                                        Texto de mención / cierre del párrafo
-                                    </Label>
-                                    <Input
-                                        id="cert-honors-text"
-                                        v-model="form.honors_text"
-                                        :disabled="!canManage"
-                                        placeholder="en cumplimiento de los estándares de acreditación..."
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-issue-date"
-                                        class="text-xs font-bold"
-                                    >
-                                        Fecha fija de emisión (opcional)
-                                    </Label>
-                                    <Input
-                                        id="cert-issue-date"
-                                        v-model="form.issue_date_override"
-                                        :disabled="!canManage"
-                                        type="date"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-footer-note"
-                                        class="text-xs font-bold"
-                                    >
-                                        Nota de pie del reverso
-                                    </Label>
-                                    <Input
-                                        id="cert-footer-note"
-                                        v-model="form.footer_note"
-                                        :disabled="!canManage"
-                                        placeholder="REGISTRO OFICIAL DE FE PÚBLICA..."
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-                            </div>
-                        </section>
-
-                        <!-- 2. FIRMANTES AUTORIZADOS -->
-                        <section
-                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+                        <!-- SECCIÓN 1: MODO DE CERTIFICADO Y PALETA -->
+                        <div
+                            v-show="activeSection === 'modo'"
+                            class="space-y-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950"
                         >
-                            <div
-                                class="flex items-center gap-2 border-b pb-2.5"
-                            >
-                                <PenTool class="size-4 text-[#3484a5]" />
-                                <h4
-                                    class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-slate-100"
-                                >
-                                    Autoridades y Firmantes del Evento
-                                </h4>
-                            </div>
-
-                            <div
-                                class="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
-                            >
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-inst-signer-name"
-                                        class="text-xs font-bold"
-                                    >
-                                        Ponente / Docente (Firma Izquierda)
-                                    </Label>
-                                    <Input
-                                        id="cert-inst-signer-name"
-                                        v-model="form.instructor_signer_name"
-                                        :disabled="!canManage"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-inst-signer-title"
-                                        class="text-xs font-bold"
-                                    >
-                                        Cargo del ponente
-                                    </Label>
-                                    <Input
-                                        id="cert-inst-signer-title"
-                                        v-model="form.instructor_signer_title"
-                                        :disabled="!canManage"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-dir-signer-name"
-                                        class="text-xs font-bold"
-                                    >
-                                        Autoridad / Dirección (Firma Derecha)
-                                    </Label>
-                                    <Input
-                                        id="cert-dir-signer-name"
-                                        v-model="form.director_signer_name"
-                                        :disabled="!canManage"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-
-                                <div class="space-y-1.5">
-                                    <Label
-                                        for="cert-dir-signer-title"
-                                        class="text-xs font-bold"
-                                    >
-                                        Cargo de dirección / institución
-                                    </Label>
-                                    <Input
-                                        id="cert-dir-signer-title"
-                                        v-model="form.director_signer_title"
-                                        :disabled="!canManage"
-                                        class="h-9 text-xs"
-                                    />
-                                </div>
-                            </div>
-                        </section>
-
-                        <!-- 3. EDITOR DE TEMARIO / MÓDULOS DEL REVERSO -->
-                        <section
-                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
-                        >
-                            <div
-                                class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5"
-                            >
-                                <div class="flex items-center gap-2">
-                                    <Layers class="size-4 text-[#3484a5]" />
-                                    <h4
-                                        class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-slate-100"
-                                    >
-                                        Contenido Temático del Reverso ({{
-                                            form.modules.length
-                                        }}/8)
-                                    </h4>
-                                </div>
-
-                                <Button
-                                    v-if="canManage"
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    :disabled="form.modules.length >= 8"
-                                    class="h-8 cursor-pointer text-xs font-bold"
-                                    @click="addModule"
-                                >
-                                    <Plus class="mr-1 size-3.5" />
-                                    Agregar Módulo
-                                </Button>
-                            </div>
-
-                            <div
-                                v-if="form.modules.length === 0"
-                                class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/40"
-                            >
-                                Sin módulos personalizados. Pulsa
-                                <strong>Recuperar datos del curso</strong> o
-                                <strong>Agregar Módulo</strong> para definir el
-                                temario del reverso.
-                            </div>
-
-                            <div class="space-y-3">
-                                <div
-                                    v-for="(mod, idx) in form.modules"
-                                    :key="idx"
-                                    class="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
-                                >
-                                    <div
-                                        class="flex flex-wrap items-center justify-between gap-2"
-                                    >
-                                        <span
-                                            class="text-[11px] font-black text-slate-600 uppercase dark:text-slate-300"
-                                        >
-                                            Unidad {{ idx + 1 }}
-                                        </span>
-                                        <Button
-                                            v-if="canManage"
-                                            type="button"
-                                            size="sm"
-                                            variant="ghost"
-                                            class="h-7 cursor-pointer px-2 text-xs font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/50"
-                                            @click="removeModule(idx)"
-                                        >
-                                            <Trash2 class="mr-1 size-3.5" />
-                                            Quitar
-                                        </Button>
-                                    </div>
-
-                                    <div
-                                        class="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
-                                    >
-                                        <div class="sm:col-span-3">
-                                            <Input
-                                                v-model="mod.number"
-                                                :disabled="!canManage"
-                                                placeholder="MÓDULO I"
-                                                class="h-8 text-xs font-bold"
-                                            />
-                                        </div>
-                                        <div class="sm:col-span-7">
-                                            <Input
-                                                v-model="mod.title"
-                                                :disabled="!canManage"
-                                                placeholder="Título del módulo"
-                                                class="h-8 text-xs"
-                                            />
-                                        </div>
-                                        <div class="sm:col-span-2">
-                                            <Input
-                                                v-model="mod.hours"
-                                                :disabled="!canManage"
-                                                placeholder="4 hrs."
-                                                class="h-8 text-xs"
-                                            />
-                                        </div>
-                                        <div class="sm:col-span-12">
-                                            <Input
-                                                v-model="mod.topics"
-                                                :disabled="!canManage"
-                                                placeholder="Temas y competencias abordadas..."
-                                                class="h-8 text-xs"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-
-                    <!-- COLUMNA DERECHA (5 cols): ESTILO VISUAL, CHECKBOXES Y CARGA DE IMÁGENES -->
-                    <div class="min-w-0 space-y-6 xl:col-span-5">
-                        <!-- 4. PALETA, MARCO Y TEMAS -->
-                        <section
-                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
-                        >
-                            <div
-                                class="flex items-center gap-2 border-b pb-2.5"
-                            >
-                                <Palette class="size-4 text-[#3484a5]" />
-                                <h4
-                                    class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-slate-100"
-                                >
-                                    Estilo Visual y Colores del Evento
-                                </h4>
-                            </div>
-
-                            <!-- Preajustes institucionales rápidos -->
-                            <div class="space-y-1.5">
-                                <Label class="text-[11px] font-bold">
-                                    Paletas rápidas (opcional)
+                            <div class="space-y-2.5">
+                                <Label class="text-xs font-black">
+                                    Modo de Diseño del Certificado
                                 </Label>
-                                <div class="flex flex-wrap gap-1.5">
+                                <div class="grid grid-cols-1 gap-2.5">
                                     <button
-                                        v-for="preset in brandingPresets"
-                                        :key="preset.key"
+                                        v-for="opt in DESIGN_MODES"
+                                        :key="opt.value"
                                         type="button"
                                         :disabled="!canManage"
-                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                                        @click="applyPreset(preset)"
+                                        :class="[
+                                            'flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all',
+                                            form.border_style === opt.value
+                                                ? 'border-[#3484a5] bg-sky-50/70 ring-2 ring-[#3484a5]/25 dark:bg-sky-950/40'
+                                                : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900',
+                                        ]"
+                                        @click="form.border_style = opt.value"
                                     >
+                                        <div class="min-w-0">
+                                            <div
+                                                class="text-xs font-black text-slate-950 dark:text-white"
+                                            >
+                                                {{ opt.label }}
+                                            </div>
+                                            <div
+                                                class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400"
+                                            >
+                                                {{ opt.subtitle }}
+                                            </div>
+                                        </div>
                                         <span
-                                            class="size-2.5 rounded-full"
+                                            class="relative flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded border bg-white text-[9px] font-black text-slate-700"
                                             :style="{
-                                                backgroundColor: preset.color,
+                                                borderColor:
+                                                    opt.value === 'minimal'
+                                                        ? '#cbd5e1'
+                                                        : form.primary_color,
+                                                borderLeftWidth:
+                                                    opt.value === 'moderno'
+                                                        ? '6px'
+                                                        : '2px',
                                             }"
-                                        />
-                                        {{ preset.label }}
+                                        >
+                                            <span
+                                                v-if="opt.value === 'diplomado'"
+                                                class="pointer-events-none absolute -top-2 -left-2 size-5 rotate-45"
+                                                :style="{
+                                                    backgroundColor:
+                                                        form.primary_color,
+                                                }"
+                                            />
+                                            <span
+                                                v-if="opt.value === 'diplomado'"
+                                                class="pointer-events-none absolute -right-2 -bottom-2 size-5 rotate-45"
+                                                :style="{
+                                                    backgroundColor:
+                                                        form.primary_color,
+                                                }"
+                                            />
+                                            <span
+                                                v-if="
+                                                    opt.value === 'corporativo'
+                                                "
+                                                class="pointer-events-none absolute inset-y-0 right-0 w-3.5 opacity-25"
+                                                :style="{
+                                                    backgroundColor:
+                                                        form.primary_color,
+                                                }"
+                                            />
+                                            <span
+                                                v-if="
+                                                    opt.value === 'vanguardia'
+                                                "
+                                                class="pointer-events-none absolute inset-x-0 top-0 h-1.5"
+                                                :style="{
+                                                    backgroundColor:
+                                                        form.primary_color,
+                                                }"
+                                            />
+                                            <span
+                                                v-if="
+                                                    opt.value === 'vanguardia'
+                                                "
+                                                class="pointer-events-none absolute -top-2 -right-2 size-4 rotate-45 bg-slate-900"
+                                            />
+                                            <span class="relative z-[1]"
+                                                >A4</span
+                                            >
+                                        </span>
                                     </button>
                                 </div>
                             </div>
@@ -1160,11 +987,59 @@ function submitConfig(): void {
                                 class="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
                             >
                                 <div class="space-y-1.5">
+                                    <Label class="text-xs font-bold">
+                                        Denominación del documento
+                                    </Label>
+                                    <Select
+                                        v-model="docLabelSelectValue"
+                                        :disabled="!canManage"
+                                    >
+                                        <SelectTrigger
+                                            class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold dark:border-slate-700 dark:bg-slate-900"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem
+                                                v-for="lbl in DOC_LABEL_PRESETS"
+                                                :key="lbl"
+                                                :value="lbl"
+                                                class="text-xs font-bold"
+                                            >
+                                                {{ lbl }}
+                                            </SelectItem>
+                                            <SelectItem
+                                                value="__custom__"
+                                                class="text-xs font-bold"
+                                            >
+                                                Personalizado...
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <Label
+                                        for="cert-doc-label"
+                                        class="text-xs font-bold"
+                                    >
+                                        Título impreso
+                                    </Label>
+                                    <Input
+                                        id="cert-doc-label"
+                                        v-model="form.document_label"
+                                        :disabled="!canManage"
+                                        placeholder="CERTIFICADO / DIPLOMA"
+                                        class="h-9 text-xs font-bold uppercase"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5">
                                     <Label
                                         for="cert-primary-color"
                                         class="text-xs font-bold"
                                     >
-                                        Color primario
+                                        Color institucional principal
                                     </Label>
                                     <div class="flex items-center gap-2">
                                         <input
@@ -1206,59 +1081,267 @@ function submitConfig(): void {
                                 </div>
                             </div>
 
-                            <div class="space-y-2">
-                                <Label class="text-xs font-bold">
-                                    Estilo del marco A4
+                            <div class="space-y-2 border-t pt-3">
+                                <Label class="text-[11px] font-bold">
+                                    Paletas rápidas por entidad
                                 </Label>
-                                <div class="grid grid-cols-1 gap-2">
+                                <div class="flex flex-wrap gap-1.5">
                                     <button
-                                        v-for="opt in BORDER_STYLE_OPTIONS"
-                                        :key="opt.value"
+                                        v-for="pal in EXTRA_CERT_PALETTES"
+                                        :key="pal.key"
                                         type="button"
                                         :disabled="!canManage"
-                                        :class="[
-                                            'flex cursor-pointer flex-col rounded-lg border px-3 py-2 text-left transition',
-                                            form.border_style === opt.value
-                                                ? 'border-[#3484a5] bg-sky-50/70 ring-1 ring-[#3484a5]/30 dark:bg-sky-950/40'
-                                                : 'border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900',
-                                        ]"
-                                        @click="form.border_style = opt.value"
+                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                        @click="
+                                            form.primary_color = pal.primary;
+                                            form.accent_color = pal.accent;
+                                            form.theme_source_key = pal.key;
+                                        "
                                     >
                                         <span
-                                            class="text-xs font-black text-slate-900 dark:text-white"
-                                        >
-                                            {{ opt.label }}
-                                        </span>
+                                            class="size-2.5 rounded-full"
+                                            :style="{
+                                                backgroundColor: pal.primary,
+                                            }"
+                                        />
+                                        {{ pal.label }}
+                                    </button>
+                                    <button
+                                        v-for="preset in brandingPresets"
+                                        :key="preset.key"
+                                        type="button"
+                                        :disabled="!canManage"
+                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                        @click="applyPreset(preset)"
+                                    >
                                         <span
-                                            class="text-[11px] text-slate-500 dark:text-slate-400"
-                                        >
-                                            {{ opt.hint }}
-                                        </span>
+                                            class="size-2.5 rounded-full"
+                                            :style="{
+                                                backgroundColor: preset.color,
+                                            }"
+                                        />
+                                        {{ preset.label }}
                                     </button>
                                 </div>
                             </div>
-                        </section>
+                        </div>
 
-                        <!-- 5. CHECKBOXES DE VISIBILIDAD (14 TOGGLES) -->
-                        <section
-                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+                        <!-- SECCIÓN 2: TEXTOS Y FIRMANTES -->
+                        <div
+                            v-show="activeSection === 'textos'"
+                            class="space-y-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950"
                         >
                             <div
-                                class="flex items-center gap-2 border-b pb-2.5"
+                                class="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
                             >
-                                <CheckSquare class="size-4 text-[#3484a5]" />
-                                <h4
-                                    class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-slate-100"
-                                >
-                                    Elementos Visibles (Checkboxes)
-                                </h4>
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <Label
+                                        for="cert-inst-header"
+                                        class="text-xs font-bold"
+                                    >
+                                        Entidad emisora (Cabecera)
+                                    </Label>
+                                    <Input
+                                        id="cert-inst-header"
+                                        v-model="form.institution_header"
+                                        :disabled="!canManage"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <Label
+                                        for="cert-inst-subheader"
+                                        class="text-xs font-bold"
+                                    >
+                                        Unidad / Gerencia organizadora
+                                    </Label>
+                                    <Input
+                                        id="cert-inst-subheader"
+                                        v-model="form.institution_subheader"
+                                        :disabled="!canManage"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <Label
+                                        for="cert-subtitle"
+                                        class="text-xs font-bold"
+                                    >
+                                        Subtítulo bajo el título oficial
+                                    </Label>
+                                    <Input
+                                        id="cert-subtitle"
+                                        v-model="form.subtitle_text"
+                                        :disabled="!canManage"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <Label
+                                        for="cert-body-text"
+                                        class="text-xs font-bold"
+                                    >
+                                        Texto introductorio del programa
+                                    </Label>
+                                    <textarea
+                                        id="cert-body-text"
+                                        v-model="form.body_text"
+                                        :disabled="!canManage"
+                                        rows="2"
+                                        class="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <Label
+                                        for="cert-honors-text"
+                                        class="text-xs font-bold"
+                                    >
+                                        Cláusula de cierre
+                                    </Label>
+                                    <Input
+                                        id="cert-honors-text"
+                                        v-model="form.honors_text"
+                                        :disabled="!canManage"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <Label
+                                        for="cert-issue-city"
+                                        class="text-xs font-bold"
+                                    >
+                                        Ciudad de emisión
+                                    </Label>
+                                    <Input
+                                        id="cert-issue-city"
+                                        v-model="form.issue_city"
+                                        :disabled="!canManage"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    <Label
+                                        for="cert-issue-date"
+                                        class="text-xs font-bold"
+                                    >
+                                        Fecha fija (opcional)
+                                    </Label>
+                                    <Input
+                                        id="cert-issue-date"
+                                        v-model="form.issue_date_override"
+                                        :disabled="!canManage"
+                                        type="date"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
+
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <Label
+                                        for="cert-footer-note"
+                                        class="text-xs font-bold"
+                                    >
+                                        Nota de pie institucional
+                                    </Label>
+                                    <Input
+                                        id="cert-footer-note"
+                                        v-model="form.footer_note"
+                                        :disabled="!canManage"
+                                        class="h-9 text-xs"
+                                    />
+                                </div>
                             </div>
 
+                            <div class="space-y-3 border-t pt-4">
+                                <div
+                                    class="flex items-center gap-2 text-xs font-black text-slate-900 uppercase dark:text-slate-100"
+                                >
+                                    <PenTool class="size-3.5 text-[#3484a5]" />
+                                    Autoridades Firmantes
+                                </div>
+
+                                <div
+                                    class="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                                >
+                                    <div class="space-y-1.5">
+                                        <Label
+                                            for="cert-inst-signer-name"
+                                            class="text-xs font-bold"
+                                        >
+                                            Ponente / Docente
+                                        </Label>
+                                        <Input
+                                            id="cert-inst-signer-name"
+                                            v-model="
+                                                form.instructor_signer_name
+                                            "
+                                            :disabled="!canManage"
+                                            class="h-9 text-xs"
+                                        />
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <Label
+                                            for="cert-inst-signer-title"
+                                            class="text-xs font-bold"
+                                        >
+                                            Cargo del ponente
+                                        </Label>
+                                        <Input
+                                            id="cert-inst-signer-title"
+                                            v-model="
+                                                form.instructor_signer_title
+                                            "
+                                            :disabled="!canManage"
+                                            class="h-9 text-xs"
+                                        />
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <Label
+                                            for="cert-dir-signer-name"
+                                            class="text-xs font-bold"
+                                        >
+                                            Dirección / Autoridad
+                                        </Label>
+                                        <Input
+                                            id="cert-dir-signer-name"
+                                            v-model="form.director_signer_name"
+                                            :disabled="!canManage"
+                                            class="h-9 text-xs"
+                                        />
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <Label
+                                            for="cert-dir-signer-title"
+                                            class="text-xs font-bold"
+                                        >
+                                            Cargo de dirección
+                                        </Label>
+                                        <Input
+                                            id="cert-dir-signer-title"
+                                            v-model="form.director_signer_title"
+                                            :disabled="!canManage"
+                                            class="h-9 text-xs"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SECCIÓN 3: CHECKBOXES DE VISIBILIDAD Y TEMARIO -->
+                        <div
+                            v-show="activeSection === 'temario'"
+                            class="space-y-5 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950"
+                        >
                             <div class="space-y-3">
                                 <div
                                     class="text-[11px] font-black text-slate-600 uppercase dark:text-slate-300"
                                 >
-                                    Anverso (Cara Frontal)
+                                    Anverso (Elementos Visibles)
                                 </div>
                                 <div
                                     class="grid grid-cols-1 gap-2 sm:grid-cols-2"
@@ -1286,7 +1369,7 @@ function submitConfig(): void {
                                 <div
                                     class="text-[11px] font-black text-slate-600 uppercase dark:text-slate-300"
                                 >
-                                    Reverso (Temario y Fe Pública)
+                                    Reverso y Control
                                 </div>
                                 <div
                                     class="grid grid-cols-1 gap-2 sm:grid-cols-2"
@@ -1309,44 +1392,139 @@ function submitConfig(): void {
                                     </label>
                                 </div>
                             </div>
-                        </section>
 
-                        <!-- 6. CARGA DE IMÁGENES DEL CERTIFICADO -->
-                        <section
-                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
-                        >
-                            <div
-                                class="flex items-center gap-2 border-b pb-2.5"
-                            >
-                                <ImagePlus class="size-4 text-[#3484a5]" />
-                                <h4
-                                    class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-slate-100"
+                            <div class="space-y-3 border-t pt-4">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2"
                                 >
-                                    Imágenes, Fondo y Firmas (PNG/JPG/WEBP ≤ 2
-                                    MB)
-                                </h4>
+                                    <span
+                                        class="text-xs font-black text-slate-800 uppercase dark:text-slate-200"
+                                    >
+                                        Módulos del Reverso ({{
+                                            form.modules.length
+                                        }}/20)
+                                    </span>
+                                    <Button
+                                        v-if="canManage"
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        :disabled="form.modules.length >= 20"
+                                        class="h-8 cursor-pointer text-xs font-bold"
+                                        @click="addModule"
+                                    >
+                                        <Plus class="mr-1 size-3.5" />
+                                        Agregar Módulo
+                                    </Button>
+                                </div>
+
+                                <div
+                                    v-if="form.modules.length === 0"
+                                    class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/40"
+                                >
+                                    Sin módulos definidos. Pulsa
+                                    <strong>Recuperar del curso</strong> o
+                                    <strong>Agregar Módulo</strong>.
+                                </div>
+
+                                <div class="space-y-2.5">
+                                    <div
+                                        v-for="(mod, idx) in form.modules"
+                                        :key="idx"
+                                        class="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
+                                    >
+                                        <div
+                                            class="flex items-center justify-between"
+                                        >
+                                            <span
+                                                class="text-[11px] font-black text-slate-600 uppercase dark:text-slate-300"
+                                            >
+                                                Unidad {{ idx + 1 }}
+                                            </span>
+                                            <Button
+                                                v-if="canManage"
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                class="h-7 cursor-pointer px-2 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                                                @click="removeModule(idx)"
+                                            >
+                                                <Trash2 class="mr-1 size-3.5" />
+                                                Quitar
+                                            </Button>
+                                        </div>
+
+                                        <div
+                                            class="grid grid-cols-1 gap-2 sm:grid-cols-12"
+                                        >
+                                            <div class="sm:col-span-3">
+                                                <Input
+                                                    v-model="mod.number"
+                                                    :disabled="!canManage"
+                                                    placeholder="MÓDULO I"
+                                                    class="h-8 text-xs font-bold"
+                                                />
+                                            </div>
+                                            <div class="sm:col-span-6">
+                                                <Input
+                                                    v-model="mod.title"
+                                                    :disabled="!canManage"
+                                                    placeholder="Título del módulo"
+                                                    class="h-8 text-xs"
+                                                />
+                                            </div>
+                                            <div class="sm:col-span-3">
+                                                <Input
+                                                    v-model="mod.hours"
+                                                    :disabled="!canManage"
+                                                    placeholder="4 hrs."
+                                                    class="h-8 text-xs"
+                                                />
+                                            </div>
+                                            <div class="sm:col-span-12">
+                                                <Input
+                                                    v-model="mod.topics"
+                                                    :disabled="!canManage"
+                                                    placeholder="Temario detallado..."
+                                                    class="h-8 text-xs"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
+                        </div>
+
+                        <!-- SECCIÓN 4: IMÁGENES Y FIRMAS -->
+                        <div
+                            v-show="activeSection === 'imagenes'"
+                            class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950"
+                        >
+                            <p class="text-xs text-slate-500">
+                                Formatos admitidos: PNG transparente, JPG o WEBP
+                                (máx. 2 MB por imagen). Los cambios se reflejan
+                                al instante en la vista previa A4.
+                            </p>
 
                             <div
                                 class="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
                             >
-                                <!-- Logo Institucional -->
                                 <div
                                     class="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-800"
                                 >
                                     <div
-                                        class="flex items-center justify-between gap-2"
+                                        class="flex items-center justify-between"
                                     >
-                                        <span class="text-xs font-bold">
-                                            Logo / Escudo
-                                        </span>
+                                        <span class="text-xs font-bold"
+                                            >Logo / Escudo</span
+                                        >
                                         <button
                                             v-if="canManage && form.logo_url"
                                             type="button"
                                             class="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
                                             @click="clearImageSlot('logo')"
                                         >
-                                            Restablecer
+                                            Quitar
                                         </button>
                                     </div>
                                     <div
@@ -1385,16 +1563,15 @@ function submitConfig(): void {
                                     </label>
                                 </div>
 
-                                <!-- Fondo / Marca de Agua -->
                                 <div
                                     class="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-800"
                                 >
                                     <div
-                                        class="flex items-center justify-between gap-2"
+                                        class="flex items-center justify-between"
                                     >
-                                        <span class="text-xs font-bold">
-                                            Fondo / Tapiz
-                                        </span>
+                                        <span class="text-xs font-bold"
+                                            >Fondo / Tapiz</span
+                                        >
                                         <button
                                             v-if="
                                                 canManage && form.background_url
@@ -1421,7 +1598,7 @@ function submitConfig(): void {
                                             v-else
                                             class="text-[11px] text-slate-400"
                                         >
-                                            Fondo predeterminado
+                                            Marca sutil predeterminada
                                         </span>
                                     </div>
                                     <label
@@ -1444,16 +1621,15 @@ function submitConfig(): void {
                                     </label>
                                 </div>
 
-                                <!-- Firma Ponente -->
                                 <div
                                     class="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-800"
                                 >
                                     <div
-                                        class="flex items-center justify-between gap-2"
+                                        class="flex items-center justify-between"
                                     >
-                                        <span class="text-xs font-bold">
-                                            Firma Ponente
-                                        </span>
+                                        <span class="text-xs font-bold"
+                                            >Firma Ponente</span
+                                        >
                                         <button
                                             v-if="
                                                 canManage &&
@@ -1481,7 +1657,7 @@ function submitConfig(): void {
                                             v-else
                                             class="text-[11px] text-slate-400"
                                         >
-                                            Solo línea de firma
+                                            Sin rúbrica cargada
                                         </span>
                                     </div>
                                     <label
@@ -1504,16 +1680,15 @@ function submitConfig(): void {
                                     </label>
                                 </div>
 
-                                <!-- Firma Dirección -->
                                 <div
                                     class="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-800"
                                 >
                                     <div
-                                        class="flex items-center justify-between gap-2"
+                                        class="flex items-center justify-between"
                                     >
-                                        <span class="text-xs font-bold">
-                                            Firma Dirección
-                                        </span>
+                                        <span class="text-xs font-bold"
+                                            >Firma Dirección</span
+                                        >
                                         <button
                                             v-if="
                                                 canManage &&
@@ -1541,7 +1716,7 @@ function submitConfig(): void {
                                             v-else
                                             class="text-[11px] text-slate-400"
                                         >
-                                            Solo línea de firma
+                                            Sin rúbrica cargada
                                         </span>
                                     </div>
                                     <label
@@ -1564,39 +1739,131 @@ function submitConfig(): void {
                                     </label>
                                 </div>
                             </div>
-                        </section>
+                        </div>
+                    </div>
 
-                        <!-- MINI TARJETA RESUMEN DE ESTADO -->
+                    <!-- PANEL DERECHO: VISTA PREVIA A4 PRECISA EN TIEMPO REAL (6 COLS STICKY) -->
+                    <div class="min-w-0 xl:sticky xl:top-20 xl:col-span-6">
                         <div
-                            class="flex items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-xs text-sky-950 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-100"
+                            class="space-y-3 rounded-2xl border border-slate-200 bg-slate-100/90 p-3.5 shadow-inner sm:p-4 dark:border-slate-800 dark:bg-slate-900/80"
                         >
-                            <div class="flex min-w-0 items-center gap-2.5">
-                                <Award class="size-4 shrink-0 text-[#3484a5]" />
-                                <span class="truncate font-semibold">
-                                    Vista previa sincronizada con el curso
-                                    {{ course.code }}.
-                                </span>
-                            </div>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="secondary"
-                                class="h-8 shrink-0 cursor-pointer text-xs font-bold"
-                                @click="isPreviewOpen = true"
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2"
                             >
-                                Ver A4
-                            </Button>
+                                <div class="flex items-center gap-2">
+                                    <Eye class="size-4 text-[#3484a5]" />
+                                    <span
+                                        class="text-xs font-black tracking-wide text-slate-800 uppercase dark:text-slate-200"
+                                    >
+                                        Vista Previa Exacta (1:1 A4)
+                                    </span>
+                                </div>
+
+                                <div
+                                    class="flex flex-wrap items-center gap-1.5"
+                                >
+                                    <div
+                                        class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950"
+                                    >
+                                        <button
+                                            type="button"
+                                            @click="liveFace = 'anverso'"
+                                            :class="[
+                                                'cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-bold transition',
+                                                liveFace === 'anverso'
+                                                    ? 'bg-[#3484a5] text-white'
+                                                    : 'text-slate-600 dark:text-slate-300',
+                                            ]"
+                                        >
+                                            Anverso
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="liveFace = 'reverso'"
+                                            :class="[
+                                                'cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-bold transition',
+                                                liveFace === 'reverso'
+                                                    ? 'bg-[#3484a5] text-white'
+                                                    : 'text-slate-600 dark:text-slate-300',
+                                            ]"
+                                        >
+                                            <QrCode
+                                                class="mr-1 inline size-3"
+                                            />
+                                            Reverso
+                                        </button>
+                                    </div>
+
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        class="h-7 cursor-pointer px-2 text-[11px] font-bold"
+                                        title="Ampliar vista previa completa"
+                                        @click="isFullscreenPreviewOpen = true"
+                                    >
+                                        <Maximize2 class="mr-1 size-3" />
+                                        Ampliar
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <!-- SELECTOR DE ALUMNO DE MUESTRA -->
+                            <div
+                                v-if="previewStudentsPool.length > 0"
+                                class="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-950"
+                            >
+                                <span
+                                    class="text-[11px] font-bold text-slate-600 dark:text-slate-300"
+                                >
+                                    Previsualizar con:
+                                </span>
+                                <Select v-model="selectedStudentId">
+                                    <SelectTrigger
+                                        size="sm"
+                                        class="w-full min-w-0 cursor-pointer rounded-lg border-slate-200 text-[11px] font-bold sm:w-56 dark:border-slate-700"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            value="sample"
+                                            class="text-xs font-semibold"
+                                        >
+                                            Participante de muestra
+                                        </SelectItem>
+                                        <SelectItem
+                                            v-for="st in previewStudentsPool"
+                                            :key="st.id"
+                                            :value="String(st.id)"
+                                            class="text-xs font-semibold"
+                                        >
+                                            {{ st.paterno }}
+                                            {{ st.materno || '' }},
+                                            {{ st.nombres }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <!-- LIENZO A4 EN VIVO -->
+                            <div class="w-full py-1">
+                                <CertificateSheetView
+                                    :certificate="previewCertificateRecord"
+                                    :face="liveFace"
+                                />
+                            </div>
                         </div>
                     </div>
                 </div>
             </CardContent>
         </Card>
 
-        <!-- MODAL DE VISTA PREVIA EN VIVO (ANVERSO / REVERSO) -->
+        <!-- MODAL FULLSCREEN OPCIONAL PARA INSPECCIÓN DETALLADA -->
         <CertificateDiplomaDialog
-            :open="isPreviewOpen"
+            :open="isFullscreenPreviewOpen"
             :certificate="previewCertificateRecord"
-            @update:open="isPreviewOpen = $event"
+            @update:open="isFullscreenPreviewOpen = $event"
         />
     </div>
 </template>

@@ -70,7 +70,7 @@ class UpdateCourseCertificateConfigRequest extends FormRequest
             'director_signer_title' => ['nullable', 'string', 'max:255'],
             'primary_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'accent_color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'border_style' => ['required', 'string', 'in:clasico,moderno,minimal'],
+            'border_style' => ['required', 'string', 'in:clasico,moderno,minimal,diplomado,corporativo,vanguardia'],
             'theme_source_key' => ['nullable', 'string', 'max:50'],
 
             'logo_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
@@ -98,7 +98,7 @@ class UpdateCourseCertificateConfigRequest extends FormRequest
             'show_director_signature' => ['required', 'boolean'],
             'show_stamps' => ['required', 'boolean'],
 
-            'custom_modules' => ['nullable', 'array', 'max:8'],
+            'custom_modules' => ['nullable', 'array', 'max:20'],
             'custom_modules.*.number' => ['required', 'string', 'max:40'],
             'custom_modules.*.title' => ['required', 'string', 'max:200'],
             'custom_modules.*.hours' => ['required', 'string', 'max:40'],

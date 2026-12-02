@@ -122,4 +122,113 @@ describe('certificateTemplate utilities', () => {
         expect(html).not.toContain('abcdef1234567890');
         expect(html).not.toContain('ESCANEE PARA VERIFICAR');
     });
+
+    it('renders distinct structural modes for clasico, moderno, minimal, and diplomado templates', () => {
+        const clasico = generateOfficialCertificateHtml(
+            makeCertificateRecord({
+                template_config: { border_style: 'clasico' },
+            }),
+        );
+        const moderno = generateOfficialCertificateHtml(
+            makeCertificateRecord({
+                template_config: { border_style: 'moderno' },
+            }),
+        );
+        const minimal = generateOfficialCertificateHtml(
+            makeCertificateRecord({
+                template_config: { border_style: 'minimal' },
+            }),
+        );
+        const diplomado = generateOfficialCertificateHtml(
+            makeCertificateRecord({
+                modules: [
+                    {
+                        number: 'MÓDULO I',
+                        title: 'Diagnóstico técnico legal',
+                        hours: '16 h',
+                        topics: 'Catastro rural',
+                    },
+                    {
+                        number: 'MÓDULO II',
+                        title: 'Saneamiento de predios rústicos',
+                        hours: '16 h',
+                        topics: 'Prescripción adquisitiva',
+                    },
+                ],
+                template_config: {
+                    document_label: 'DIPLOMA',
+                    border_style: 'diplomado',
+                    primary_color: '#067d3b',
+                    accent_color: '#f3a61e',
+                },
+            }),
+        );
+
+        expect(clasico).toContain('frame-classic-outer');
+        expect(clasico).toContain('ESCANEE PARA VERIFICAR AUTENTICIDAD');
+        expect(moderno).toContain('modern-spine');
+        expect(moderno).toContain('header-modern');
+        expect(minimal).toContain('frame-minimal');
+        expect(diplomado).toContain('svg-full-frame');
+        expect(diplomado).toContain('header-diplomado');
+        expect(diplomado).toContain('CALIDAD');
+        expect(diplomado).toContain('EDUCATIVA');
+        expect(diplomado).toContain('A: ANA LUCIA ROJAS');
+        expect(diplomado).toContain('dip-modules-grid');
+        expect(diplomado).toContain('dip-ledger-table');
+        expect(diplomado).toContain('CÓDIGO: CERT-2026-UNSAAC-001-0001');
+    });
+
+    it('renders corporativo and vanguardia modes with integrated real qr verification and escaped shield titles', () => {
+        const customQrSvg =
+            '<svg viewBox="0 0 21 21" aria-label="QR real"><rect x="3" y="3" width="15" height="15" fill="#0f172a"/></svg>';
+        const customUrl =
+            'https://sigc.local/certificates/verify/CERT-2026-UNSAAC-001-0099?sig=deadbeef12345678';
+
+        const corporativo = generateOfficialCertificateHtml(
+            makeCertificateRecord({
+                course_title:
+                    'Análisis de Datos <script>alert(1)</script> Python',
+                verification_url: customUrl,
+                qr_svg: customQrSvg,
+                template_config: {
+                    document_label: 'CERTIFICADO',
+                    border_style: 'corporativo',
+                    primary_color: '#1e3a8a',
+                    accent_color: '#d97706',
+                },
+            }),
+        );
+
+        const vanguardia = generateOfficialCertificateHtml(
+            makeCertificateRecord({
+                course_title: 'Ciencia de Datos Aplicada con Python',
+                verification_url: customUrl,
+                qr_svg: customQrSvg,
+                template_config: {
+                    document_label: 'CERTIFICADO',
+                    border_style: 'vanguardia',
+                    primary_color: '#0284c7',
+                    accent_color: '#d97706',
+                },
+            }),
+        );
+
+        expect(corporativo).toContain('corp-layout');
+        expect(corporativo).toContain('IDENTIFICACIÓN DEL TITULAR');
+        expect(corporativo).toContain('Verificable en:');
+        expect(corporativo).toContain('corp-qr-box');
+        expect(corporativo).toContain('corp-shield-wrap');
+        expect(corporativo).toContain(customUrl);
+        expect(corporativo).toContain('width="15" height="15"');
+        expect(corporativo).not.toContain('<script>alert(1)</script>');
+
+        expect(vanguardia).toContain('vang-header');
+        expect(vanguardia).toContain('vang-qr-pill');
+        expect(vanguardia).toContain('VERIFICACIÓN QR');
+        expect(vanguardia).toContain('vang-bottom-dock');
+        expect(vanguardia).toContain('svg-full-frame');
+        expect(vanguardia).toContain(customUrl);
+        expect(vanguardia).toContain('width="15" height="15"');
+    });
 });

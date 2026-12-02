@@ -11,6 +11,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { formatDateRange, formatHours } from '@/lib/formatters';
 import { THEME_BUTTONS, THEME_MODAL } from '@/lib/theme';
 import { notify } from '@/lib/notify';
@@ -1147,19 +1154,26 @@ function closeModal() {
                                                 Personas</span
                                             >
                                         </Label>
-                                        <select
-                                            id="org_unit"
-                                            v-model="organizationalUnit"
-                                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:ring-2 focus:ring-[#3484a5]/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                                        >
-                                            <option
-                                                v-for="unit in unitOptions"
-                                                :key="unit.value"
-                                                :value="unit.value"
+                                        <Select v-model="organizationalUnit">
+                                            <SelectTrigger
+                                                id="org_unit"
+                                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
-                                                {{ unit.label }}
-                                            </option>
-                                        </select>
+                                                <SelectValue
+                                                    placeholder="Seleccionar unidad"
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem
+                                                    v-for="unit in unitOptions"
+                                                    :key="unit.value"
+                                                    :value="unit.value"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    {{ unit.label }}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
 
                                     <div class="space-y-1">
@@ -1185,19 +1199,26 @@ function closeModal() {
                                         >
                                             Régimen Laboral
                                         </Label>
-                                        <select
-                                            id="regime"
-                                            v-model="employmentRegime"
-                                            class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:ring-2 focus:ring-[#3484a5]/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                                        >
-                                            <option
-                                                v-for="r in EMPLOYMENT_REGIMES"
-                                                :key="r"
-                                                :value="r"
+                                        <Select v-model="employmentRegime">
+                                            <SelectTrigger
+                                                id="regime"
+                                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
-                                                {{ r }}
-                                            </option>
-                                        </select>
+                                                <SelectValue
+                                                    placeholder="Seleccionar régimen"
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem
+                                                    v-for="r in EMPLOYMENT_REGIMES"
+                                                    :key="r"
+                                                    :value="r"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    {{ r }}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
                             </div>

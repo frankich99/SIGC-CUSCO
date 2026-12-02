@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CertificateService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('course instructor or admin can customize certificate settings and upload assets independently per course', function () {
     Storage::fake('public');
@@ -239,4 +240,148 @@ test('permanent certificate QR verifies without expiration, protects DNI PII, an
             'success' => false,
             'qr_signature_valid' => false,
         ]);
+});
+
+test('diplomado border style and up to 14 custom syllabus modules can be persisted cleanly', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $course = Course::factory()->create([
+        'title' => 'Saneamiento Físico Legal de Predios Rurales',
+        'institution' => 'Ilustre Colegio de Abogados y SIGC',
+        'hours' => 240,
+        'status' => CourseStatus::Concluido,
+    ]);
+
+    $modules = array_map(
+        static fn (int $i): array => [
+            'number' => "MÓDULO {$i}",
+            'title' => "Tema especializado {$i}",
+            'hours' => '16 h',
+            'topics' => "Desarrollo técnico y marco legal de unidad {$i}.",
+        ],
+        range(1, 14),
+    );
+
+    $this->actingAs($admin)
+        ->post(route('courses.certificate-config.update', $course), [
+            'document_label' => 'DIPLOMA',
+            'subtitle_text' => 'ESPECIALIZACIÓN PROFESIONAL',
+            'institution_header' => 'Ilustre Colegio de Abogados',
+            'institution_subheader' => 'Dirección Académica',
+            'body_text' => 'Por haber culminado y aprobado satisfactoriamente el Diplomado:',
+            'honors_text' => 'acreditación oficial',
+            'issue_city' => 'Cusco',
+            'primary_color' => '#067d3b',
+            'accent_color' => '#f3a61e',
+            'border_style' => 'diplomado',
+            'show_institution_logo' => true,
+            'show_watermark' => true,
+            'show_gold_seal' => true,
+            'show_student_dni' => true,
+            'show_hours' => true,
+            'show_dates' => true,
+            'show_grade' => true,
+            'show_attendance' => true,
+            'show_modules' => true,
+            'show_qr' => true,
+            'show_hash' => true,
+            'show_instructor_signature' => true,
+            'show_director_signature' => true,
+            'show_stamps' => true,
+            'custom_modules' => $modules,
+        ])
+        ->assertRedirect();
+
+    $setting = $course->fresh()->certificateSetting;
+    expect($setting)->not->toBeNull();
+    expect($setting->border_style)->toBe('diplomado');
+    expect($setting->custom_modules)->toHaveCount(14);
+});
+
+test('corporativo and vanguardia border styles persist independently per course', function (string $style, string $primary, string $accent) {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $course = Course::factory()->create([
+        'title' => 'Análisis de Datos con Python',
+        'institution' => 'Municipalidad Distrital de San Jerónimo',
+        'hours' => 48,
+        'status' => CourseStatus::Concluido,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('courses.certificate-config.update', $course), [
+            'document_label' => 'CERTIFICADO',
+            'subtitle_text' => 'ESPECIALIZACIÓN APLICADA',
+            'institution_header' => 'Municipalidad Distrital de San Jerónimo',
+            'institution_subheader' => 'Programa de Ciencia de Datos',
+            'body_text' => 'Por haber culminado y aprobado satisfactoriamente el curso de especialización:',
+            'honors_text' => 'Destacado desempeño',
+            'issue_city' => 'Cusco',
+            'primary_color' => $primary,
+            'accent_color' => $accent,
+            'border_style' => $style,
+            'show_institution_logo' => true,
+            'show_watermark' => true,
+            'show_gold_seal' => true,
+            'show_student_dni' => true,
+            'show_hours' => true,
+            'show_dates' => true,
+            'show_grade' => true,
+            'show_attendance' => true,
+            'show_modules' => true,
+            'show_qr' => true,
+            'show_hash' => true,
+            'show_instructor_signature' => true,
+            'show_director_signature' => true,
+            'show_stamps' => true,
+        ])
+        ->assertRedirect();
+
+    $setting = $course->fresh()->certificateSetting;
+    expect($setting)->not->toBeNull();
+    expect($setting->border_style)->toBe($style);
+    expect($setting->primary_color)->toBe($primary);
+    expect($setting->accent_color)->toBe($accent);
+})->with([
+    'corporativo' => ['corporativo', '#1e3a8a', '#d97706'],
+    'vanguardia' => ['vanguardia', '#0284c7', '#d97706'],
+]);
+
+test('course show attaches signed permanent certificate qr svg and sample qr svg for staff preview', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $course = Course::factory()->create([
+        'status' => CourseStatus::Concluido,
+        'hours' => 36,
+    ]);
+
+    $enrollment = Enrollment::create([
+        'course_id' => $course->id,
+        'dni' => '71234567',
+        'nombres' => 'CARLOS',
+        'paterno' => 'QUISPE',
+        'email' => 'carlos@example.com',
+        'status' => 'aprobado',
+        'final_grade' => 17,
+        'certificate_code' => 'CERT-2026-UNSAAC-099-0001',
+        'certificate_issued_at' => now(),
+    ]);
+    $enrollment->update([
+        'certificate_hash' => CertificateService::sign($enrollment->load('course')),
+    ]);
+
+    $expectedSignature = CertificateService::makeQrSignature($enrollment->refresh());
+
+    $this->actingAs($admin)
+        ->get(route('courses.show', $course))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('courses/Show')
+            ->where('sampleQrSvg', fn ($svg) => is_string($svg) && str_contains($svg, '<svg'))
+            ->has('course.enrollments', 1)
+            ->where('course.enrollments.0.certificate_qr_signature', $expectedSignature)
+            ->where(
+                'course.enrollments.0.certificate_verification_url',
+                fn ($url) => is_string($url)
+                    && str_contains($url, '/certificates/verify/CERT-2026-UNSAAC-099-0001?sig='.$expectedSignature),
+            )
+            ->where('course.enrollments.0.certificate_qr_svg', fn ($svg) => is_string($svg) && str_contains($svg, '<svg')),
+        );
 });

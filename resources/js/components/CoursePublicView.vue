@@ -336,16 +336,18 @@ async function copyCode(code: string) {
                 class="border-slate-200 shadow-xs transition-all hover:border-sky-300 dark:border-slate-800"
             >
                 <CardHeader class="pb-2">
-                    <CardDescription
-                        class="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400"
-                    >
-                        <span>Horas Académicas</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <CardDescription
+                            class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                        >
+                            Horas Académicas
+                        </CardDescription>
                         <div
                             class="flex size-8 items-center justify-center rounded-lg bg-sky-100 text-[#3484a5] dark:bg-[#153542] dark:text-sky-200"
                         >
                             <Clock class="size-4" />
                         </div>
-                    </CardDescription>
+                    </div>
                     <CardTitle
                         class="pt-1 text-2xl font-black text-slate-900 dark:text-white"
                     >
@@ -362,16 +364,18 @@ async function copyCode(code: string) {
                 class="border-slate-200 shadow-xs transition-all hover:border-amber-300 dark:border-slate-800"
             >
                 <CardHeader class="pb-2">
-                    <CardDescription
-                        class="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400"
-                    >
-                        <span>Sesiones de Clase</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <CardDescription
+                            class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                        >
+                            Sesiones de Clase
+                        </CardDescription>
                         <div
                             class="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
                         >
                             <Calendar class="size-4" />
                         </div>
-                    </CardDescription>
+                    </div>
                     <CardTitle
                         class="pt-1 text-2xl font-black text-slate-900 dark:text-white"
                     >
@@ -388,16 +392,18 @@ async function copyCode(code: string) {
                 class="border-slate-200 shadow-xs transition-all hover:border-emerald-300 dark:border-slate-800"
             >
                 <CardHeader class="pb-2">
-                    <CardDescription
-                        class="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400"
-                    >
-                        <span>Asistencia Requerida</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <CardDescription
+                            class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                        >
+                            Asistencia Requerida
+                        </CardDescription>
                         <div
                             class="flex size-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
                         >
                             <UserCheck class="size-4" />
                         </div>
-                    </CardDescription>
+                    </div>
                     <CardTitle
                         class="pt-1 text-2xl font-black text-slate-900 dark:text-white"
                     >
@@ -414,16 +420,18 @@ async function copyCode(code: string) {
                 class="border-slate-200 shadow-xs transition-all hover:border-sky-300 dark:border-slate-800"
             >
                 <CardHeader class="pb-2">
-                    <CardDescription
-                        class="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-400"
-                    >
-                        <span>Vacantes Disponibles</span>
+                    <div class="flex items-center justify-between gap-2">
+                        <CardDescription
+                            class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                        >
+                            Vacantes Disponibles
+                        </CardDescription>
                         <div
                             class="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-200"
                         >
                             <Users class="size-4" />
                         </div>
-                    </CardDescription>
+                    </div>
                     <CardTitle
                         class="flex items-baseline gap-2 pt-1 text-2xl font-black text-sky-950 dark:text-[#badbe9]"
                     >

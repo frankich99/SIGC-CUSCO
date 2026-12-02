@@ -443,7 +443,7 @@ function formatDate(dateStr?: string): string {
                         v-if="filters.search || filters.role !== 'all'"
                         variant="outline"
                         type="button"
-                        class="h-10 cursor-pointer rounded-xl border-slate-300 text-xs font-bold"
+                        class="h-10 cursor-pointer rounded-lg border-slate-300 text-xs font-bold dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                         @click="clearFilters"
                     >
                         Limpiar
@@ -607,11 +607,11 @@ function formatDate(dateStr?: string): string {
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            class="cursor-pointer rounded-xl border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:hover:bg-[#153542]/40"
+                                            class="cursor-pointer rounded-lg border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#153542]/40"
                                             @click="openRoleModal(u)"
                                         >
                                             <UserCog
-                                                class="mr-1 size-3.5 text-[#296d88]"
+                                                class="mr-1 size-3.5 text-[#296d88] dark:text-[#88c0d7]"
                                             />
                                             <span>Cambiar Rol</span>
                                         </Button>
@@ -754,10 +754,12 @@ function formatDate(dateStr?: string): string {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                class="min-h-11 w-full cursor-pointer rounded-xl border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:hover:bg-[#153542]/40"
+                                class="min-h-11 w-full cursor-pointer rounded-lg border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#153542]/40"
                                 @click="openRoleModal(u)"
                             >
-                                <UserCog class="mr-1.5 size-4 text-[#296d88]" />
+                                <UserCog
+                                    class="mr-1.5 size-4 text-[#296d88] dark:text-[#88c0d7]"
+                                />
                                 <span>Cambiar Rol</span>
                             </Button>
                         </div>

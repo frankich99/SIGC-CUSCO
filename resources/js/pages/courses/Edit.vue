@@ -6,6 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Card,
     CardContent,
     CardDescription,
@@ -183,10 +190,12 @@ function submit() {
                         as-child
                         variant="outline"
                         size="sm"
-                        class="cursor-pointer border-slate-300 text-xs font-bold shadow-2xs hover:bg-sky-50 hover:text-[#3484a5]"
+                        class="cursor-pointer border-slate-300 bg-white text-xs font-bold text-slate-800 shadow-2xs hover:bg-sky-50 hover:text-[#3484a5] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                     >
                         <Link :href="`/courses/${course.id}`">
-                            <ArrowLeft class="mr-1.5 size-3.5 text-[#296d88]" />
+                            <ArrowLeft
+                                class="mr-1.5 size-3.5 text-[#296d88] dark:text-[#88c0d7]"
+                            />
                             Ver Detalles del Curso
                         </Link>
                     </Button>
@@ -252,7 +261,7 @@ function submit() {
                                     <div class="relative">
                                         <Input
                                             id="code"
-                                            :value="form.code"
+                                            :model-value="form.code"
                                             readonly
                                             tabindex="-1"
                                             class="h-10 cursor-not-allowed border-slate-300 bg-slate-100/90 pr-10 pl-3 font-mono text-sm font-black tracking-wider text-sky-950 select-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-sky-200"
@@ -369,7 +378,7 @@ function submit() {
                                 </div>
 
                                 <div
-                                    class="grid grid-cols-1 gap-4 sm:grid-cols-3"
+                                    class="grid grid-cols-1 gap-4 sm:grid-cols-2"
                                 >
                                     <div class="space-y-1.5">
                                         <Label
@@ -382,59 +391,10 @@ function submit() {
                                             id="pdp_code"
                                             v-model="form.pdp_code"
                                             placeholder="Ej: PDP-2026-001"
-                                            class="h-10 rounded-xl border-slate-300 font-mono text-xs font-bold"
+                                            class="h-10 rounded-lg border-slate-300 font-mono text-xs font-bold dark:border-slate-700"
                                         />
                                     </div>
 
-                                    <div class="space-y-1.5">
-                                        <Label
-                                            for="modality"
-                                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
-                                        >
-                                            Modalidad de Clase
-                                        </Label>
-                                        <select
-                                            id="modality"
-                                            v-model="form.modality"
-                                            class="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                        >
-                                            <option value="presencial">
-                                                Presencial (Auditorio)
-                                            </option>
-                                            <option value="virtual">
-                                                Virtual (Remoto)
-                                            </option>
-                                            <option value="hibrido">
-                                                Híbrido (Mixto)
-                                            </option>
-                                        </select>
-                                    </div>
-
-                                    <div class="space-y-1.5">
-                                        <Label
-                                            for="course_type"
-                                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
-                                        >
-                                            Tipo de Capacitación
-                                        </Label>
-                                        <select
-                                            id="course_type"
-                                            v-model="form.course_type"
-                                            class="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                                        >
-                                            <option value="interno">
-                                                Interno (Organizado por MDSJ)
-                                            </option>
-                                            <option value="externo">
-                                                Externo (Entidad Invitada)
-                                            </option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div
-                                    class="grid grid-cols-1 gap-4 sm:grid-cols-3"
-                                >
                                     <div class="space-y-1.5">
                                         <Label
                                             for="pdp_category"
@@ -446,10 +406,91 @@ function submit() {
                                             id="pdp_category"
                                             v-model="form.pdp_category"
                                             placeholder="Ej: Seguridad SOMA, Cero Papel..."
-                                            class="h-10 rounded-xl border-slate-300 text-xs font-medium"
+                                            class="h-10 rounded-lg border-slate-300 text-xs font-medium dark:border-slate-700"
                                         />
                                     </div>
+                                </div>
 
+                                <div
+                                    class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                                >
+                                    <div class="space-y-1.5">
+                                        <Label
+                                            for="modality"
+                                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                                        >
+                                            Modalidad de Clase
+                                        </Label>
+                                        <Select v-model="form.modality">
+                                            <SelectTrigger
+                                                id="modality"
+                                                class="w-full cursor-pointer rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            >
+                                                <SelectValue
+                                                    placeholder="Seleccionar modalidad"
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem
+                                                    value="presencial"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    Presencial (Auditorio)
+                                                </SelectItem>
+                                                <SelectItem
+                                                    value="virtual"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    Virtual (Remoto)
+                                                </SelectItem>
+                                                <SelectItem
+                                                    value="hibrido"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    Híbrido (Mixto)
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <div class="space-y-1.5">
+                                        <Label
+                                            for="course_type"
+                                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                                        >
+                                            Tipo de Capacitación
+                                        </Label>
+                                        <Select v-model="form.course_type">
+                                            <SelectTrigger
+                                                id="course_type"
+                                                class="w-full cursor-pointer rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            >
+                                                <SelectValue
+                                                    placeholder="Seleccionar tipo"
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem
+                                                    value="interno"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    Interno (Organizado por
+                                                    MDSJ)
+                                                </SelectItem>
+                                                <SelectItem
+                                                    value="externo"
+                                                    class="text-xs font-bold"
+                                                >
+                                                    Externo (Entidad Invitada)
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                                >
                                     <div class="space-y-1.5">
                                         <Label
                                             for="budget_allocated"
@@ -466,7 +507,7 @@ function submit() {
                                             step="0.01"
                                             min="0"
                                             placeholder="0.00"
-                                            class="h-10 rounded-xl border-slate-300 font-mono text-xs font-bold"
+                                            class="h-10 rounded-lg border-slate-300 font-mono text-xs font-bold dark:border-slate-700"
                                         />
                                     </div>
 
@@ -486,7 +527,7 @@ function submit() {
                                             step="0.01"
                                             min="0"
                                             placeholder="0.00"
-                                            class="h-10 rounded-xl border-slate-300 font-mono text-xs font-bold"
+                                            class="h-10 rounded-lg border-slate-300 font-mono text-xs font-bold dark:border-slate-700"
                                         />
                                     </div>
                                 </div>
@@ -506,7 +547,7 @@ function submit() {
                                         id="virtual_url"
                                         v-model="form.virtual_meeting_url"
                                         placeholder="https://meet.google.com/..."
-                                        class="h-10 rounded-xl border-slate-300 text-xs font-medium"
+                                        class="h-10 rounded-lg border-slate-300 text-xs font-medium dark:border-slate-700"
                                     />
                                 </div>
                             </div>
@@ -524,7 +565,7 @@ function submit() {
                                     id="title"
                                     v-model="form.title"
                                     placeholder="Ej: Especialización en Desarrollo Web Fullstack e Inteligencia Artificial"
-                                    class="h-10 rounded-xl border-slate-300 text-sm font-bold focus-visible:ring-[#3484a5]"
+                                    class="h-10 rounded-lg border-slate-300 text-sm font-bold focus-visible:ring-[#3484a5] dark:border-slate-700"
                                     required
                                 />
                                 <span
@@ -554,7 +595,7 @@ function submit() {
                                         id="institution"
                                         v-model="form.institution"
                                         placeholder="Ej: Colegio de Ingenieros del Perú - CD Cusco"
-                                        class="h-10 rounded-xl border-slate-300 text-xs focus-visible:ring-[#3484a5] sm:text-sm"
+                                        class="h-10 rounded-lg border-slate-300 text-xs focus-visible:ring-[#3484a5] sm:text-sm dark:border-slate-700"
                                     />
                                     <span
                                         v-if="form.errors.institution"
@@ -583,7 +624,7 @@ function submit() {
                                         id="instructor_name"
                                         v-model="form.instructor_name"
                                         placeholder="Ej: Ing. Carlos Alberto Quispe Pérez"
-                                        class="h-10 rounded-xl border-slate-300 text-xs font-bold focus-visible:ring-[#3484a5] sm:text-sm"
+                                        class="h-10 rounded-lg border-slate-300 text-xs font-bold focus-visible:ring-[#3484a5] sm:text-sm dark:border-slate-700"
                                         required
                                     />
                                     <span
@@ -614,7 +655,7 @@ function submit() {
                                     id="description"
                                     v-model="form.description"
                                     rows="3"
-                                    class="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed font-normal shadow-2xs focus:border-[#3484a5] focus:ring-2 focus:ring-[#3484a5]/20 focus:outline-hidden sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+                                    class="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs leading-relaxed font-normal shadow-2xs focus:border-[#3484a5] focus:ring-2 focus:ring-[#3484a5]/20 focus:outline-hidden sm:text-sm dark:border-slate-700 dark:bg-slate-950"
                                     placeholder="Describe brevemente los módulos temáticos, competencias a desarrollar y prerrequisitos del curso..."
                                 ></textarea>
                                 <span
@@ -658,9 +699,7 @@ function submit() {
 
                         <CardContent class="space-y-5 p-5 sm:p-6">
                             <!-- Fechas, Horas y Capacidad en 4 columnas -->
-                            <div
-                                class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-                            >
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div class="space-y-1.5">
                                     <Label
                                         for="start_date"
@@ -673,7 +712,7 @@ function submit() {
                                         id="start_date"
                                         type="date"
                                         v-model="form.start_date"
-                                        class="h-10 cursor-pointer rounded-xl border-slate-300 text-xs font-medium focus-visible:ring-[#3484a5] sm:text-sm"
+                                        class="h-10 cursor-pointer rounded-lg border-slate-300 text-xs font-medium focus-visible:ring-[#3484a5] sm:text-sm dark:border-slate-700"
                                         required
                                     />
                                     <span
@@ -696,7 +735,7 @@ function submit() {
                                         id="end_date"
                                         type="date"
                                         v-model="form.end_date"
-                                        class="h-10 cursor-pointer rounded-xl border-slate-300 text-xs font-medium focus-visible:ring-[#3484a5] sm:text-sm"
+                                        class="h-10 cursor-pointer rounded-lg border-slate-300 text-xs font-medium focus-visible:ring-[#3484a5] sm:text-sm dark:border-slate-700"
                                         required
                                     />
                                     <span
@@ -724,7 +763,7 @@ function submit() {
                                         min="1"
                                         v-model.number="form.hours"
                                         placeholder="30"
-                                        class="h-10 border-slate-300 font-bold focus-visible:ring-[#3484a5]"
+                                        class="h-10 rounded-lg border-slate-300 font-bold focus-visible:ring-[#3484a5] dark:border-slate-700"
                                         required
                                     />
                                     <span
@@ -752,7 +791,7 @@ function submit() {
                                         min="1"
                                         v-model.number="form.capacity"
                                         placeholder="30"
-                                        class="h-10 border-slate-300 font-bold focus-visible:ring-[#3484a5]"
+                                        class="h-10 rounded-lg border-slate-300 font-bold focus-visible:ring-[#3484a5] dark:border-slate-700"
                                         required
                                     />
                                     <span
@@ -800,10 +839,12 @@ function submit() {
                                         max="200"
                                         v-model.number="form.total_sessions"
                                         placeholder="4"
-                                        class="h-10 border-slate-300 font-bold focus-visible:ring-[#3484a5]"
+                                        class="h-10 rounded-lg border-slate-300 font-bold focus-visible:ring-[#3484a5] dark:border-slate-700"
                                         required
                                     />
-                                    <p class="text-[11px] text-slate-500">
+                                    <p
+                                        class="text-[11px] text-slate-500 dark:text-slate-400"
+                                    >
                                         Total de clases para la matriz de
                                         asistencia y control QR.
                                     </p>
@@ -837,10 +878,12 @@ function submit() {
                                             form.min_attendance_percentage
                                         "
                                         placeholder="75"
-                                        class="h-10 border-slate-300 font-bold focus-visible:ring-[#3484a5]"
+                                        class="h-10 rounded-lg border-slate-300 font-bold focus-visible:ring-[#3484a5] dark:border-slate-700"
                                         required
                                     />
-                                    <p class="text-[11px] text-slate-500">
+                                    <p
+                                        class="text-[11px] text-slate-500 dark:text-slate-400"
+                                    >
                                         Mínimo reglamentario MDSJ: 75% de
                                         asistencia.
                                     </p>
@@ -903,7 +946,7 @@ function submit() {
                                 as-child
                                 variant="ghost"
                                 size="sm"
-                                class="cursor-pointer text-xs font-bold text-slate-700 hover:text-[#3484a5]"
+                                class="cursor-pointer text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-[#3484a5] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                             >
                                 <Link :href="`/courses/${course.id}`"
                                     >Cancelar</Link

@@ -196,7 +196,18 @@ class CourseController extends Controller
                 },
                 'actaCloser:id,name,paterno',
             ]);
-            $course->enrollments->each(fn (Enrollment $enrollment) => $enrollment->setRelation('course', $course));
+            $course->enrollments->each(function (Enrollment $enrollment) use ($course): void {
+                $enrollment->setRelation('course', $course);
+
+                if (! empty($enrollment->certificate_code) && ! empty($enrollment->certificate_hash)) {
+                    $qrSignature = CertificateService::makeQrSignature($enrollment);
+                    $verificationUrl = route('certificates.verify', ['code' => $enrollment->certificate_code]).'?sig='.$qrSignature;
+
+                    $enrollment->setAttribute('certificate_qr_svg', CertificateService::generateQrSvg($verificationUrl, 220));
+                    $enrollment->setAttribute('certificate_verification_url', $verificationUrl);
+                    $enrollment->setAttribute('certificate_qr_signature', $qrSignature);
+                }
+            });
         } else {
             // SEGURIDAD Y PRIVACIDAD ACADÉMICA:
             // Para el público general y visitantes: NUNCA enviar la lista nominal ni datos de otros participantes
@@ -257,6 +268,7 @@ class CourseController extends Controller
             'modules' => $certificateConfig['modules'],
             'certificateConfig' => $isStaff ? $certificateConfig : null,
             'certificateConfigDefaults' => $isStaff ? $certificateConfigDefaults : null,
+            'sampleQrSvg' => $isStaff ? CertificateService::generateQrSvg(route('certificates.index'), 220) : null,
             'municipalUnits' => MunicipalUnit::options(),
             'can' => [
                 'update' => $user?->can('update', $course) ?? false,

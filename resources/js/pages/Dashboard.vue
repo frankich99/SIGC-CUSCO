@@ -333,16 +333,20 @@ function enrollmentStatusBadge(status: string) {
                         class="border border-slate-200 bg-white shadow-sm transition-all hover:border-emerald-500 hover:shadow-md dark:border-slate-800 dark:bg-card"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Cursos a mi Cargo</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                                >
+                                    Cursos a mi Cargo
+                                </CardDescription>
                                 <div
                                     class="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs"
                                 >
                                     <BookOpen class="size-4" />
                                 </div>
-                            </CardDescription>
+                            </div>
                             <CardTitle
                                 class="pt-1 text-3xl font-black text-slate-900 dark:text-white"
                             >
@@ -361,16 +365,20 @@ function enrollmentStatusBadge(status: string) {
                         class="border-2 border-amber-300 bg-amber-50/40 shadow-sm transition-all hover:shadow-md dark:border-amber-900 dark:bg-amber-950/20"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-amber-950 dark:text-amber-300"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Inscripciones Abiertas</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-amber-950 dark:text-amber-300"
+                                >
+                                    Inscripciones Abiertas
+                                </CardDescription>
                                 <div
                                     class="flex size-8 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs"
                                 >
                                     <GraduationCap class="size-4" />
                                 </div>
-                            </CardDescription>
+                            </div>
                             <CardTitle
                                 class="pt-1 text-3xl font-black text-slate-900 dark:text-white"
                             >
@@ -389,16 +397,20 @@ function enrollmentStatusBadge(status: string) {
                         class="border-2 border-indigo-300 bg-indigo-50/40 shadow-sm transition-all hover:shadow-md dark:border-indigo-900 dark:bg-indigo-950/20"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-indigo-950 dark:text-indigo-300"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Total Capacitaciones</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-indigo-950 dark:text-indigo-300"
+                                >
+                                    Total Capacitaciones
+                                </CardDescription>
                                 <div
                                     class="flex size-8 items-center justify-center rounded-lg bg-indigo-700 text-white shadow-xs"
                                 >
                                     <Award class="size-4" />
                                 </div>
-                            </CardDescription>
+                            </div>
                             <CardTitle
                                 class="pt-1 text-3xl font-black text-slate-900 dark:text-white"
                             >
@@ -417,16 +429,20 @@ function enrollmentStatusBadge(status: string) {
                         class="border-2 border-sky-400 bg-sky-100/50 shadow-sm transition-all hover:shadow-md dark:border-[#296d88] dark:bg-[#153542]/30"
                     >
                         <CardHeader class="pb-2">
-                            <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-sky-950 dark:text-sky-200"
+                            <div
+                                class="flex items-center justify-between gap-2"
                             >
-                                <span>Asistencia QR en Vivo</span>
+                                <CardDescription
+                                    class="text-xs font-bold text-sky-950 dark:text-sky-200"
+                                >
+                                    Asistencia QR en Vivo
+                                </CardDescription>
                                 <div
                                     class="flex size-8 items-center justify-center rounded-lg bg-[#153542] text-white shadow-xs"
                                 >
                                     <QrCode class="size-4" />
                                 </div>
-                            </CardDescription>
+                            </div>
                             <CardTitle
                                 class="pt-2 text-base font-black text-sky-950 dark:text-sky-200"
                             >

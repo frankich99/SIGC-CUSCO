@@ -102,6 +102,9 @@ export interface EnrollmentItem {
     certificate_code?: string | null;
     certificate_hash?: string | null;
     certificate_issued_at?: string | null;
+    certificate_qr_svg?: string | null;
+    certificate_verification_url?: string | null;
+    certificate_qr_signature?: string | null;
     attendance_records?: AttendanceRecordItem[];
     attendance_percentage?: number;
     created_at?: string;
@@ -257,7 +260,13 @@ export interface CertificateModuleConfig {
     topics: string;
 }
 
-export type CertificateBorderStyle = 'clasico' | 'moderno' | 'minimal';
+export type CertificateBorderStyle =
+    | 'clasico'
+    | 'moderno'
+    | 'minimal'
+    | 'diplomado'
+    | 'corporativo'
+    | 'vanguardia';
 
 export interface CertificateTemplateConfig {
     document_label: string;
