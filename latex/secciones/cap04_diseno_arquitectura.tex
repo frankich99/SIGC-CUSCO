@@ -1,0 +1,298 @@
+% ==============================================================================
+% CAPÍTULO IV. DISEÑO Y ARQUITECTURA DEL SISTEMA
+% ==============================================================================
+\section{Diseño y arquitectura del sistema}\label{sec:cap4}
+
+\subsection{Arquitectura general del sistema}\label{sec:arquitectura}
+
+SIGC-CUSCO adopta una arquitectura de \textbf{Monolito Modular en Capas} basada en el patrón \textbf{MVC extendido con Capa de Servicios de Dominio} en el servidor (Laravel 13) y una interfaz reactiva de página única (\emph{SPA}) acoplada por protocolo mediante \textbf{Inertia.js v3 + Vue 3} en el cliente, complementada con un motor local \emph{offline-first} sobre IndexedDB para el kiosco de asistencia (\cref{fig:arquitectura-capas}).
+
+Esta decisión arquitectónica evita la duplicación innecesaria de serializadores y autenticación propia de arquitecturas microservicios sobredimensionadas, garantizando transacciones ACID compartidas entre inscripción, asistencia, actas y certificados, al tiempo que conserva fronteras limpias por dominio.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    layer/.style={rectangle, rounded corners=5pt, draw=sigcAzul!85!black, thick, minimum width=16.6cm, minimum height=1.35cm, align=center},
+    subbox/.style={rectangle, rounded corners=3pt, draw=black!50, fill=white, text width=3.55cm, minimum height=0.68cm, inner sep=3pt, align=center, font=\sffamily\scriptsize\bfseries},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, draw=sigcAzul!90!black}
+]
+    % Capa Presentación
+    \node[layer, fill=sigcAzulClaro] (l1) at (0, 5.4) {};
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=sigcAzul!90!black] at (-8.1, 6.02) {1. Capa de Presentación Cliente (Vue 3 + Inertia.js v3 + TypeScript + Wayfinder)};
+    \node[subbox] at (-6.0, 5.15) {Portal, Catálogo y Horarios};
+    \node[subbox] at (-2.0, 5.15) {Panel Académico y Avisos};
+    \node[subbox] at (2.0, 5.15) {Kiosco DNI + IndexedDB};
+    \node[subbox] at (6.0, 5.15) {Validador QR / Diplomas};
+
+    % Capa HTTP / Seguridad
+    \node[layer, fill=sigcGris] (l2) at (0, 3.55) {};
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=unsaacGranate!90!black] at (-8.1, 4.17) {2. Capa de Transporte, Seguridad y Validación (Middleware + Form Requests + Policies)};
+    \node[subbox] at (-6.0, 3.3) {Fortify / 2FA / Passkeys};
+    \node[subbox] at (-2.0, 3.3) {Middleware signed y throttle};
+    \node[subbox] at (2.0, 3.3) {Form Requests Tipados (ES)};
+    \node[subbox] at (6.0, 3.3) {Policies RBAC (Gate)};
+
+    % Capa Controladores
+    \node[layer, fill=white] (l3) at (0, 1.7) {};
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize] at (-8.1, 2.32) {3. Capa de Orquestación HTTP (Controladores Delgados por Responsabilidad)};
+    \node[subbox] at (-6.0, 1.45) {Course / Schedule / Material};
+    \node[subbox] at (-2.0, 1.45) {Enrollment / Notification};
+    \node[subbox] at (2.0, 1.45) {Academic / Kiosk / Scan};
+    \node[subbox] at (6.0, 1.45) {Acta / Verification / Sgd};
+
+    % Capa Servicios
+    \node[layer, fill=sigcAzulClaro] (l4) at (0, -0.15) {};
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize, text=sigcAzul!90!black] at (-8.1, 0.47) {4. Capa de Servicios de Dominio (Reglas de Negocio Atómicas y Contratos)};
+    \node[subbox] at (-6.0, -0.4) {AcademicEvaluationService};
+    \node[subbox] at (-2.0, -0.4) {Attendance / Permanence / Qr};
+    \node[subbox] at (2.0, -0.4) {Certificate / ConfigService};
+    \node[subbox] at (6.0, -0.4) {Notification / Schedule / Dni};
+
+    % Capa Datos
+    \node[layer, fill=sigcGris] (l5) at (0, -2.0) {};
+    \node[anchor=north west, font=\sffamily\bfseries\footnotesize] at (-8.1, -1.38) {5. Capa de Persistencia e Integraciones Externas};
+    \node[subbox, text width=5.2cm] at (-5.1, -2.25) {Eloquent ORM + MySQL 8.0 (FOR UPDATE)};
+    \node[subbox, text width=4.3cm] at (0.5, -2.25) {Storage Público (Logos/Firmas)};
+    \node[subbox, text width=4.8cm] at (5.6, -2.25) {API PeruDevs DNI + SMTP Mail};
+
+    \draw[arr] (l1.south) -- (l2.north);
+    \draw[arr] (l2.south) -- (l3.north);
+    \draw[arr] (l3.south) -- (l4.north);
+    \draw[arr] (l4.south) -- (l5.north);
+\end{tikzpicture}%
+}
+\caption{Arquitectura general por capas del sistema SIGC-CUSCO.}
+\label{fig:arquitectura-capas}
+\end{figure}
+
+\subsection{Modelo de base de datos}\label{sec:base-datos}
+
+El esquema relacional se implementó sobre \textbf{MySQL 8.0 (motor InnoDB)} mediante quince migraciones versionadas con integridad referencial estricta. La \cref{fig:der-bd} presenta el Diagrama Entidad-Relación de las tablas nucleares del dominio académico.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    tbl/.style={rectangle, rounded corners=3pt, draw=sigcAzul!90!black, fill=white, thick, text width=4.45cm, inner sep=5pt, align=left},
+    rel/.style={thick, draw=unsaacGranate!85!black}
+]
+    \newcommand{\tblhdr}[1]{\textbf{\textcolor{sigcAzul!90!black}{#1}}}
+    \node[tbl] (users) at (0, 4.4) {
+        \tblhdr{USERS}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id\\
+        \textbf{UQ} dni, email\\
+        name, paterno, materno\\
+        role (\texttt{admin|docente|part.})\\
+        organizational\_unit, position\\
+        two\_factor\_secret + \emph{passkeys}
+    };
+
+    \node[tbl] (courses) at (6.2, 4.4) {
+        \tblhdr{COURSES}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id \quad \textbf{UQ} code\\
+        \textbf{FK} instructor\_id, acta\_closed\_by\\
+        title, institution, modality\\
+        start\_date, end\_date, hours\\
+        total\_sessions, capacity, status\\
+        min\_attendance\_percentage\\
+        pdp\_code, budget\_allocated/exec.\\
+        acta\_closed\_at
+    };
+
+    \node[tbl] (certset) at (12.4, 5.3) {
+        \tblhdr{COURSE\_CERTIFICATE\_SETTINGS}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id \quad \textbf{UQ/FK} course\_id\\
+        document\_label, border\_style\\
+        primary\_color, accent\_color\\
+        signer\_names, signature\_paths\\
+        14 flags \texttt{show\_*}, custom\_modules
+    };
+
+    \node[tbl] (mat) at (12.4, 2.0) {
+        \tblhdr{MATERIALS / ANNOUNCEMENTS}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id \quad \textbf{FK} course\_id\\
+        Materials: title, type, url\\
+        Announcements: type, title,\\
+        message, recipients\_count, sent\_at
+    };
+
+    \node[tbl] (enroll) at (6.2, -1.6) {
+        \tblhdr{ENROLLMENTS}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id \quad \textbf{FK} course\_id, user\_id\\
+        \textbf{UQ} (course\_id, dni)\\
+        \textbf{UQ} credential\_code, certificate\_code\\
+        dni, nombres, paterno, materno\\
+        email, organizational\_unit, status\\
+        attended\_sessions, final\_grade\\
+        certificate\_hash, certificate\_issued\_at
+    };
+
+    \node[tbl] (attrec) at (0, -1.6) {
+        \tblhdr{ATTENDANCE\_RECORDS}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id \quad \textbf{FK} course\_id, enrollment\_id\\
+        \textbf{UQ} (enrollment\_id, session\_number)\\
+        status (\texttt{presente|tardanza|parcial|...})\\
+        method, minutes\_present\\
+        justification, justified\_by/at
+    };
+
+    \node[tbl] (marks) at (12.4, -1.6) {
+        \tblhdr{ATTENDANCE\_MARKS}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        \textbf{PK} id \quad \textbf{FK} course\_id, enrollment\_id\\
+        \textbf{UQ} (enrollment\_id, session\_number, type)\\
+        \textbf{UQ} client\_uuid (idempotencia offline)\\
+        type (\texttt{entrada|salida}), origin, marked\_at
+    };
+
+    \draw[rel] (users.east) -- node[above, font=\sffamily\scriptsize\bfseries] {1 : N dicta} (courses.west);
+    \draw[rel] ([xshift=1.8cm]users.south) -- ++(0, -1.15) -| node[near start, above, font=\sffamily\scriptsize] {1 : N matrícula / notif.} ([xshift=-1.6cm]enroll.north);
+    \draw[rel] ([yshift=6mm]courses.east) -- node[above, font=\sffamily\scriptsize] {1 : 1} (certset.west);
+    \draw[rel] ([yshift=-7mm]courses.east) -- node[below, font=\sffamily\scriptsize] {1 : N} (mat.west);
+    \draw[rel] (courses.south) -- node[right, font=\sffamily\scriptsize\bfseries] {1 : N} (enroll.north);
+    \draw[rel] (enroll.west) -- node[above, font=\sffamily\scriptsize\bfseries] {1 : N} (attrec.east);
+    \draw[rel] (enroll.east) -- node[above, font=\sffamily\scriptsize\bfseries] {1 : N} (marks.west);
+\end{tikzpicture}%
+}
+\caption{Diagrama Entidad-Relación (DER) consolidado de la base de datos MySQL 8.0.}
+\label{fig:der-bd}
+\end{figure}
+
+\paragraph{Restricciones e índices relevantes en los scripts de migración.}
+La consistencia de los datos no depende solo de validaciones en PHP, sino que está garantizada en el propio motor relacional mediante cuatro restricciones clave:
+\begin{itemize}[nosep]
+    \item \texttt{unique(['course\_id', 'dni'])} en \texttt{enrollments}: imposibilita estructuralmente matrículas duplicadas para una misma persona en un curso, incluso bajo peticiones concurrentes.
+    \item \texttt{unique(['enrollment\_id', 'session\_number'])} en \texttt{attendance\_records}: asegura un único estado consolidado de asistencia por participante y sesión.
+    \item \texttt{unique(['enrollment\_id', 'session\_number', 'type'])} y \texttt{unique('client\_uuid')} en \texttt{attendance\_marks}: garantizan a la vez una sola marca de entrada y salida por sesión y la idempotencia exacta al reintentar lotes \emph{offline}.
+    \item Claves foráneas \path{cascadeOnDelete()} en entidades dependientes y bloqueo explícito \path{Course::whereKey($id)->lockForUpdate()} durante inscripción y cierre de acta.
+\end{itemize}
+
+\subsection{Modelo UML general consolidado}\label{sec:uml-consolidado}
+
+Tras aplicar los principios \textbf{SOLID} durante la evolución del proyecto, el diseño orientado a objetos quedó estructurado con controladores especializados por responsabilidad y servicios cohesivos (\cref{fig:uml-clases}).
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    cls/.style={rectangle, draw=sigcAzul!90!black, fill=white, thick, text width=4.35cm, inner sep=5pt, align=left},
+    iface/.style={rectangle, draw=sigcVerde!90!black, fill=green!5, thick, text width=4.35cm, inner sep=5pt, align=left},
+    dep/.style={-{Stealth[length=2mm]}, dashed, thick, draw=black!75},
+    impl/.style={-{Triangle[open, length=2.5mm]}, dashed, thick, draw=sigcVerde!85!black}
+]
+    \node[cls] (ctrls) at (0, 2.7) {
+        \textbf{Controladores Especializados}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + CourseController\\
+        + EnrollmentController\\
+        + CourseAcademicController\\
+        + AttendanceKioskController\\
+        + CourseActaController\\
+        + CourseNotificationController\\
+        + CertificateVerificationController
+    };
+
+    \node[cls] (eval) at (5.8, 4.3) {
+        \textbf{AcademicEvaluationService}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + PASSING\_GRADE = 11.0\\
+        + attendancePercentage()\\
+        + meetsApprovalCriteria()\\
+        + evaluate(Course, Enrollment)
+    };
+
+    \node[cls] (att) at (5.8, 1.1) {
+        \textbf{Attendance \& Permanence}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + AttendanceService::record()\\
+        + AttendanceQrService::forSession()\\
+        + AttendancePermanenceService::\\
+        \hspace*{2mm}registerMark() / syncMarks()
+    };
+
+    \node[cls] (cert) at (11.6, 4.3) {
+        \textbf{Certificate \& ConfigService}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + CertificateService::sign()\\
+        + verifySignature() / maskDni()\\
+        + makeQrSignature()\\
+        + CourseCertificateConfigService
+    };
+
+    \node[cls] (notif) at (11.6, 1.1) {
+        \textbf{Schedule \& NotificationService}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + CourseScheduleService::\\
+        \hspace*{2mm}findInstructorConflict()\\
+        + CourseNotificationService::\\
+        \hspace*{2mm}sendBroadcast() / notify*()
+    };
+
+    \node[iface] (dniif) at (2.4, -2.2) {
+        \textbf{\guillemotleft interface\guillemotright\ DniLookupService}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + search(string \$dni): ?DniPerson
+    };
+
+    \node[cls] (dnipd) at (10.8, -2.2) {
+        \textbf{PeruDevsDniService + DniPerson}\\[-1pt]
+        \rule{\linewidth}{0.4pt}\\
+        + search(dni) con caché 30 días\\
+        + fallback /complete $\to$ /simple\\
+        + DTO inmutable \texttt{DniPerson}
+    };
+
+    \draw[dep] ([yshift=8mm]ctrls.east) -- (eval.west);
+    \draw[dep] ([yshift=-8mm]ctrls.east) -- (att.west);
+    \draw[dep] (eval.east) -- (cert.west);
+    \draw[dep] (ctrls.south) |- (dniif.west);
+    \draw[dep] (att.east) -- (notif.west);
+    \draw[impl] (dnipd.west) -- node[above, font=\sffamily\scriptsize] {implementa (DIP / ISP / LSP)} (dniif.east);
+\end{tikzpicture}%
+}
+\caption{Modelo UML consolidado de controladores, servicios de dominio e inversión de dependencias.}
+\label{fig:uml-clases}
+\end{figure}
+
+\subsection{Patrones de diseño aplicados}\label{sec:patrones}
+
+En el código fuente de SIGC-CUSCO se aplicaron seis patrones de ingeniería de software verificables:
+
+\begin{description}
+    \item[Service Layer (Capa de Servicios)] Encapsula las reglas de negocio fuera de los controladores HTTP (\texttt{AcademicEvaluationService}, \texttt{AttendanceService}, \texttt{AttendancePermanenceService}, \texttt{CertificateService}, \texttt{CourseScheduleService}, \texttt{CourseNotificationService}), permitiendo reutilizar la misma lógica atómica desde formularios web, escaneos QR, sincronizaciones offline y pruebas unitarias.
+    \item[Ports and Adapters / Inversión de Dependencias (DIP, ISP, LSP)] \path{DniController} depende únicamente de la interfaz mínima \path{App\Contracts\DniLookupService} (\texttt{search(string \$dni): ?DniPerson}), mientras que \path{AppServiceProvider} enlaza el adaptador concreto \path{PeruDevsDniService}. Sustituir el proveedor externo de RENIEC requiere cambiar una sola línea de configuración sin tocar controladores.
+    \item[Data Transfer Object (DTO Inmutable)] La clase \texttt{App\textbackslash DTOs\textbackslash DniPerson} normaliza e inmutabiliza los datos provenientes de distintas variantes de respuesta JSON externa antes de entregarlos al dominio.
+    \item[Policy-Based Authorization (RBAC Declarativo)] Las clases \texttt{CoursePolicy}, \texttt{EnrollmentPolicy} y \texttt{UserPolicy} centralizan quién puede crear cursos, gestionar asistencia, cerrar actas o reabrirlas (exclusivo de \texttt{admin}).
+    \item[Pessimistic Offline Lock] Uso de \texttt{lockForUpdate()} dentro de transacciones de base de datos para serializar el acceso concurrente al cupo disponible de un curso y al cierre de su acta oficial.
+    \item[Client Outbox Queue con Clave de Idempotencia] El módulo \texttt{resources/js/lib/offline/} implementa una cola persistente en IndexedDB donde cada evento genera un UUID v4 en el instante de captura (\texttt{client\_uuid}), logrando semántica de procesamiento \emph{exactamente una vez} al sincronizar con el servidor.
+\end{description}
+
+\subsection{Diseño de mecanismos de seguridad y privacidad}\label{sec:seguridad-privacidad}
+
+El diseño de seguridad se concibió bajo el enfoque de \emph{defensa en profundidad} y \emph{privacidad por diseño}, cubriendo los cinco pilares evaluados por el criterio \textbf{AG-C01.02}:
+
+\begin{description}
+    \item[Autenticación y autorización] Autenticación gestionada con \textbf{Laravel Fortify}, hashing de contraseñas \textbf{Bcrypt}, verificación obligatoria de correo electrónico con enlaces firmados, autenticación de dos factores (\textbf{2FA TOTP}) con códigos de recuperación cifrados y soporte de llaves criptográficas \textbf{WebAuthn / Passkeys} resistentes a suplantación.
+    \item[Gestión de roles y permisos] Modelo RBAC tipado mediante el enumerado \texttt{UserRole} (\texttt{admin}, \texttt{docente}, \texttt{participante}). Cada docente solo puede administrar asistencias, materiales, avisos, notas y certificados de los cursos donde figura como \texttt{instructor\_id}, mientras que la reapertura de actas cerradas y la administración de roles están restringidas exclusivamente al Administrador.
+    \item[Protección de datos personales (Ley N.° 29733)] Se aplican tres controles técnicos directos: (1) \emph{aislamiento de padrón}, eliminando la colección \texttt{enrollments} cuando cualquier visitante o alumno consulta un curso; (2) \emph{enmascaramiento de DNI} (\texttt{CertificateService::maskDni}) y reserva de notas vigesimales cuando un tercero verifica un certificado mediante su código público; y (3) \emph{minimización estricta en kiosco}, registrando únicamente DNI, sesión y hora sin capturar imágenes biométricas ni ubicación GPS.
+    \item[Seguridad e integridad de la información] Los certificados se firman con \textbf{HMAC-SHA-256} sobre un payload canónico (\texttt{SIGC-UNSAAC | código | dni | nombre | curso | horas | nota}) empleando una clave secreta de servidor (\path{SIGC_SIGNING_KEY}) fuera de la base de datos y comparaciones en tiempo constante (\path{hash_equals}) que previenen ataques de temporización (\emph{timing attacks}). Los códigos QR de asistencia usan firmas temporales de 5 minutos (\path{URL::temporarySignedRoute}) y los códigos QR de diplomas llevan un token HMAC permanente (\texttt{?sig=}).
+    \item[Identificación y mitigación de riesgos de ciberseguridad] Protección nativa contra \textbf{SQL Injection} mediante consultas parametrizadas Eloquent, mitigación de \textbf{XSS} escapando plantillas Vue y validando enlaces externos con \texttt{safeHttpUrl()} (bloqueo de esquemas \texttt{javascript:} y \texttt{data:}), tokens \textbf{CSRF} en toda mutación HTTP, cabeceras de autorización \texttt{X-SGD-Token} en interoperabilidad y \textbf{Rate Limiting} en rutas públicas (\texttt{public-enrollment}, \texttt{dni-lookup}, \texttt{60 req/min}).
+\end{description}
+
+\subsection{Consideraciones de escalabilidad, mantenimiento y evolución del sistema}\label{sec:escalabilidad}
+
+\begin{itemize}[nosep]
+    \item \textbf{Escalabilidad horizontal y asíncrona:} Las sesiones, la caché de consultas DNI (30 días) y el despacho de notificaciones por correo están abstraídos sobre los drivers nativos de Laravel, permitiendo migrar sin cambios de código hacia \textbf{Redis} y trabajadores de colas (\texttt{queue:work}) para soportar miles de participantes concurrentes.
+    \item \textbf{Mantenibilidad verificada:} La separación de responsabilidades (un controlador y un servicio por subdominio, componentes Vue modulares por pestaña y rutas tipadas con Wayfinder) junto con el pipeline CI en GitHub Actions garantiza que futuras modificaciones se validen automáticamente contra 299 pruebas y análisis estático estricto.
+    \item \textbf{Evolución multi-entidad:} Gracias a la configuración independiente de certificados por curso (\texttt{CourseCertificateSetting}) y al motor de identidad institucional/corporativa (\texttt{useBranding.ts}), el sistema está preparado para evolucionar hacia un esquema \emph{multi-tenant} completo por organización.
+\end{itemize}

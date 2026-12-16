@@ -1,0 +1,112 @@
+% ==============================================================================
+% CONFIGURACIÓN DE PAQUETES - INFORME FINAL PROYECTO SEMESTRAL 2026-2
+% Asignatura: IF614 - Ingeniería de Software I (UNSAAC)
+% Proyecto: Diseño e Implementación de un Sistema de Gestión de Capacitaciones
+% ==============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla, es-nodecimaldot]{babel}
+\spanishdeactivate{"<>}
+\usepackage[autostyle=true, spanish=mexican]{csquotes}
+
+\usepackage[margin=2.4cm, headheight=18pt]{geometry}
+
+\usepackage{mathptmx}
+\usepackage[scaled=0.90]{helvet}
+\usepackage{courier}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{setspace}
+\onehalfspacing
+
+\usepackage{graphicx}
+\graphicspath{{./}{imagenes/}{./imagenes/}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{caption}
+
+\usepackage[table]{xcolor}
+\definecolor{unsaacGranate}{RGB}{122, 31, 53}
+\definecolor{sigcAzul}{RGB}{26, 107, 138}
+\definecolor{sigcAzulClaro}{RGB}{235, 246, 250}
+\definecolor{sigcVerde}{RGB}{16, 124, 85}
+\definecolor{sigcAmbar}{RGB}{180, 110, 15}
+\definecolor{sigcGris}{RGB}{245, 247, 250}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, shapes.multipart, fit, calc}
+
+\usepackage{enumitem}
+\setlist[description]{style=nextline, leftmargin=0.6cm, font=\bfseries\color{sigcAzul!85!black}}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape UNSAAC -- IF614 Ingeniería de Software I (2026-2)}
+\fancyhead[R]{\small\itshape Sistema de Gestión de Capacitaciones (SIGC-CUSCO)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Numeración alineada exactamente con la guía oficial del Proyecto Semestral 2026-2:
+% Capítulos en romanos (I, II, ..., VII) y subsecciones en arábigos (1.1, 2.1.1, 3.1.1, etc.)
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+\makeatletter
+\renewcommand*\l@section[2]{%
+  \ifnum \c@tocdepth >\z@
+    \addpenalty\@secpenalty
+    \addvspace{0.8em \@plus\p@}%
+    \setlength\@tempdima{2.6em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\hfil \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+    \endgroup
+  \fi}
+\renewcommand*\l@subsection{\@dottedtocline{2}{2.6em}{2.6em}}
+\renewcommand*\l@subsubsection{\@dottedtocline{3}{5.2em}{3.4em}}
+\makeatother
+
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage[spanish, nameinlink, noabbrev]{cleveref}
+
+\AtBeginDocument{%
+    \crefname{section}{sección}{secciones}%
+    \Crefname{section}{Sección}{Secciones}%
+    \crefname{figure}{figura}{figuras}%
+    \Crefname{figure}{Figura}{Figuras}%
+    \crefname{table}{tabla}{tablas}%
+    \Crefname{table}{Tabla}{Tablas}%
+}
+
+\hypersetup{
+    colorlinks=true,
+    breaklinks=true,
+    linkcolor=sigcAzul!85!black,
+    urlcolor=sigcAzul!85!black,
+    citecolor=sigcAzul!85!black,
+    pdftitle={Informe Final Proyecto Semestral 2026-2 - Diseño e Implementación de un Sistema de Gestión de Capacitaciones (SIGC-CUSCO)},
+    pdfauthor={Choquenaira Quispe, Yaranga Achahui, Ccama Enriquez},
+    pdfsubject={IF614 Ingeniería de Software I - Atributo del Graduado AG-C01}
+}
+
+\usepackage{microtype}
+\emergencystretch=3.5em
+
+\setlength{\parindent}{0.55cm}
+\setlength{\parskip}{0.22em}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}

@@ -1,0 +1,59 @@
+% ==============================================================================
+% INFORME FINAL - PROYECTO SEMESTRAL 2026-2
+% Asignatura: IF614 - Ingeniería de Software I (UNSAAC)
+% Título: Diseño e Implementación de un Sistema de Gestión de Capacitaciones
+% Sistema implementado: SIGC-CUSCO
+% ==============================================================================
+
+\documentclass[11pt,a4paper]{article}
+
+\input{config/packages.tex}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+
+% Portada Oficial UNSAAC
+\input{secciones/00_portada.tex}
+
+% Índice General
+\newpage
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+{
+    \hypersetup{linkcolor=black}
+    \setcounter{tocdepth}{3}
+    \begin{spacing}{0.95}
+    \tableofcontents
+    \end{spacing}
+}
+\newpage
+\pagenumbering{arabic}
+
+% I. DATOS GENERALES DEL PROYECTO
+\input{secciones/cap01_datos_generales.tex}
+\newpage
+
+% II. MÉTODO SCRUM APLICADO
+\input{secciones/cap02_metodo_scrum.tex}
+\newpage
+
+% III. DESARROLLO POR SPRINT
+\input{secciones/cap03_desarrollo_sprints.tex}
+\newpage
+
+% IV. DISEÑO Y ARQUITECTURA DEL SISTEMA
+\input{secciones/cap04_diseno_arquitectura.tex}
+\newpage
+
+% V. RESULTADOS Y CONCLUSIONES
+\input{secciones/cap05_resultados_conclusiones.tex}
+\newpage
+
+% VI. MANUAL DE USUARIO BÁSICO
+\input{secciones/cap06_manual_usuario.tex}
+\newpage
+
+% VII. ANEXOS
+\input{secciones/cap07_anexos.tex}
+
+\end{document}

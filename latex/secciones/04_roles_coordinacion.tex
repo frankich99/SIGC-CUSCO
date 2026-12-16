@@ -1,0 +1,29 @@
+\section{Roles, responsabilidades y forma de coordinación}
+
+El equipo está formado por tres estudiantes con funciones claras para no duplicar esfuerzos:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{4.2cm} P{3.8cm} Y}
+\toprule
+\textbf{Integrante} & \textbf{Rol principal} & \textbf{Responsabilidades directas} \\
+\midrule
+\textbf{Choquenaira Quispe, Noe Franklin} \newline \textit{(133962)} & Líder Técnico y Desarrollador Full-Stack Principal & Arquitecto de software principal. Diseña la solución en Laravel 13 con PHP 8.3 e Inertia.js v3 + Vue 3 (TypeScript). Programa controladores, servicios atómicos de negocio (\texttt{AttendanceService}, \texttt{CertificateService}), control transaccional de aforos (\texttt{lockForUpdate}), seguridad RBAC/Fortify, firmas criptográficas HMAC-SHA-256 y la suite de 115 pruebas automatizadas en Pest PHP. Administra el repositorio GitHub y lidera las revisiones de código. \\
+\addlinespace
+\textbf{Yaranga Achahui, Aldo} \newline \textit{(103179)} & Base de Datos y Facilitador Jira & Modela tablas relacionales y migraciones en MySQL 8.0 (InnoDB), documenta el diccionario de datos, gestiona el tablero ágil y backlog de historias en Jira Software, y controla los límites WIP del equipo. \\
+\addlinespace
+\textbf{Ccama Enriquez, Carolay} \newline \textit{(210921)} & Calidad (QA) y Frontend & Soporte en el diseño de interfaces responsivas y accesibles con Tailwind CSS 4 y Vue 3, redacción de criterios de aceptación, diseño de escenarios de prueba funcional y auditoría de calidad de las historias de usuario. \\
+\bottomrule
+\end{tabularx}
+\caption{Roles y responsabilidades de los integrantes del equipo.}
+\label{tab:roles}
+\end{table}
+
+\subsection{Forma de coordinación}
+
+\begin{itemize}[nosep]
+    \item \textbf{Seguimiento en Jira y GitHub:} Cada cambio se trabaja en una rama de Git ligada a su ticket de Jira. No se inicia ninguna tarea sin tenerla registrada en el tablero.
+    \item \textbf{Reunión diaria de 10 minutos:} Revisión rápida del tablero Jira para saber qué se terminó, qué está en desarrollo y si alguien tiene alguna traba técnica.
+    \item \textbf{Revisión de código obligatoria:} Ningún integrante puede subir código directamente a la rama principal (\texttt{main}); siempre se requiere la aprobación de otro compañero en GitHub.
+\end{itemize}

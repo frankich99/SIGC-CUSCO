@@ -1,0 +1,125 @@
+% ==============================================================================
+% CAPÍTULO V. RESULTADOS Y CONCLUSIONES
+% ==============================================================================
+\section{Resultados y conclusiones}\label{sec:cap5}
+
+\subsection{Resultados obtenidos y cumplimiento de los objetivos planteados}\label{sec:resultados-objetivos}
+
+Al concluir el cuarto Sprint, el sistema \textbf{SIGC-CUSCO} se encuentra operativo al 100\,\%, cumpliendo la totalidad de objetivos planteados en la \cref{sec:objetivos} y las nueve funcionalidades de referencia del proyecto semestral:
+
+\begin{enumerate}[nosep]
+    \item \textbf{Gestión de usuarios y seguridad RBAC (100\,\%):} Registro con verificación de correo, autenticación Fortify, 2FA TOTP, \emph{Passkeys} WebAuthn y administración auditada de roles (\texttt{admin}, \texttt{docente}, \texttt{participante}).
+    \item \textbf{Gestión de capacitaciones y horarios (100\,\%):} CRUD completo con código correlativo automático, modalidades presencial/virtual/híbrida, materiales didácticos, vista pública \texttt{/horarios} y prevención automática de cruces de horario por instructor.
+    \item \textbf{Gestión de participantes e identidad DNI (100\,\%):} Autocompletado desacoplado ante API de DNI con caché de 30 días, control atómico de vacantes con \texttt{lockForUpdate()} y credencial digital QR instantánea.
+    \item \textbf{Control multimodal de asistencia y resiliencia offline (100\,\%):} Proyección de QR dinámico firmado de 5 minutos con renovación automática y kiosco de ingreso/salida con lector de DNI capaz de operar sin Internet mediante IndexedDB e idempotencia \texttt{client\_uuid}.
+    \item \textbf{Comunicación y notificaciones a participantes (100\,\%):} Bandeja interactiva en tiempo real (\texttt{NotificationBell.vue}), correos de confirmación, avisos automáticos ante cambios de fechas/modalidad y emisión de recordatorios con plantillas rápidas.
+    \item \textbf{Evaluaciones, actas inmutables y certificados HMAC-SHA-256 (100\,\%):} Motor único \texttt{AcademicEvaluationService}, cierre de acta congelado, personalización visual de diplomas por curso y portal público antifraude \texttt{/certificates}.
+    \item \textbf{Reportes estadísticos e interoperabilidad (100\,\%):} Tablero gerencial de participantes, asistencia promedio, tasa de aprobación y costos, junto con exportación CSV, Acta Oficial A4 e interoperabilidad \texttt{/api/sgd/servants/\{dni\}}.
+\end{enumerate}
+
+\paragraph{Métricas verificadas de aseguramiento de calidad.}
+La confiabilidad técnica del producto final queda demostrada por la ejecución real de su batería de validación automatizada:
+\begin{itemize}[nosep]
+    \item \textbf{Pruebas Backend (Pest PHP 4.7):} \textbf{228 pruebas aprobadas} con \textbf{1\,065 aserciones} sobre MySQL 8.0 (0 fallos).
+    \item \textbf{Pruebas Frontend y Offline (Vitest):} \textbf{71 pruebas aprobadas} en 12 suites de componentes, sanitización y sincronización IndexedDB (0 fallos).
+    \item \textbf{Análisis estático y tipado:} \textbf{0 errores} en PHPStan/Larastan, \textbf{0 errores} en \texttt{vue-tsc --noEmit} y 100\,\% de conformidad estilística en Laravel Pint.
+\end{itemize}
+
+\subsection{Grado de cumplimiento del Product Backlog}\label{sec:cumplimiento-backlog}
+
+Se completaron las \textbf{12 historias de usuario} comprometidas en el \emph{Product Backlog} inicial, acumulando \textbf{79 de 79 puntos de historia (100\,\% de cumplimiento)}, como se resume en la \cref{tab:cumplimiento-backlog}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{2.0cm} C{2.3cm} C{2.3cm} C{2.2cm} Y}
+\toprule
+\textbf{Sprint} & \textbf{HUs Planificadas} & \textbf{HUs Completadas} & \textbf{Puntos (Plan/Real)} & \textbf{Estado de verificación DoD} \\
+\midrule
+Sprint 1 & HU-01, HU-02, HU-03 & 3 / 3 & 18 / 18 & 100\,\% Cumplido y probado \\
+Sprint 2 & HU-04, HU-05, HU-06 & 3 / 3 & 19 / 19 & 100\,\% Cumplido y probado \\
+Sprint 3 & HU-07, HU-08 & 2 / 2 & 16 / 16 & 100\,\% Cumplido y probado \\
+Sprint 4 & HU-09, HU-10, HU-11, HU-12 & 4 / 4 & 26 / 26 & 100\,\% Cumplido y probado \\
+\midrule
+\textbf{Total} & \textbf{12 Historias} & \textbf{12 / 12 (100\,\%)} & \textbf{79 / 79 pts} & \textbf{299 pruebas automáticas en verde} \\
+\bottomrule
+\end{tabularx}
+\caption{Grado de cumplimiento acumulado del Product Backlog por Sprint.}
+\label{tab:cumplimiento-backlog}
+\end{table}
+
+\subsection{Evaluación del impacto de la solución (Atributo AG-C01)}\label{sec:evaluacion-impacto}
+
+A continuación se evalúa de manera integral el impacto de SIGC-CUSCO en los cinco ejes definidos por el atributo del graduado \textbf{AG-C01} (\emph{El Profesional y el Mundo}):
+
+\begin{description}
+    \item[1. Impacto en la sociedad, economía, desarrollo sostenible y medio ambiente (AG-C01.01)]
+    En el plano \emph{social}, la plataforma elimina barreras geográficas y burocráticas para acceder a formación continua, notifica oportunamente a los inscritos para reducir la deserción y brinda certeza inmediata a empleadores sobre la veracidad de credenciales laborales. En el plano \emph{económico}, automatiza tareas repetitivas que antes demandaban días de trabajo administrativo por evento (consolidación de listas, cálculo de elegibilidad, maquetación individual de diplomas y atención de consultas de verificación), optimizando el uso de presupuestos públicos y reduciendo costos operativos en empresas y emprendimientos. En el plano \emph{ambiental y sostenible}, consolida una política efectiva de \textbf{Cero Papel}: por cada cohorte de 50 participantes en un curso de 4 sesiones se evita la impresión de listas diarias, fichas de inscripción, actas preliminares y cartulinas físicas, alineándose directamente con los \textbf{ODS 4, 8, 9, 12 y 16}.
+
+    \item[2. Impacto en la privacidad, seguridad de la información, ciberseguridad, salud y seguridad (AG-C01.02)]
+    Respecto a la \emph{privacidad}, el sistema erradica la práctica insegura de publicar en redes o portales archivos PDF/Excel abiertos con listas completas de DNI, correos y notas de alumnos: cada participante visualiza exclusivamente su propio registro y las consultas públicas por código enmascaran el DNI del titular. En \emph{seguridad de la información y ciberseguridad}, la combinación de autenticación 2FA/\emph{Passkeys}, políticas RBAC, enlaces QR firmados con caducidad de 5 minutos, firmas HMAC-SHA-256 comparadas con \texttt{hash\_equals()}, sanitización de URLs externas y limitación de tasa protege la confidencialidad, integridad y disponibilidad de los activos académicos. En cuanto a \emph{salud, ergonomía y seguridad física de los usuarios}, el registro sin contacto por QR o lector rápido de código de barras evita aglomeraciones prolongadas en los accesos de auditorios, mientras que el diseño de alto contraste con modo oscuro nativo reduce la fatiga visual de operadores administrativos y docentes durante jornadas extensas.
+
+    \item[3. Consideraciones sobre el marco legal y normativas aplicables (AG-C01.03)]
+    El diseño y operación de SIGC-CUSCO observa estrictamente cuatro marcos normativos peruanos:
+    \begin{itemize}[nosep]
+        \item \emph{Ley N.° 29733 (Ley de Protección de Datos Personales) y su Reglamento (D.S. N.° 016-2024-JUS):} Aplicación de los principios de finalidad, proporcionalidad, seguridad y minimización (aviso explícito en kiosco, no recolección de biometría ni geolocalización, ocultamiento de padrones y enmascaramiento de DNI ante terceros).
+        \item \emph{Decreto Legislativo N.° 1412 (Ley de Gobierno Digital):} Digitalización integral de servicios formativos, identidad digital e interoperabilidad entre sistemas mediante el endpoint autenticado \texttt{/api/sgd/servants/\{dni\}}.
+        \item \emph{Ley N.° 27269 (Ley de Firmas y Certificados Digitales):} Distinción transparente entre sello criptográfico institucional de integridad verificable en servidor (HMAC-SHA-256) y firma electrónica cualificada PKI, evitando inducir a error jurídico y proveyendo verificación en línea auditable.
+        \item \emph{Directiva del Plan de Desarrollo de Personas (SERVIR) y Estatutos Académicos UNSAAC:} Soporte nativo de códigos PDP, metas presupuestales, escala vigesimal ($0$--$20$, nota aprobatoria $\ge 11,00$) y porcentajes mínimos de asistencia parametrizables.
+    \end{itemize}
+
+    \item[4. Aspectos de gobierno corporativo, transparencia y responsabilidad (AG-C01.03)]
+    La solución fortalece la gobernanza institucional y empresarial mediante reglas inalterables de rendición de cuentas: ningún certificado puede emitirse si el acta no está cerrada o si el participante no alcanza los umbrales objetivos de nota y asistencia; toda justificación de inasistencia o marca \enquote{sin salida} registra obligatoriamente el motivo, el usuario autorizador y la fecha exacta; y cualquier reapertura excepcional de un acta cerrada está restringida al rol Administrador e invalida automáticamente los certificados previos hasta emitir un nuevo cierre íntegro. Asimismo, el tablero estadístico transparenta la relación entre presupuesto asignado, presupuesto ejecutado y personas efectivamente certificadas.
+
+    \item[5. Viabilidad y oportunidades de la solución como iniciativa de emprendimiento (AG-C01.03)]
+    Más allá de su aplicación institucional pública o universitaria, SIGC-CUSCO posee alta viabilidad técnica y comercial como emprendimiento tecnológico bajo un modelo \textbf{SaaS B2B / B2G (\emph{Software as a Service})}:
+    \begin{itemize}[nosep]
+        \item \emph{Mercado objetivo amplio:} Academias privadas, colegios profesionales, cámaras de comercio, consultoras de seguridad y salud ocupacional (obligadas por ley a acreditar horas efectivas de capacitación con ingreso/salida), ONG, municipalidades e institutos técnicos.
+        \item \emph{Ventaja competitiva diferencial:} Integración nativa con el padrón de DNI peruano, operación \emph{offline} en campo o minas/auditorios sin Internet, personalización inmediata de identidad corporativa (\texttt{SIGC-CORP} en \texttt{useBranding.ts}) y diplomas antifraude con QR verificable sin costos por transacción en cadenas externas.
+        \item \emph{Modelo de monetización sostenible:} Esquema escalonado por suscripción mensual o anual (\emph{Plan Emprendedor} para instructores independientes, \emph{Plan Corporativo} para empresas y consultoras, y \emph{Plan Institucional} con interoperabilidad API/SGD y dominio propio), con bajos costos marginales de infraestructura cloud sobre Linux + PHP 8.3 + MySQL.
+    \end{itemize}
+\end{description}
+
+\subsection{Dificultades, riesgos encontrados y medidas de mitigación aplicadas}\label{sec:dificultades-riesgos}
+
+Durante el ciclo de desarrollo se enfrentaron cinco riesgos técnicos y operativos relevantes, todos mitigados con soluciones verificadas en pruebas (\cref{tab:dificultades-mitigacion}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.3cm} P{4.5cm} Y}
+\toprule
+\textbf{Dificultad / Riesgo} & \textbf{Impacto potencial} & \textbf{Medida de mitigación implementada} \\
+\midrule
+Condición de carrera en última vacante disponible & Sobreventa de aforo cuando dos participantes envían su inscripción al mismo instante. & Transacción \texttt{DB::transaction} con bloqueo pesimista de fila \texttt{lockForUpdate()} e índice único \texttt{(course\_id, dni)}. \\
+\addlinespace
+Caída de Internet en auditorios presenciales & Pérdida de registros de entrada/salida y colas en puerta del evento. & Cola local asíncrona en IndexedDB (\texttt{idb}) con captura de hora local y sincronización idempotente por \texttt{client\_uuid}. \\
+\addlinespace
+Reenvío fraudulento de fotos del QR de asistencia & Alumnos ausentes marcando asistencia desde fuera del aula. & URLs firmadas en servidor con expiración de 5 min y autorrenovación automática en el proyector cada ciclo. \\
+\addlinespace
+Restricciones de plan o latencia en API externa de DNI & Fallo en el autocompletado de datos durante picos de inscripción. & Contrato desacoplado \texttt{DniLookupService}, fallback automático \texttt{/dni/complete} $\to$ \texttt{/dni/simple} y caché de 30 días. \\
+\addlinespace
+Exposición de datos personales en consultas públicas & Vulneración de la Ley N.° 29733 por filtración de nóminas o DNI completos. & Limpieza explícita de \texttt{enrollments} para no autorizados y enmascaramiento \texttt{maskDni()} en validación pública por código. \\
+\bottomrule
+\end{tabularx}
+\caption{Dificultades técnicas encontradas durante los Sprints y medidas de mitigación aplicadas.}
+\label{tab:dificultades-mitigacion}
+\end{table}
+
+\subsection{Conclusiones generales}\label{sec:conclusiones}
+
+\begin{enumerate}[nosep]
+    \item Se diseñó e implementó satisfactoriamente \textbf{SIGC-CUSCO}, centralizando en una única plataforma web la planificación de capacitaciones, asignación de instructores sin cruces horarios, inscripción validada por DNI, asistencia multimodal online/offline, notificaciones proactivas, evaluación vigesimal, certificación criptográfica y reportes gerenciales.
+    \item La aplicación disciplinada del marco \textbf{Scrum} en cuatro Sprints, apoyada en una \emph{Definition of Done} rigurosa y un pipeline CI con MySQL real, permitió entregar el 100\,\% del \emph{Product Backlog} (12 historias, 79 puntos) respaldado por \textbf{299 pruebas automatizadas} (228 en Pest y 71 en Vitest) sin errores estáticos.
+    \item Los mecanismos criptográficos implementados —enlaces firmados temporales para QR de clase y firmas \textbf{HMAC-SHA-256} con verificación pública en tiempo constante para diplomas— erradican la suplantación de asistencia y la falsificación de certificados sin incurrir en costos de papel.
+    \item La arquitectura demostró responder de forma integral a las exigencias éticas, ambientales, de privacidad (Ley N.° 29733), de gobierno corporativo y de viabilidad emprendedora evaluadas por el atributo del graduado \textbf{AG-C01}.
+\end{enumerate}
+
+\subsection{Recomendaciones para futuros desarrollos o mantenimiento}\label{sec:recomendaciones}
+
+\begin{enumerate}[nosep]
+    \item Integrar trabajadores de colas sobre \textbf{Redis} (\texttt{Laravel Horizon}) en despliegues de alta concurrencia para despachar miles de correos de recordatorios de forma asíncrona en segundo plano.
+    \item Incorporar pasarelas de pago locales (Yape/Plin empresarial, Culqi o Niubiz) como módulo opcional para academias y emprendimientos que comercialicen cursos abiertos al público.
+    \item Habilitar un conector opcional de firma digital PKI con certificados X.509 acreditados ante INDECOPI para entidades gubernamentales que requieran valor probatorio administrativo adicional al sello HMAC-SHA-256.
+    \item Evolucionar el motor de perfiles \texttt{useBranding} hacia aislamiento lógico multi-inquilino (\emph{multi-tenancy} por organización) para operar la plataforma como servicio comercial SaaS en la nube.
+\end{enumerate}

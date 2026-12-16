@@ -1,0 +1,155 @@
+% ==============================================================================
+% CAPÍTULO I. DATOS GENERALES DEL PROYECTO
+% ==============================================================================
+\section{Datos generales del proyecto}\label{sec:cap1}
+
+\subsection{Título del proyecto}\label{sec:titulo}
+
+\textbf{Diseño e Implementación de un Sistema de Gestión de Capacitaciones} (implementado bajo la denominación institucional y multi-organización \textbf{SIGC-CUSCO}).
+
+\subsection{Objetivo general y objetivos específicos}\label{sec:objetivos}
+
+\paragraph{Objetivo general.}
+Desarrollar un sistema web integral de gestión de capacitaciones que permita planificar, organizar, administrar y realizar el seguimiento de actividades formativas, centralizando la información de cursos, instructores, participantes, contenidos, notificaciones, evaluaciones, certificaciones verificables y reportes estadísticos, adaptándose a las necesidades de instituciones públicas, universidades, empresas privadas, organizaciones, profesionales independientes y emprendimientos mediante el marco de trabajo ágil Scrum.
+
+\paragraph{Objetivos específicos.}
+Para materializar el objetivo general se establecieron nueve metas verificables:
+\begin{enumerate}[nosep]
+    \item Implementar un módulo seguro de gestión de usuarios con registro verificado, autenticación multifactor opcional (TOTP 2FA), llaves de acceso sin contraseña (\emph{Passkeys} WebAuthn) y control de acceso basado en roles (Administrador, Docente/Instructor y Participante).
+    \item Construir la gestión integral de capacitaciones (creación, edición, consulta, eliminación protegida, modalidades presencial, virtual e híbrida, repositorio de materiales didácticos y consulta pública de horarios con detección automática de cruces de docente).
+    \item Automatizar el registro e inscripción de participantes integrando consulta de identidad por DNI con memoria caché y transacciones ACID con bloqueo pesimista (\texttt{lockForUpdate}) que impiden el sobrecupo y la duplicidad de inscripciones.
+    \item Gestionar la asignación y seguimiento de capacitadores e instructores acreditados, validando su disponibilidad horaria entre programas activos.
+    \item Desarrollar un subsistema multimodal de control de asistencia y permanencia mediante códigos QR dinámicos firmados temporalmente, kiosco de ingreso y salida con lector de DNI, operación resiliente sin conexión basada en IndexedDB (\texttt{client\_uuid}) y padrón de sesión en vivo.
+    \item Implementar el módulo de comunicación proactiva con los participantes mediante notificaciones internas y por correo electrónico para confirmaciones de inscripción, recordatorios de horarios/sesiones y avisos automáticos ante modificaciones de fechas o modalidad.
+    \item Automatizar la gestión de evaluaciones vigesimales y el cierre inmutable de actas oficiales aplicando criterios parametrizables de nota mínima ($\ge 11,00$) y porcentaje mínimo de asistencia.
+    \item Generar y emitir certificados digitales personalizables por evento con firma criptográfica HMAC-SHA-256, código QR de verificación permanente y portal público de validación antifraude.
+    \item Proveer tableros estadísticos y reportes exportables (actas oficiales en formato A4 y matrices CSV) sobre capacitaciones ejecutadas, participantes inscritos, asistencia promedio, tasas de aprobación y ejecución de costos/presupuesto.
+\end{enumerate}
+
+\subsection{Descripción del problema identificado}\label{sec:problema}
+
+En la actualidad, la gestión de programas formativos, cursos de actualización y talleres técnicos en municipalidades, universidades, empresas privadas, colegios profesionales y emprendimientos educativos de la región Cusco opera predominantemente mediante herramientas fragmentadas —hojas de cálculo aisladas, formularios genéricos no vinculados, grupos de mensajería informal y plantillas de texto editadas manualmente—. Esta dispersión tecnológica genera reprocesos administrativos, pérdida de trazabilidad académica y vulnerabilidad frente a la adulteración documental.
+
+A partir del diagnóstico efectuado en entornos reales (tomando como caso piloto institucional la gestión del Plan de Desarrollo de Personas en la Municipalidad Distrital de San Jerónimo y programas de extensión universitaria, extensible a academias y empresas), se identificaron siete problemas estructurales que SIGC-CUSCO resuelve directamente:
+
+\begin{description}
+    \item[Gestión desorganizada de capacitaciones] Dificultad para planificar, codificar, programar sesiones, controlar aforos y evitar cruces de horarios entre instructores cuando coexisten múltiples cursos presenciales, virtuales e híbridos.
+    \item[Falta de centralización de la información] Los padrones de inscritos, datos de ponentes, enlaces de salas virtuales, diapositivas, grabaciones, asistencias y notas residen en archivos desconectados sin integridad referencial ni fuente única de verdad.
+    \item[Deficiente comunicación con los participantes] Ausencia de mecanismos integrados para confirmar la reserva de vacantes, enviar recordatorios previos a cada sesión o notificar oportunamente cambios de fechas, horarios, locales o enlaces virtuales, provocando inasistencias evitables.
+    \item[Seguimiento limitado del aprendizaje y permanencia] Carencia de controles ágiles y confiables para verificar la asistencia real por sesión, los minutos efectivos de permanencia en auditorio y el avance individual del participante antes de la evaluación final.
+    \item[Ausencia de evaluación y certificación automatizada] El cálculo manual de promedios y porcentajes de asistencia retrasa semanas la entrega de constancias, introduce errores de transcripción en nombres y produce certificados en papel o PDF estáticos carentes de firma criptográfica verificable.
+    \item[Falta de reportes estructurados para la toma de decisiones] Inexistencia de indicadores consolidados en tiempo real sobre tasas de asistencia, índices de aprobación/desaprobación, áreas u organizaciones beneficiadas y costos o presupuesto ejecutado por actividad.
+    \item[Gestión reactiva en lugar de estratégica] Al no contar con métricas históricas por categoría formativa, modalidad y unidad organizacional, los gestores responden improvisadamente en lugar de anticipar demandas de capacitación y optimizar recursos futuros.
+\end{description}
+
+\subsection{Justificación del proyecto}\label{sec:justificacion}
+
+La implementación de \textbf{SIGC-CUSCO} se justifica integralmente desde cuatro dimensiones alineadas con el atributo del graduado \textbf{AG-C01} (\emph{El Profesional y el Mundo}):
+
+\begin{description}
+    \item[Impacto social] Democratiza el acceso transparente a oportunidades formativas mediante un catálogo público accesible desde cualquier dispositivo móvil, elimina filas presenciales de inscripción y protege al ciudadano y a los empleadores contra la falsificación de certificados laborales o académicos gracias a la verificación pública instantánea por QR y DNI.
+    \item[Impacto económico] Reduce drásticamente las horas-hombre invertidas en digitación de padrones, control manual de listas, consolidación de actas y diseño individual de diplomas. Asimismo, elimina gastos recurrentes en papelería, impresión física de cartulinas, sellado manual y mensajería, ofreciendo a pymes, consultoras y emprendimientos una plataforma de nivel empresarial sin licencias privativas costosas.
+    \item[Impacto ambiental y política Cero Papel] Sustituye completamente las listas de asistencia impresas por sesión, las fichas de inscripción en papel, las actas físicas provisionales y los certificados impresos innecesarios por flujos digitales verificables e interoperables con sistemas de gestión documental (\emph{SGD Cero Papel}), disminuyendo de forma directa la huella de carbono asociada al consumo de papel, tóner y transporte físico de usuarios.
+    \item[Contribución al desarrollo sostenible (ODS)] El sistema aporta directamente al \textbf{ODS 4} (Educación de calidad y aprendizaje permanente), al \textbf{ODS 8} (Trabajo decente y crecimiento económico mediante acreditación confiable de competencias laborales), al \textbf{ODS 9} (Infraestructura digital resiliente, incluso en auditorios sin conectividad gracias a su arquitectura \emph{offline-first}), al \textbf{ODS 12} (Producción y consumo responsables por desmaterialización documental) y al \textbf{ODS 16} (Instituciones sólidas, transparentes y auditables).
+\end{description}
+
+\subsection{Alcance y limitaciones del sistema}\label{sec:alcance}
+
+\paragraph{Alcance funcional implementado.}
+El sistema cubre al 100\,\% el ciclo operativo y estratégico de una entidad capacitadora, e incluye soporte nativo de personalización visual multi-organización (\texttt{useBranding}) para operar indistintamente en entidades municipales, universidades, empresas corporativas, institutos tecnológicos o emprendimientos independientes:
+\begin{itemize}[nosep]
+    \item Autenticación segura con verificación de correo, doble factor TOTP, \emph{Passkeys} WebAuthn y administración de roles (Administrador, Docente/Instructor, Participante).
+    \item Gestión CRUD de capacitaciones con codificación correlativa automática (\texttt{SIGC-2026-NNN}), programación de horarios (\texttt{/horarios}), validación de conflictos horarios de instructores, control presupuestal y repositorio de materiales y grabaciones.
+    \item Inscripción pública e interna con validación de DNI (servicio desacoplado RENIEC/PeruDevs con caché de 30 días), control transaccional de vacantes (\texttt{lockForUpdate}) y generación de credencial digital QR (\texttt{INS-\{curso\}-\{dni\}}).
+    \item Control de asistencia por cuatro canales sincronizados: proyección de QR dinámico firmado (renovación automática antes de expirar a los 5 minutos), kiosco de puerta con lector de código de barras del DNI, cola local \emph{offline} en IndexedDB con sincronización por lotes sin duplicados y registro manual/justificado auditado.
+    \item Centro de notificaciones y comunicados: bandeja interactiva en cabecera, avisos por correo electrónico en inscripciones y emisión de certificados, alertas automáticas por modificación de fechas/modalidad y envío de recordatorios con plantillas rápidas desde el curso.
+    \item Evaluación vigesimal, cierre inmutable de acta oficial (con reapertura exclusiva de Administrador y revocación preventiva de firmas previas), personalización visual de diplomas por curso, firma criptográfica HMAC-SHA-256 y portal ciudadano de verificación (\texttt{/certificates}).
+    \item Tablero gerencial de estadísticas (participantes únicos, asistencia promedio, tasa de aprobación, certificados emitidos, costos/presupuesto y unidades beneficiadas), acta oficial imprimible en A4, exportación CSV e endpoint de interoperabilidad documental (\texttt{/api/sgd/servants/\{dni\}}).
+\end{itemize}
+
+\paragraph{Limitaciones y fronteras del sistema.}
+\begin{itemize}[nosep]
+    \item \emph{Pasarela de pagos comerciales:} El sistema registra presupuesto asignado y ejecutado para control financiero, pero no procesa cobros con tarjetas de crédito/débito en línea (las capacitaciones gratuitas se confirman de inmediato y las pagadas se concilian externamente).
+    \item \emph{Evaluación asíncrona tipo LMS complejo:} El sistema centraliza materiales, enlaces de clases, grabaciones y registro oficial de calificaciones finales, sin pretender sustituir motores de exámenes psicotécnicos cronometrados tipo Moodle.
+    \item \emph{Validez jurídica frente a firma digital cualificada INDECOPI:} Los certificados incorporan firma criptográfica simétrica de integridad y autenticidad institucional \textbf{HMAC-SHA-256} verificable en línea contra el servidor emisor; no emplean certificados digitales X.509 de hardware criptográfico tokenizado emitidos por una Entidad de Certificación acreditada ante INDECOPI, lo cual se declara con transparencia normativa en el portal de verificación.
+\end{itemize}
+
+\subsection{Tecnologías utilizadas}\label{sec:tecnologias}
+
+La selección tecnológica priorizó seguridad, tipado estricto, rendimiento transaccional y mantenibilidad a largo plazo, como se detalla en la \cref{tab:stack-tecnologico}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{3.4cm} P{4.3cm} Y}
+\toprule
+\textbf{Capa / Ámbito} & \textbf{Tecnología y Versión} & \textbf{Rol técnico en SIGC-CUSCO} \\
+\midrule
+Lenguaje y Backend & PHP 8.3 + Laravel 13.17 & Arquitectura MVC con capa de servicios de dominio, políticas RBAC, Form Requests, notificaciones multicanal y transacciones ACID. \\
+\addlinespace
+Autenticación & Laravel Fortify 1.37 + Passkeys & Inicio de sesión, verificación de correo, autenticación 2FA TOTP y llaves biométricas/criptográficas WebAuthn. \\
+\addlinespace
+Frontend SPA & Vue 3.5 + Inertia.js v3 + TypeScript 5 & Aplicación de página única sin sobrecarga de API REST duplicada, con rutas tipadas mediante Laravel Wayfinder. \\
+\addlinespace
+Diseño e Interfaz & Tailwind CSS 4.1 + Reka UI + Lucide & Interfaz responsiva accesible, soporte nativo modo claro/oscuro y temas multi-organización dinámicos. \\
+\addlinespace
+Base de Datos & MySQL 8.0 (Motor InnoDB) & Persistencia relacional con claves foráneas, índices únicos compuestos y bloqueo pesimista (\texttt{SELECT ... FOR UPDATE}). \\
+\addlinespace
+Persistencia Offline & IndexedDB (\texttt{idb} 8.0) & Cola local en navegador para el kiosco de asistencia cuando cae la red del auditorio, con idempotencia por \texttt{client\_uuid}. \\
+\addlinespace
+Criptografía y QR & HMAC-SHA-256 + BaconQrCode SVG & Firma de certificados, enlaces temporales firmados de 5 min para QR de sesión y firma permanente de QR en diplomas. \\
+\addlinespace
+Calidad y CI/CD & Pest 4.7, Vitest, PHPStan, Pint, GitHub Actions & 228 pruebas backend + 71 pruebas frontend, análisis estático con 0 errores, chequeo \texttt{vue-tsc} y pipeline CI con MySQL real. \\
+\bottomrule
+\end{tabularx}
+\caption{Tecnologías, frameworks, base de datos y herramientas empleadas en el proyecto.}
+\label{tab:stack-tecnologico}
+\end{table}
+
+\subsection{Público objetivo y beneficiarios de la solución}\label{sec:beneficiarios}
+
+SIGC-CUSCO fue concebido como una solución adaptable a múltiples sectores organizacionales, beneficiando directamente a cinco grupos de actores (\cref{tab:beneficiarios}):
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{3.9cm} P{3.6cm} Y}
+\toprule
+\textbf{Segmento / Actor} & \textbf{Tipo de usuario} & \textbf{Beneficio concreto obtenido} \\
+\midrule
+Instituciones públicas y universidades (ej. MDSJ, UNSAAC) & Entidad organizadora / Administrador & Cumplimiento normativo (PDP-SERVIR, estatutos académicos), trazabilidad presupuestal, interoperabilidad Cero Papel y erradicación de fraude documental. \\
+\addlinespace
+Empresas privadas, pymes y emprendimientos & Entidad organizadora / Administrador & Gestión profesional de capacitaciones internas o comerciales, control de costos e imagen corporativa personalizable sin inversión en software costoso. \\
+\addlinespace
+Capacitadores, docentes y consultores independientes & Docente / Instructor & Toma de asistencia en segundos por QR o lector DNI (incluso sin Internet), envío rápido de recordatorios y consolidación automática de actas. \\
+\addlinespace
+Servidores públicos, estudiantes y ciudadanía & Participante / Alumno & Inscripción rápida desde el celular con autocompletado por DNI, recordatorios oportunos, seguimiento transparente de su asistencia y descarga inmediata de certificados. \\
+\addlinespace
+Empleadores, reclutadores y auditores externos & Verificador público anónimo & Comprobación gratuita e instantánea en \texttt{/certificates} de la autenticidad criptográfica de cualquier certificado presentado en un proceso de selección. \\
+\bottomrule
+\end{tabularx}
+\caption{Público objetivo y beneficiarios directos e indirectos de SIGC-CUSCO.}
+\label{tab:beneficiarios}
+\end{table}
+
+\subsection{Roles del equipo Scrum}\label{sec:roles-scrum}
+
+Para garantizar agilidad, autoorganización y entregas incrementales verificables en un equipo de tres integrantes, se establecieron formalmente las responsabilidades del marco Scrum (\cref{tab:roles-scrum}), en las que todos los miembros participan activamente también como \emph{Developers} multifuncionales durante la construcción y pruebas de cada Sprint:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{4.2cm} P{3.5cm} Y}
+\toprule
+\textbf{Integrante} & \textbf{Rol Scrum} & \textbf{Responsabilidades dentro del proyecto} \\
+\midrule
+\textbf{Choquenaira Quispe, Noe Franklin} \newline \textit{(Código: 133962)} & \textbf{Product Owner y Developer Full-Stack} & Maximiza el valor del producto; define, refina y prioriza el \emph{Product Backlog}; valida el cumplimiento de criterios de aceptación funcionales, éticos y legales; lidera la arquitectura en Laravel 13 + Vue 3/Inertia, seguridad RBAC/Fortify, firmas HMAC-SHA-256, módulo de notificaciones, personalización de certificados y reportes. \\
+\addlinespace
+\textbf{Yaranga Achahui, Aldo} \newline \textit{(Código: 103179)} & \textbf{Scrum Master y Developer Backend/Offline} & Facilita los eventos Scrum (\emph{Planning, Daily, Review, Retrospective}), elimina impedimentos técnicos, administra el tablero en Jira Software y el pipeline CI en GitHub Actions; modela migraciones en MySQL 8.0 e implementa el kiosco de permanencia con lector de DNI, padrón en vivo y cola resiliente \emph{offline} en IndexedDB. \\
+\addlinespace
+\textbf{Ccama Enriquez, Carolay} \newline \textit{(Código: 210921)} & \textbf{Developer Frontend y QA Lead} & Desarrolla y valida interfaces responsivas y accesibles en Vue 3 + Tailwind CSS 4 (modo claro/oscuro, usabilidad móvil), redacta escenarios de aceptación Gherkin, ejecuta pruebas funcionales y de regresión, y verifica el cumplimiento de la \emph{Definition of Done} y privacidad de datos en cada entrega. \\
+\bottomrule
+\end{tabularx}
+\caption{Asignación oficial de roles del equipo Scrum en el proyecto semestral.}
+\label{tab:roles-scrum}
+\end{table}

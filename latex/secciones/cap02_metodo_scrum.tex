@@ -1,0 +1,198 @@
+% ==============================================================================
+% CAPÍTULO II. MÉTODO SCRUM APLICADO
+% ==============================================================================
+\section{Método Scrum aplicado}\label{sec:cap2}
+
+El desarrollo se ejecutó aplicando el marco ágil \textbf{Scrum}, complementado con límites visuales de trabajo en curso (\emph{WIP}) en tablero y prácticas de ingeniería de \emph{Extreme Programming} (integración continua, revisión por pares obligatoria en Pull Requests y pruebas automatizadas de regresión).
+
+\subsection{Product Backlog}\label{sec:product-backlog}
+
+\subsubsection{Requisitos funcionales y no funcionales}\label{sec:requisitos}
+
+A partir de los objetivos del proyecto semestral y las necesidades reales de instituciones, empresas y emprendimientos, se especificaron doce requisitos funcionales (\cref{tab:req-funcionales}) y ocho requisitos no funcionales (\cref{tab:req-no-funcionales}) con énfasis explícito en seguridad, privacidad y sostenibilidad.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.3cm} P{3.6cm} Y}
+\toprule
+\textbf{Código} & \textbf{Módulo} & \textbf{Especificación del requisito funcional} \\
+\midrule
+\textbf{RF-01} & Gestión de usuarios y roles & Permitir el registro, verificación de correo, inicio de sesión (contraseña, 2FA TOTP y \emph{Passkeys}) y administración de roles (\texttt{admin}, \texttt{docente}, \texttt{participante}). \\
+\addlinespace
+\textbf{RF-02} & Gestión de capacitaciones & Crear, editar, consultar y eliminar (con protección de actas/certificados) cursos y talleres con código automático, modalidad, aforo, presupuesto y perfil multi-organización. \\
+\addlinespace
+\textbf{RF-03} & Gestión de capacitadores & Registrar y asignar instructores a las capacitaciones, detectando e impidiendo cruces de horario entre cursos activos del mismo docente (\texttt{CourseScheduleService}). \\
+\addlinespace
+\textbf{RF-04} & Horarios y materiales & Generar y publicar el cronograma de sesiones filtrable (\texttt{/horarios}) y centralizar materiales didácticos, diapositivas y enlaces de grabaciones por curso. \\
+\addlinespace
+\textbf{RF-05} & Gestión de participantes & Inscribir participantes consultando datos por DNI con bloqueo transaccional de vacantes, emitir credencial QR única y permitir la gestión administrativa del padrón. \\
+\addlinespace
+\textbf{RF-06} & Asistencia por QR dinámico & Proyectar en aula un código QR vectorial cuya URL está firmada criptográficamente con vigencia de 5 minutos y autorrenovación automática antes de vencer. \\
+\addlinespace
+\textbf{RF-07} & Kiosco DNI y permanencia & Registrar marcas de ingreso y salida con lector de DNI, calcular minutos efectivos de permanencia (\texttt{presente}, \texttt{parcial}, \texttt{sin\_salida}) y auditar justificaciones. \\
+\addlinespace
+\textbf{RF-08} & Sincronización offline & Almacenar localmente en IndexedDB las marcaciones del kiosco cuando cae la red y sincronizarlas por lotes al reconectar sin generar duplicados (\texttt{client\_uuid}). \\
+\addlinespace
+\textbf{RF-09} & Notificaciones y avisos & Enviar confirmaciones automáticas de inscripción y certificación, alertar cambios de fechas/modalidad y permitir al instructor emitir recordatorios con plantillas rápidas. \\
+\addlinespace
+\textbf{RF-10} & Evaluaciones y cierre de acta & Registrar calificaciones vigesimales ($0$--$20$), evaluar automáticamente aprobación ($\text{nota} \ge 11,00$ y asistencia mínima) y cerrar de manera inmutable el acta oficial. \\
+\addlinespace
+\textbf{RF-11} & Certificados verificables & Personalizar plantillas de certificados por curso, firmarlos con HMAC-SHA-256 + QR permanente y habilitar su descarga PDF y consulta pública en \texttt{/certificates}. \\
+\addlinespace
+\textbf{RF-12} & Reportes e interoperabilidad & Visualizar estadísticas de capacitaciones, participantes, asistencia, aprobación y costos; exportar matrices CSV, acta oficial A4 e interoperar vía API SGD. \\
+\bottomrule
+\end{tabularx}
+\caption{Requisitos funcionales del sistema SIGC-CUSCO.}
+\label{tab:req-funcionales}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.5cm} P{3.4cm} Y}
+\toprule
+\textbf{Código} & \textbf{Atributo de calidad} & \textbf{Especificación del requisito no funcional (métrica verificable)} \\
+\midrule
+\textbf{RNF-01} & Integridad y concurrencia & Ninguna inscripción concurrente debe exceder la capacidad máxima del curso; uso obligatorio de transacciones ACID y \texttt{lockForUpdate()} en MySQL InnoDB. \\
+\addlinespace
+\textbf{RNF-02} & Privacidad y datos personales & Cumplimiento de la Ley N.° 29733: prohibición de exponer nóminas de inscritos a visitantes, minimización de datos en kiosco (sin fotos ni GPS) y enmascaramiento de DNI en consultas públicas por código. \\
+\addlinespace
+\textbf{RNF-03} & Seguridad criptográfica & Toda firma de certificado debe calcularse con \texttt{hash\_hmac('sha256')} usando secreto de entorno (\texttt{SIGC\_SIGNING\_KEY}) y compararse en tiempo constante con \texttt{hash\_equals()}. \\
+\addlinespace
+\textbf{RNF-04} & Disponibilidad offline & El kiosco de asistencia debe operar con 0\,\% de pérdida de marcaciones durante cortes totales de Internet de hasta 24 horas mediante almacenamiento IndexedDB. \\
+\addlinespace
+\textbf{RNF-05} & Protección contra abusos & Limitación de tasa (\emph{Rate Limiting}) en endpoints públicos de inscripción, consulta de DNI, horarios y verificación de certificados para mitigar enumeración y fuerza bruta. \\
+\addlinespace
+\textbf{RNF-06} & Usabilidad y ergonomía & Interfaz 100\,\% responsiva (móvil, tableta, escritorio y proyector) con modo claro/oscuro accesible para reducir fatiga visual en jornadas prolongadas. \\
+\addlinespace
+\textbf{RNF-07} & Mantenibilidad y calidad & Cobertura de pruebas automatizadas sobre todos los flujos críticos, 0 errores en análisis estático PHPStan y TypeScript (\texttt{vue-tsc}), y cumplimiento PSR-12 (\texttt{Pint}). \\
+\addlinespace
+\textbf{RNF-08} & Sostenibilidad ambiental & Todos los reportes, credenciales, actas y diplomas deben ser 100\,\% operables y verificables digitalmente sin requerir impresión física (\emph{Cero Papel}). \\
+\bottomrule
+\end{tabularx}
+\caption{Requisitos no funcionales de calidad, seguridad, privacidad y sostenibilidad.}
+\label{tab:req-no-funcionales}
+\end{table}
+
+\subsubsection{Listado inicial de historias de usuario priorizadas}\label{sec:historias-backlog}
+
+El \emph{Product Backlog} se estructuró en doce historias de usuario épicas/funcionales priorizadas mediante la técnica \textbf{MoSCoW} y estimadas en puntos de historia con la serie de Fibonacci (\cref{tab:backlog-inicial}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.2cm} Y P{1.8cm} C{1.1cm} C{1.3cm}}
+\toprule
+\textbf{ID} & \textbf{Enunciado de la historia de usuario} & \textbf{Prioridad} & \textbf{Puntos} & \textbf{Sprint} \\
+\midrule
+\textbf{HU-01} & Como usuario quiero registrarme, verificar mi correo e iniciar sesión con roles diferenciados (y 2FA/Passkeys) para acceder de forma segura según mis funciones. & Must Have & 5 & Sprint 1 \\
+\addlinespace
+\textbf{HU-02} & Como administrador o docente quiero crear, editar y publicar capacitaciones con horarios, modalidad, presupuesto y entidad organizadora sin cruces de docente. & Must Have & 8 & Sprint 1 \\
+\addlinespace
+\textbf{HU-03} & Como ciudadano o gestor quiero autocompletar datos básicos mediante DNI y consultar el catálogo y cronograma público de horarios (\texttt{/horarios}). & Must Have & 5 & Sprint 1 \\
+\addlinespace
+\textbf{HU-04} & Como participante quiero inscribirme en línea con mi DNI asegurando mi vacante sin sobrecupos ni duplicados y obtener mi credencial QR. & Must Have & 8 & Sprint 2 \\
+\addlinespace
+\textbf{HU-05} & Como docente quiero publicar materiales didácticos y grabaciones en cada capacitación para centralizar los recursos de aprendizaje. & Should Have & 3 & Sprint 2 \\
+\addlinespace
+\textbf{HU-06} & Como participante quiero marcar mi asistencia escaneando el código QR dinámico proyectado en clase dentro de su ventana firmada de 5 minutos. & Must Have & 8 & Sprint 2 \\
+\addlinespace
+\textbf{HU-07} & Como docente quiero controlar la permanencia de ingreso y salida con lector de DNI en modo kiosco y visualizar el padrón de la sesión en vivo. & Must Have & 8 & Sprint 3 \\
+\addlinespace
+\textbf{HU-08} & Como operador de kiosco quiero que las lecturas de DNI se guarden en el dispositivo cuando no hay Internet y se sincronicen solas sin duplicados al volver la red. & Should Have & 8 & Sprint 3 \\
+\addlinespace
+\textbf{HU-09} & Como docente quiero registrar calificaciones vigesimales y cerrar oficialmente el acta para determinar aprobados y bloquear alteraciones posteriores. & Must Have & 8 & Sprint 4 \\
+\addlinespace
+\textbf{HU-10} & Como administrador o docente quiero personalizar y emitir certificados digitales con firma HMAC-SHA-256 y QR permanente verificables en \texttt{/certificates}. & Must Have & 8 & Sprint 4 \\
+\addlinespace
+\textbf{HU-11} & Como participante e instructor quiero enviar y recibir notificaciones, confirmaciones y recordatorios sobre inscripciones, horarios y cambios de fechas. & Must Have & 5 & Sprint 4 \\
+\addlinespace
+\textbf{HU-12} & Como gestor institucional o empresarial quiero visualizar estadísticas de capacitaciones, asistencia, aprobación y costos, y exportar reportes CSV y actas A4. & Must Have & 5 & Sprint 4 \\
+\bottomrule
+\end{tabularx}
+\caption{Product Backlog priorizado y distribuido en los cuatro Sprints del semestre (total: 79 puntos de historia).}
+\label{tab:backlog-inicial}
+\end{table}
+
+\subsubsection{Criterios de aceptación integrales (funcionales, éticos, legales, privacidad y seguridad)}\label{sec:criterios-aceptacion}
+
+En concordancia con el atributo \textbf{AG-C01}, ninguna historia de usuario se limitó a validaciones meramente operativas; cada historia incorporó criterios transversales de ética, legalidad, privacidad y ciberseguridad (\cref{tab:criterios-transversales}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.3cm} P{5.3cm} Y}
+\toprule
+\textbf{ID} & \textbf{Criterios funcionales principales} & \textbf{Criterios éticos, legales, de privacidad y seguridad aplicados} \\
+\midrule
+\textbf{HU-01} & Registro con correo verificado, asignación de rol por defecto \texttt{participante} y cambio de rol auditado por \texttt{admin}. & Contraseñas cifradas con Bcrypt, soporte 2FA TOTP y \emph{Passkeys}; prohibición de auto-despojo del último administrador para evitar bloqueo institucional. \\
+\addlinespace
+\textbf{HU-02 / 03} & Código correlativo automático, validación \texttt{end\_date >= start\_date}, detección de solapamiento horario de docente y caché de DNI. & Transparencia en cupos reales ofertados; desacoplamiento de API externa sin almacenar datos sensibles ajenos a la identificación académica. \\
+\addlinespace
+\textbf{HU-04 / 05} & Bloqueo \texttt{lockForUpdate()} ante última vacante, índice único \texttt{(course\_id, dni)} y descarga segura de materiales. & Validación \texttt{safeHttpUrl()} contra enlaces maliciosos \texttt{javascript:}; ocultamiento total del padrón nominal de inscritos frente a terceros no autorizados (Ley N.° 29733). \\
+\addlinespace
+\textbf{HU-06} & URL firmada temporal de 5 min con renovación automática en proyector y rechazo HTTP 403 ante enlaces vencidos o alterados. & Prevención ética del fraude de asistencia remota por reenvío de fotografías de QR en redes de mensajería. \\
+\addlinespace
+\textbf{HU-07 / 08} & Marcas de entrada/salida, umbral del 80\,\% de permanencia, cola IndexedDB y sincronización por lotes ordenada cronológicamente. & Principio legal de minimización de datos: solo se registra DNI, tipo de marca y sello temporal (sin biometría facial ni geolocalización invasiva); justificaciones con bitácora de autor y hora. \\
+\addlinespace
+\textbf{HU-09 / 10} & Regla única en \texttt{AcademicEvaluationService} ($\ge 11,00$ y asistencia mínima), acta congelada y emisión individual o masiva de certificados. & Inmutabilidad frente a manipulación de notas; firma HMAC-SHA-256 contra falsificación documental; enmascaramiento parcial del DNI cuando un tercero consulta un certificado por código público. \\
+\addlinespace
+\textbf{HU-11 / 12} & Bandeja de avisos no leídos, envío por correo y plantillas rápidas; métricas globales y exportación CSV UTF-8 BOM / Acta A4. & Notificación veraz ante cambios de programación; exclusión automática de matrículas canceladas para respetar el derecho de baja del participante; transparencia presupuestal. \\
+\bottomrule
+\end{tabularx}
+\caption{Síntesis de criterios de aceptación funcionales, éticos, legales, de privacidad y seguridad del Product Backlog.}
+\label{tab:criterios-transversales}
+\end{table}
+
+\subsection{Sprints realizados}\label{sec:sprints-resumen}
+
+\begin{description}
+    \item[Número total de sprints] Se ejecutaron \textbf{4 Sprints} iterativos e incrementales a lo largo del semestre académico 2026-2 (16 semanas lectivas), alineados con las tres entregas oficiales del curso.
+    \item[Duración de cada sprint] Cada Sprint tuvo una duración fija (\emph{time-box}) de \textbf{3 semanas efectivas de desarrollo}, reservando las semanas de corte para estabilización, pruebas integrales, despliegue y sustentación de incrementos.
+    \item[Objetivos y entregables por sprint] La \cref{tab:resumen-sprints} sintetiza la planificación macro y los incrementos de software funcional producidos en cada iteración.
+\end{description}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.7cm} P{2.1cm} P{4.3cm} Y}
+\toprule
+\textbf{Iteración} & \textbf{Periodo} & \textbf{Objetivo del Sprint (\emph{Sprint Goal})} & \textbf{Incremento funcional entregable} \\
+\midrule
+\textbf{Sprint 1} & Semanas 2--5 \newline (18 puntos) & Cimentar la arquitectura segura RBAC, catálogo multi-entidad, horarios sin cruces y consulta DNI. & Autenticación Fortify (correo verificado, 2FA, Passkeys), CRUD de cursos, motor \texttt{CourseScheduleService} (\texttt{/horarios}) y adaptador \texttt{PeruDevsDniService}. \\
+\addlinespace
+\textbf{Sprint 2} & Semanas 6--9 \newline (19 puntos) & Garantizar inscripciones sin sobrecupo, centralizar materiales y automatizar asistencia por QR seguro. & Matrícula transaccional con \texttt{lockForUpdate()}, credencial QR, repositorio de materiales y asistencia con QR firmado temporal auto-renovable. \\
+\addlinespace
+\textbf{Sprint 3} & Semanas 10--12 \newline (16 puntos) & Controlar permanencia real en auditorio con lector de DNI y asegurar operación sin conexión a Internet. & Pantalla \texttt{Kiosk.vue}, \texttt{AttendancePermanenceService}, padrón en vivo \texttt{SessionRosterPanel}, ADR offline y cola IndexedDB idempotente (\texttt{client\_uuid}). \\
+\addlinespace
+\textbf{Sprint 4} & Semanas 13--16 \newline (26 puntos) & Cerrar el ciclo académico con actas inmutables, diplomas firmados HMAC, notificaciones y reportes gerenciales. & \texttt{AcademicEvaluationService}, cierre/reapertura de actas, certificados personalizables HMAC-SHA-256, portal \texttt{/certificates}, centro de avisos/recordatorios, estadísticas, Acta A4 e interoperabilidad SGD. \\
+\bottomrule
+\end{tabularx}
+\caption{Planificación ejecutada, objetivos y entregables verificables por Sprint.}
+\label{tab:resumen-sprints}
+\end{table}
+
+\subsection{Herramientas de colaboración utilizadas}\label{sec:herramientas}
+
+\begin{description}
+    \item[GitHub y GitHub Actions] Control de versiones distribuido (\url{https://github.com/frankich99/SIGC-CUSCO}) con estrategia de ramas por funcionalidad e integrante (\texttt{main}, \texttt{ramaFRANKI}, \texttt{feature/SC-*}), revisiones de código mediante Pull Requests y pipeline de integración continua (\texttt{.github/workflows/tests.yml}) que levanta un contenedor MySQL 8.0 real en cada integración.
+    \item[Jira Software] Gestión del \emph{Product Backlog}, planificación de Sprints, trazabilidad de tickets (\texttt{SIGC-*} y \texttt{SC-*}), control de límites de trabajo en progreso (\emph{WIP} máximo de 2 historias simultáneas en construcción) y registro de bloqueos.
+    \item[Google Meet y WhatsApp] Canal de comunicación diaria síncrona para el \emph{Daily Scrum} de 10 minutos y coordinación rápida de revisiones cruzadas de Pull Requests.
+    \item[Sistema de Diseño en Código y LaTeX (MiKTeX)] Prototipado directo con tokens institucionales en Tailwind CSS v4 (\texttt{theme.ts}, \texttt{useBranding.ts}) y redacción colaborativa versionada en LaTeX para la documentación técnica, casos de prueba y registros de decisiones de arquitectura (\texttt{docs/adr/}).
+\end{description}
+
+\subsection{Definition of Done (DoD)}\label{sec:dod}
+
+Para considerar cualquier historia de usuario como \textbf{Terminada (\emph{Done})} e integrable en la rama principal, el equipo estableció ocho criterios obligatorios de calidad, seguridad, privacidad y cumplimiento normativo:
+
+\begin{enumerate}[nosep]
+    \item \textbf{Criterios funcionales verificados:} Todos los escenarios de aceptación (\emph{Dado / Cuando / Entonces}) definidos por el Product Owner se cumplen sin errores en interfaz y servidor.
+    \item \textbf{Pruebas automatizadas en verde:} La funcionalidad cuenta con pruebas automatizadas en \textbf{Pest PHP} (backend) y/o \textbf{Vitest} (lógica frontend/offline), manteniendo el 100\,\% de la suite existente aprobada sin regresiones.
+    \item \textbf{Tipado estricto y análisis estático limpio:} Cero errores en \textbf{PHPStan/Larastan} sobre modelos, servicios y controladores, cero errores de compilación en \textbf{TypeScript (\texttt{vue-tsc --noEmit})} y formato verificado con \textbf{Laravel Pint}.
+    \item \textbf{Autorización y validación blindadas:} Toda ruta protegida aplica políticas RBAC explícitas (\texttt{Gate::authorize} o \texttt{FormRequest::authorize}) y validación tipada de entradas con mensajes claros en español.
+    \item \textbf{Privacidad por diseño (Ley N.° 29733):} Ninguna respuesta JSON ni prop de Inertia filtra datos personales de otros participantes (DNI, correo, teléfono o notas) a usuarios no autorizados o visitantes anónimos.
+    \item \textbf{Integridad transaccional y criptográfica:} Las operaciones críticas sobre cupos, asistencias, actas y certificados se ejecutan dentro de transacciones atómicas (\texttt{DB::transaction}) y preservan la validez de firmas HMAC-SHA-256.
+    \item \textbf{Responsividad y accesibilidad visual:} Las vistas nuevas o modificadas operan correctamente en pantallas móviles y de escritorio, respetando tanto el modo claro como el modo oscuro institucional.
+    \item \textbf{Revisión por pares y migración limpia:} El código supera la revisión de otro integrante del equipo Scrum y las migraciones ejecutan sin fallos sobre MySQL 8.0.
+\end{enumerate}

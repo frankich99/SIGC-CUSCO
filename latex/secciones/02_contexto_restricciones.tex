@@ -1,0 +1,39 @@
+\section{Contexto del proyecto y restricciones}
+
+El proyecto cuenta con un plazo estricto de \textbf{dos semanas} de desarrollo (iniciado el 22 de octubre de 2026), trabajado por tres estudiantes de la UNSAAC a tiempo parcial. Para cumplir con el tiempo, se seleccionaron herramientas estables y un flujo de trabajo ágil y ordenado.
+
+\subsection{Tecnologías utilizadas}
+
+\begin{description}
+    \item[Backend:] \textbf{Laravel 13} con \textbf{PHP 8.3}. Manejo modular de rutas, controladores REST/Inertia, Form Requests tipados, políticas de autorización (RBAC), servicios atómicos de negocio y transacciones ACID pesimistas (\texttt{lockForUpdate}) sobre MySQL.
+    \item[Base de Datos:] \textbf{MySQL 8.0} (motor InnoDB, cotejamiento \texttt{utf8mb4\_unicode\_ci}). Integridad referencial estricta, claves foráneas e índices únicos para control de vacantes y unicidad de actas y matrículas.
+    \item[Frontend SPA:] \textbf{Inertia.js v3} con \textbf{Vue 3 (Composition API y TypeScript)} y \textbf{Tailwind CSS 4}. Interfaz reactiva fluida, componentes modulares, soporte unificado de modo oscuro/claro y tipado estricto.
+    \item[Seguridad Criptográfica y QR:] \textbf{BaconQrCode} para generación de códigos QR SVG institucionales, URLs firmadas temporalmente (\texttt{URL::temporarySignedRoute}) de 5 minutos para asistencia y firmas digitales \textbf{HMAC-SHA-256} para la validez de certificados.
+    \item[Servicios de Identidad:] \textbf{API REST PeruDevs}, desacoplada mediante el contrato \texttt{DniLookupService} para validación oficial ante el padrón de RENIEC.
+    \item[Gestión del Proyecto:] \textbf{Jira Software}. Tablero Kanban para organizar el backlog de historias (\texttt{SIGC-XX}), limitar el trabajo en curso (WIP) y medir el avance continuo del equipo.
+    \item[Control de Calidad y Pruebas:] Repositorio GitHub con ramas de desarrollo (\texttt{ramaFRANKI}), Pull Requests, suite de \textbf{115 pruebas automatizadas (470 aserciones)} en \textbf{Pest PHP}, análisis estático con \textbf{PHPStan (Nivel 7, 0 errores)}, chequeo de tipos con \textbf{vue-tsc} y formateador \textbf{Laravel Pint}.
+\end{description}
+
+\subsection{Stakeholders (Involucrados en el sistema)}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{P{3.8cm} Y}
+\toprule
+\textbf{Involucrado} & \textbf{¿Qué hace o qué necesita en el sistema?} \\
+\midrule
+\textbf{Empresas / Instituciones} & Convocan a las capacitaciones y revisan los reportes finales de asistencia y aprobados. \\
+\addlinespace
+\textbf{Administrador} & Crea los cursos, asigna docentes, supervisa las vacantes y autoriza la emisión de certificados. \\
+\addlinespace
+\textbf{Docente / Instructor} & Dicta las clases, proyecta el código QR para la asistencia y sube las notas de los alumnos. \\
+\addlinespace
+\textbf{Participante / Alumno} & Se inscribe con su DNI, marca su asistencia escaneando el QR con su celular y descarga su certificado PDF. \\
+\addlinespace
+\textbf{Verificador externo} & Cualquier persona o empresa que escanea el código QR para comprobar si el certificado es original. \\
+\bottomrule
+\end{tabularx}
+\caption{Principales involucrados en el sistema SIGC-CUSCO.}
+\label{tab:stakeholders}
+\end{table}

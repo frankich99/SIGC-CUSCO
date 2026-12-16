@@ -1,0 +1,74 @@
+% ==============================================================================
+% CAPÍTULO VI. MANUAL DE USUARIO BÁSICO
+% ==============================================================================
+\section{Manual de usuario básico}\label{sec:cap6}
+
+\subsection{Requisitos de instalación o acceso al sistema}\label{sec:manual-requisitos}
+
+\begin{description}
+    \item[Acceso como usuario final (Web / Móvil)] Solo se requiere un navegador web actualizado (Google Chrome 115+, Microsoft Edge, Mozilla Firefox o Safari) en computadora, tableta o teléfono inteligente con cámara (para escaneo de códigos QR). No requiere instalar aplicaciones adicionales.
+    \item[Requisitos de servidor para despliegue propio] Servidor Linux o Windows con \textbf{PHP 8.3+} (extensiones \texttt{pdo\_mysql}, \texttt{mbstring}, \texttt{openssl}, \texttt{gd}/\texttt{xml}), \textbf{MySQL 8.0+}, \textbf{Composer 2.7+} y \textbf{Node.js 20+} para compilación de activos con Vite.
+\end{description}
+
+\subsection{Descripción de módulos o pantallas principales}\label{sec:manual-modulos}
+
+\begin{description}
+    \item[Portal Público y Catálogo (\texttt{/} y \texttt{/courses})] Muestra las capacitaciones convocadas, buscador instantáneo por título, código o entidad organizadora, filtro por estado y acceso directo a inscripción (\cref{fig:s1-catalogo}).
+    \item[Consulta Pública de Horarios (\texttt{/horarios})] Cronograma detallado de sesiones, modalidades, ambientes o salas virtuales, filtrable por fecha y modalidad.
+    \item[Panel Principal / Dashboard (\texttt{/dashboard})] Vista adaptativa: a los administradores y docentes les presenta indicadores estadísticos de participantes, asistencia promedio, tasa de aprobación, certificados emitidos y presupuesto; a los participantes les muestra sus cursos inscritos, porcentaje de asistencia y acceso rápido a su credencial QR.
+    \item[Aula / Gestión Académica del Curso (\texttt{/courses/\{id\}})] Centro operativo dividido en pestañas para personal autorizado: \emph{Matriculados}, \emph{Asistencias (QR y padrón en vivo)}, \emph{Permanencia Auditorio / Kiosco DNI}, \emph{Notas y Acta}, \emph{Certificados}, \emph{Materiales y Grabaciones}, \emph{Avisos y Recordatorios} y \emph{Reportes CSV}.
+    \item[Kiosco de Puerta Online/Offline (\texttt{/courses/\{id\}/kiosco/\{sesión\}})] Interfaz de alto contraste optimizada para pistola lectora de código de barras de DNI con indicador de estado de red y contador de cola local IndexedDB.
+    \item[Centro de Notificaciones (\texttt{Campana superior})] Bandeja desplegable en la cabecera de navegación que alerta avisos nuevos, recordatorios de sesión, cambios de programación y certificados emitidos.
+    \item[Portal Público de Verificación (\texttt{/certificates})] Validador ciudadano para comprobar diplomas mediante número de DNI o código único de certificado con verificación criptográfica HMAC-SHA-256 (\cref{fig:s4-portal}).
+\end{description}
+
+\subsection{Pasos para utilizar el sistema}\label{sec:manual-pasos}
+
+\begin{enumerate}[nosep]
+    \item \textbf{Ingreso y registro:} Acceda a la portada principal y pulse \emph{Registrarse} o \emph{Iniciar Sesión} (\cref{fig:s1-login}). Ingrese su DNI de 8 dígitos para autocompletar sus nombres, registre un correo válido y confirme el enlace recibido en su bandeja (\cref{fig:s1-verificacion}).
+    \item \textbf{Exploración e inscripción:} Ubique una capacitación en estado \emph{Abierto} (\cref{fig:s2-detalle}), revise sus sesiones y vacantes disponibles, pulse \emph{Inscribirme} y confirme sus datos. Recibirá automáticamente una notificación de confirmación y su código de credencial \texttt{INS-\{curso\}-\{dni\}}.
+    \item \textbf{Marcación de asistencia:} En aula, escanee con la cámara de su celular el código QR proyectado por el docente y confirme su asistencia, o presente su DNI físico en el kiosco de puerta al ingresar y salir.
+    \item \textbf{Consulta de avisos y materiales:} Revise el ícono de campana en la barra superior o ingrese al detalle de su curso para leer recordatorios de horario y abrir diapositivas o grabaciones publicadas.
+    \item \textbf{Descarga y verificación de certificado:} Una vez concluido el curso y cerrada el acta oficial (\cref{fig:s4-nomina,fig:s4-acta}), ingrese a \texttt{/certificates} o a su panel personal para visualizar, imprimir en PDF o compartir el código QR verificable de su diploma (\cref{fig:s4-portal}).
+\end{enumerate}
+
+\subsection{Flujos principales por perfil}\label{sec:manual-flujos}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.0cm} Y}
+\toprule
+\textbf{Flujo operativo} & \textbf{Secuencia resumida en SIGC-CUSCO} \\
+\midrule
+Publicar capacitación (Admin / Docente) & \emph{Panel} $\to$ \emph{Agregar Curso} $\to$ Completar título, entidad, fechas, horas, sesiones, modalidad, cupos e instructor $\to$ \emph{Guardar} (el sistema valida automáticamente que no exista cruce de horario). \\
+\addlinespace
+Tomar asistencia en sesión (Docente) & Abrir curso $\to$ Pestaña \emph{Asistencias} $\to$ Seleccionar sesión \texttt{S1..Sn} $\to$ Pulsar \emph{Proyectar QR} (se renueva solo) o abrir \emph{Kiosco DNI (ingreso/salida)} $\to$ Monitorear padrón en vivo. \\
+\addlinespace
+Enviar recordatorio o aviso (Docente) & Abrir curso $\to$ Pestaña \emph{Avisos y Recordatorios} $\to$ Elegir plantilla rápida (\emph{Sesión / Horario / Evaluación}) o redactar mensaje $\to$ Pulsar \emph{Enviar Recordatorio / Aviso}. \\
+\addlinespace
+Evaluar, cerrar acta y certificar & Pestaña \emph{Notas y Acta} $\to$ Registrar notas vigesimales ($0$--$20$) $\to$ \emph{Cerrar Acta Oficial} $\to$ Pestaña \emph{Certificados} $\to$ Personalizar diseño (opcional) $\to$ \emph{Emitir Certificados en Lote}. \\
+\addlinespace
+Verificar autenticidad (Público / Empresa) & Escanear el QR del diploma o abrir \texttt{/certificates} $\to$ Ingresar código \texttt{CERT-2026-...} o DNI $\to$ Comprobar sello verde de integridad criptográfica HMAC-SHA-256. \\
+\bottomrule
+\end{tabularx}
+\caption{Resumen de los flujos principales de operación según rol.}
+\label{tab:flujos-manual}
+\end{table}
+
+\subsection{Consideraciones de seguridad para el uso del sistema}\label{sec:manual-seguridad}
+
+\begin{itemize}[nosep]
+    \item Active la \textbf{Autenticación de Dos Factores (2FA)} o registre una \textbf{Passkey} desde \emph{Configuración $\to$ Seguridad}, especialmente si su cuenta posee rol \emph{Administrador} o \emph{Docente}.
+    \item No comparta capturas de pantalla del código QR de asistencia fuera del aula; los enlaces expiran a los 5 minutos y toda marcación queda asociada al usuario autenticado y hora exacta.
+    \item Verifique siempre antes de cerrar el acta oficial que todas las notas y justificaciones de la sesión hayan sido registradas, pues el cierre congela la edición para preservar la integridad académica.
+    \item Cierre su sesión al terminar de operar un equipo compartido o terminal de kiosco en auditorio.
+\end{itemize}
+
+\subsection{Información de soporte}\label{sec:manual-soporte}
+
+Para soporte técnico, reporte de incidencias o consultas de despliegue institucional:
+\begin{itemize}[nosep]
+    \item \textbf{Mesa de ayuda y seguimiento de incidencias:} Sección \emph{Issues} del repositorio oficial \url{https://github.com/frankich99/SIGC-CUSCO/issues}.
+    \item \textbf{Equipo responsable de mantenimiento:} Equipo de Ingeniería de Software SIGC-CUSCO -- Programa Académico de Ingeniería Informática y de Sistemas, UNSAAC (Cusco, Perú).
+\end{itemize}

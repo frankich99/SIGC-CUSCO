@@ -1,0 +1,383 @@
+% ==============================================================================
+% CAPÍTULO III. DESARROLLO POR SPRINT
+% ==============================================================================
+\section{Desarrollo por Sprint}\label{sec:cap3}
+
+El desarrollo incremental del sistema se organizó en cuatro Sprints consecutivos. En cada ciclo se produjeron incrementos potencialmente desplegables, respaldados por pruebas automatizadas, diagramas de modelado y validaciones explícitas del atributo \textbf{AG-C01}.
+
+% ==============================================================================
+% 3.1. SPRINT 1
+% ==============================================================================
+\subsection{Sprint 1: Arquitectura Base, Usuarios RBAC, Catálogo, Horarios y Consulta DNI}\label{sec:sprint1}
+
+\subsubsection{Objetivo del sprint}
+Establecer la base arquitectónica monolítica modular en Laravel 13 + Vue 3/Inertia, implementar la gestión segura de usuarios con roles y verificación de correo, habilitar el catálogo multi-organización con programación pública de horarios sin cruces de docente e integrar la consulta desacoplada de identidad por DNI.
+
+\subsubsection{Sprint Planning}
+\begin{description}
+    \item[Historias de usuario propuestas] \textbf{HU-01} (Autenticación RBAC, correo verificado, 2FA y Passkeys -- 5 pts), \textbf{HU-02} (CRUD de capacitaciones, horarios sin cruces y perfiles organizacionales -- 8 pts) y \textbf{HU-03} (Consulta DNI con caché y vista pública \texttt{/horarios} -- 5 pts). Total comprometido: 18 puntos.
+    \item[Historias de usuario completadas] \textbf{HU-01}, \textbf{HU-02} y \textbf{HU-03} completadas al 100\,\% (18 de 18 puntos entregados).
+    \item[Tareas realizadas] Configuración de proyecto Laravel 13 + MySQL 8.0 + Tailwind CSS v4; implementación de \texttt{UserRole}, \texttt{CoursePolicy} y \texttt{UserPolicy}; integración de Laravel Fortify con verificación de correo en español y soporte WebAuthn \emph{Passkeys}; construcción de \texttt{CourseController}, \texttt{CourseForm.vue} y \texttt{CourseScheduleService} con detección de solapamiento horario de instructores; creación del contrato \texttt{DniLookupService}, DTO \texttt{DniPerson} y adaptador \texttt{PeruDevsDniService} con respaldo automático entre endpoints y caché de 30 días.
+\end{description}
+
+\subsubsection{Desarrollo de las historias de usuario}
+\begin{description}
+    \item[Descripción de funcionalidades implementadas] Se habilitó el acceso diferenciado para Administrador, Docente y Participante, junto con el directorio administrativo \texttt{/users} para asignación controlada de roles. Se implementó el catálogo público e interno de capacitaciones con generación automática de código institucional (\texttt{SIGC-2026-NNN}), modalidades presencial, virtual e híbrida, selector de identidad visual multi-organización (\texttt{useBranding.ts}) y vista pública de cronogramas (\texttt{/horarios}). Finalmente, se integró el endpoint \texttt{/api/dni/\{dni\}} para autocompletar nombres y apellidos al registrar cuentas o participantes.
+    \item[Criterios de aceptación cumplidos] Bloqueo HTTP 403 a usuarios sin privilegios al intentar crear cursos o gestionar roles; rechazo automático de cursos con fechas invertidas o cuando el instructor asignado ya dicta otro curso activo en el mismo rango horario; resolución tipada del DNI en menos de 300 ms en consultas cacheadas.
+    \item[Consideraciones de impacto social, económico y ambiental] La publicación abierta del catálogo y cronograma elimina desplazamientos innecesarios hasta oficinas físicas para consultar convocatorias, reduciendo costos de transporte ciudadano y consumo de afiches o folletos impresos.
+    \item[Consideraciones de privacidad, seguridad y cumplimiento legal] Aplicación de \emph{Rate Limiting} (\texttt{throttle:dni-lookup}) para impedir extracción masiva de datos personales del padrón de identidad, cifrado fuerte de credenciales, soporte de autenticación sin contraseña resistente a \emph{phishing} (\emph{Passkeys}) y regla de protección que impide despojar de privilegios al último administrador activo.
+\end{description}
+
+\subsubsection{Resultados y entregables del sprint}
+Incremento 1 operativo con base de datos migrada, autenticación completa, catálogo reactivo, módulo de horarios sin conflictos y 54 pruebas automatizadas iniciales aprobadas en Pest PHP.
+
+\subsubsection{Capturas del sistema en la etapa desarrollada}
+Las \cref{fig:s1-login,fig:s1-catalogo,fig:s1-verificacion} evidencian las interfaces desarrolladas durante el primer Sprint.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{captura_login.png}
+    \caption{Interfaz de autenticación segura de SIGC-CUSCO con soporte para credenciales verificadas y llaves criptográficas (\emph{Passkeys}).}
+    \label{fig:s1-login}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{captura_catalogo.png}
+    \caption{Catálogo público interactivo de capacitaciones con filtrado por estado, vacantes disponibles y conmutador de tema claro/oscuro.}
+    \label{fig:s1-catalogo}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{captura-verificacion-correo.png}
+    \caption{Correo electrónico institucional en español con enlace temporal firmado para verificación de cuenta.}
+    \label{fig:s1-verificacion}
+\end{figure}
+
+\subsubsection{Diagramas UML generados}
+En la \cref{fig:uml-casos-uso} se presenta el diagrama UML de casos de uso principales modelado en el Sprint 1 para delimitar fronteras por rol.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    actor/.style={rectangle, rounded corners=4pt, draw=sigcAzul!90!black, fill=sigcAzulClaro, very thick, minimum width=3.1cm, minimum height=0.95cm, align=center, font=\sffamily\bfseries\small},
+    uc/.style={ellipse, draw=unsaacGranate!85!black, fill=white, thick, minimum width=4.2cm, minimum height=0.85cm, align=center, inner sep=2pt},
+    sys/.style={rectangle, rounded corners=6pt, draw=black!60, dashed, thick, inner sep=10pt},
+    arr/.style={-{Stealth[length=2.5mm]}, thick, draw=black!70}
+]
+    % Actores izquierda
+    \node[actor] (admin) at (0, 4.2) {Administrador};
+    \node[actor] (docente) at (0, 2.0) {Docente / Instructor};
+    \node[actor] (part) at (0, -0.3) {Participante};
+    \node[actor] (verif) at (0, -2.4) {Verificador Externo};
+
+    % Casos de uso centrales
+    \node[uc] (uc1) at (6.3, 4.5) {Gestionar usuarios y roles RBAC};
+    \node[uc] (uc2) at (6.3, 3.2) {Planificar cursos, costos y horarios};
+    \node[uc] (uc3) at (6.3, 1.9) {Controlar asistencia (QR / Kiosco DNI)};
+    \node[uc] (uc4) at (6.3, 0.6) {Enviar avisos, evaluar y cerrar acta};
+    \node[uc] (uc5) at (6.3, -0.7) {Inscribirse con DNI y ver progreso};
+    \node[uc] (uc6) at (6.3, -2.0) {Emitir y verificar certificados HMAC};
+
+    % Actor externo derecha
+    \node[actor] (reniec) at (12.3, 0.6) {API Identidad DNI\\(PeruDevs / RENIEC)};
+
+    \node[draw=sigcAzul!70!black, dashed, rounded corners=8pt, thick, fit=(uc1) (uc6), label={[font=\sffamily\bfseries\small, text=sigcAzul!85!black]above:Frontera del Sistema SIGC-CUSCO}] {};
+
+    \draw[arr] (admin) -- (uc1);
+    \draw[arr] (admin) -- (uc2);
+    \draw[arr] (admin) -- (uc4);
+    \draw[arr] (admin) -- (uc6);
+
+    \draw[arr] (docente) -- (uc2);
+    \draw[arr] (docente) -- (uc3);
+    \draw[arr] (docente) -- (uc4);
+
+    \draw[arr] (part) -- (uc5);
+    \draw[arr] (part) -- (uc3);
+    \draw[arr] (part) -- (uc6);
+
+    \draw[arr] (verif) -- (uc6);
+    \draw[arr] (uc5) -- (reniec);
+    \draw[arr] (uc1) -- (reniec);
+\end{tikzpicture}%
+}
+\caption{Diagrama UML de casos de uso generales e interacción de actores en SIGC-CUSCO.}
+\label{fig:uml-casos-uso}
+\end{figure}
+
+\subsubsection{Daily Scrum}
+Se realizaron reuniones diarias de 10 minutos a las 21:00 h verificando tres ejes: avances cerrados el día previo, compromiso del día y bloqueos. Durante la segunda semana se detectó un bloqueo por limitaciones de cuota en el endpoint \texttt{/dni/complete} según el plan de API; se resolvió el mismo día implementando respaldo automático (\emph{fallback}) hacia \texttt{/dni/simple} y caché persistente de 30 días.
+
+\subsubsection{Sprint Review}
+Se demostró en vivo la creación de capacitaciones con validación de cruce horario de docentes, el cambio de identidad institucional/empresarial y el registro de usuarios con autocompletado por DNI. La retroalimentación recibida sugirió bloquear el código correlativo del curso en creación para evitar códigos duplicados escritos a mano, mejora que se incorporó de inmediato.
+
+\subsubsection{Sprint Retrospective}
+\begin{description}
+    \item[Dificultades identificadas] Duplicación inicial de campos entre las vistas de creación y edición de cursos, y riesgo de condiciones de carrera cuando varios usuarios intentaban inscribirse al mismo tiempo.
+    \item[Mejoras aplicadas] Extracción del componente reutilizable \texttt{CourseForm.vue} y diseño de bloqueo pesimista a nivel de fila en MySQL para el Sprint 2.
+\end{description}
+
+% ==============================================================================
+% 3.2. SPRINT 2
+% ==============================================================================
+\subsection{Sprint 2: Inscripción Transaccional, Materiales y Asistencia por QR Dinámico}\label{sec:sprint2}
+
+\subsubsection{Objetivo del sprint}
+Implementar el proceso de inscripción de participantes resistente a concurrencia, centralizar los materiales didácticos del curso y automatizar la toma de asistencia en aula mediante proyección de códigos QR con URLs firmadas de corta duración.
+
+\subsubsection{Sprint Planning}
+\begin{description}
+    \item[Historias de usuario propuestas] \textbf{HU-04} (Inscripción transaccional con DNI y credencial QR -- 8 pts), \textbf{HU-05} (Gestión de materiales didácticos y grabaciones -- 3 pts) y \textbf{HU-06} (Asistencia por QR dinámico firmado de 5 min con autorrenovación -- 8 pts). Total: 19 puntos.
+    \item[Historias de usuario completadas] \textbf{HU-04}, \textbf{HU-05} y \textbf{HU-06} completadas al 100\,\% (19 de 19 puntos).
+    \item[Tareas realizadas] Implementación de \path{EnrollmentController} con \path{DB::transaction} y \path{lockForUpdate()}; generación automática de credencial \texttt{INS-\{curso\}-\{dni\}} y modal \path{CourseCredentialModal.vue}; creación de \path{CourseMaterialController} y \path{CourseMaterialsTab.vue} con sanitización de URLs \path{safeHttpUrl()}; desarrollo de \path{AttendanceService}, \path{AttendanceQrService}, \path{QrSvgGenerator} y \path{AttendanceScanController} protegidos por el middleware \texttt{signed}.
+\end{description}
+
+\subsubsection{Desarrollo de las historias de usuario}
+\begin{description}
+    \item[Descripción de funcionalidades implementadas] El participante se inscribe en segundos desde el catálogo o vista pública del curso; si ya posee cuenta autenticada con el mismo DNI, la inscripción se vincula automáticamente y actualiza su perfil organizacional. El instructor dispone de un proyector QR a pantalla completa (\texttt{CourseQrProjectorModal.vue}) con temporizador regresivo que renueva automáticamente el código 10 segundos antes de su expiración para que la pantalla nunca exhiba un enlace vencido.
+    \item[Criterios de aceptación cumplidos] Cero sobreventa de vacantes bajo peticiones simultáneas; rechazo de doble inscripción para el mismo par \texttt{(course\_id, dni)}; rechazo HTTP 403 ante cualquier enlace QR expirado o manipulado; registro único de asistencia por sesión y participante.
+    \item[Consideraciones de impacto social, económico y ambiental] Se eliminaron por completo las hojas físicas de firma de asistencia por sesión y los fotochecks impresos en PVC o cartulina, reemplazándolos por credenciales digitales QR en el teléfono del participante.
+    \item[Consideraciones de privacidad, seguridad y cumplimiento legal] En \texttt{CourseController@show}, cuando accede un visitante o un participante regular, el servidor limpia explícitamente la relación \texttt{enrollments} (\texttt{collect([])}) enviando únicamente \texttt{myEnrollment}, impidiendo por diseño cualquier filtración de DNI, correos o teléfonos de terceros en el payload JSON de Inertia.
+\end{description}
+
+\subsubsection{Resultados y entregables del sprint}
+Incremento 2 integrado en rama principal con matrícula blindada, repositorio de materiales y asistencia por QR firmado operando en tiempo real.
+
+\subsubsection{Capturas del sistema en la etapa desarrollada}
+La \cref{fig:s2-detalle} muestra la vista de detalle de una capacitación con control de vacantes, sesiones programadas y requisito de asistencia mínima.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\textwidth]{captura_curso_detalle.png}
+    \caption{Vista detallada de capacitación en SIGC-CUSCO con indicadores de carga horaria, sesiones, asistencia mínima exigida y vacantes disponibles.}
+    \label{fig:s2-detalle}
+\end{figure}
+
+\subsubsection{Diagramas UML generados}
+La \cref{fig:uml-secuencia-qr} modela la secuencia completa de generación y validación criptográfica del código QR de asistencia.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    lifeline/.style={rectangle, rounded corners=3pt, draw=sigcAzul!90!black, fill=sigcAzulClaro, thick, minimum width=2.5cm, minimum height=0.8cm, align=center, font=\sffamily\bfseries\footnotesize},
+    msg/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80},
+    ret/.style={-{Stealth[length=2.2mm]}, dashed, thick, draw=sigcAzul!85!black}
+]
+    \node[lifeline] (doc) at (0, 0) {Docente\\(Show.vue)};
+    \node[lifeline] (qrsvc) at (3.6, 0) {AttendanceQr\\Service};
+    \node[lifeline] (alu) at (7.2, 0) {Participante\\(Móvil)};
+    \node[lifeline] (scan) at (10.8, 0) {AttendanceScan\\Controller};
+    \node[lifeline] (attsvc) at (14.4, 0) {Attendance\\Service + BD};
+
+    \foreach \p in {doc, qrsvc, alu, scan, attsvc} {
+        \draw[dashed, gray] (\p.south) -- ++(0, -6.2);
+    }
+
+    \draw[msg] (0, -1.0) -- node[above] {1. GET /sessions/\{s\}/qr} (3.6, -1.0);
+    \draw[ret] (3.6, -1.7) -- node[above] {2. SVG + URL firmada (expira 5 min)} (0, -1.7);
+    \draw[msg] (0, -2.4) -- node[above] {3. Proyecta QR con cuenta regresiva} (7.2, -2.4);
+    \draw[msg] (7.2, -3.2) -- node[above] {4. Escanea URL + middleware('signed')} (10.8, -3.2);
+    \draw[msg] (10.8, -4.0) -- node[above] {5. POST confirmar marcación} (14.4, -4.0);
+    \draw[msg] (14.4, -4.7) -- node[above, font=\sffamily\scriptsize] {6. DB::transaction + lockForUpdate()} (14.4, -5.1);
+    \draw[ret] (14.4, -5.4) -- node[above] {7. Registro único + \% actualizado} (10.8, -5.4);
+    \draw[ret] (10.8, -5.9) -- node[above] {8. Confirmación visual en Scan.vue} (7.2, -5.9);
+\end{tikzpicture}%
+}
+\caption{Diagrama UML de secuencia para la marcación de asistencia mediante QR dinámico firmado.}
+\label{fig:uml-secuencia-qr}
+\end{figure}
+
+\subsubsection{Daily Scrum}
+El seguimiento diario permitió detectar que generar el código QR en el navegador con JavaScript exponía la estructura del enlace a manipulación del cliente; el equipo acordó eliminar por completo la librería cliente (\texttt{lib/qr.ts}) y trasladar la firma y renderizado SVG exclusivamente al servidor (\texttt{AttendanceQrService}).
+
+\subsubsection{Sprint Review}
+Durante la revisión del incremento se validó que fotos tomadas al proyector dejaban de funcionar pasados los 5 minutos. Asimismo, se observó que en auditorios cerrados o zonas con mala señal celular algunos participantes no contaban con datos móviles o la red Wi-Fi del local sufría microcortes, motivando el diseño del kiosco con lector de DNI y cola \emph{offline} para el Sprint 3.
+
+\subsubsection{Sprint Retrospective}
+\begin{description}
+    \item[Dificultades identificadas] Crecimiento excesivo de líneas en \texttt{CourseAcademicController} y \texttt{Show.vue}, además de la necesidad de soportar cortes de Internet en auditorios físicos.
+    \item[Mejoras aplicadas] Redacción de un \emph{Spike} técnico comparando \texttt{idb} frente a \texttt{Dexie} (\path{docs/spikes/SC-37-almacenamiento-offline.md}) y un ADR formal (\path{docs/adr/0001-modo-offline-kiosco.md}) antes de codificar el Sprint 3.
+\end{description}
+
+% ==============================================================================
+% 3.3. SPRINT 3
+% ==============================================================================
+\subsection{Sprint 3: Kiosco de Permanencia con Lector de DNI y Sincronización Offline}\label{sec:sprint3}
+
+\subsubsection{Objetivo del sprint}
+Construir el subsistema de control de permanencia (ingreso y salida) mediante lector de código de barras del DNI con padrón de sesión en vivo y almacenamiento local resiliente en IndexedDB capaz de sincronizarse automáticamente sin duplicados cuando se restablece la conectividad.
+
+\subsubsection{Sprint Planning}
+\begin{description}
+    \item[Historias de usuario propuestas] \textbf{HU-07} (Kiosco DNI de ingreso/salida, cálculo de permanencia $\ge 80$\%, cierre de sesión y justificaciones auditadas -- 8 pts) y \textbf{HU-08} (Detección de desconexión, cola local IndexedDB con \texttt{client\_uuid}, sincronización por lotes con reintentos y bandeja de rechazadas -- 8 pts). Total: 16 puntos.
+    \item[Historias de usuario completadas] \textbf{HU-07} y \textbf{HU-08} completadas al 100\,\% (16 de 16 puntos).
+    \item[Tareas realizadas] Migraciones \path{attendance_marks}, \path{attendance_unenrolled_scans} y columna única \path{client_uuid}; desarrollo de \path{AttendancePermanenceService} y \path{AttendanceKioskController}; vistas \path{attendance/Kiosk.vue} y \path{SessionRosterPanel.vue}; módulos TypeScript en \path{resources/js/lib/offline/} (\path{markQueue.ts}, \path{queueOfflineMark.ts}, \path{syncMarks.ts}, \path{syncStatus.ts}) probados con \texttt{fake-indexeddb}; configuración de MySQL real en GitHub Actions CI.
+\end{description}
+
+\subsubsection{Desarrollo de las historias de usuario}
+\begin{description}
+    \item[Descripción de funcionalidades implementadas] El operador en puerta abre \texttt{/courses/\{id\}/kiosco/\{sesión\}} y escanea el DNI al ingresar y al salir. El servicio extrae automáticamente los 8 dígitos aunque el lector envíe caracteres verificadores adicionales. Si la permanencia efectiva alcanza al menos el 80\,\% de la duración de la sesión, el estado pasa a \texttt{presente}; si es menor, queda como \texttt{parcial}; y al cerrar la sesión quienes no registraron salida pasan a \texttt{sin\_salida} (pudiendo justificarse con motivo, usuario y sello temporal). Cuando cae la red, el kiosco encola cada lectura en IndexedDB conservando la hora exacta del dispositivo (\texttt{captured\_at}) y la envía automáticamente por lotes al reconectar.
+    \item[Criterios de aceptación cumplidos] Reenviar el mismo lote de sincronización no duplica marcas gracias a la clave de idempotencia \texttt{client\_uuid}; lotes desordenados se procesan en orden cronológico real; marcas con horas futuras o mayores a 24 h de antigüedad se rechazan y se informan al docente en una lista clara de incidencias.
+    \item[Consideraciones de impacto social, económico y ambiental] Permite operar capacitaciones masivas en comunidades, locales municipales o sedes empresariales con conectividad inestable sin regresar a planillas de papel ni obligar a todos los asistentes a poseer un teléfono inteligente con plan de datos.
+    \item[Consideraciones de privacidad, seguridad y cumplimiento legal] Cumplimiento estricto del principio de proporcionalidad y minimización de la Ley N.° 29733: el kiosco muestra un aviso explícito de tratamiento de datos personales y almacena exclusivamente matrícula/DNI, sesión, tipo de marca, origen y hora, descartando fotografías faciales o rastreo GPS.
+\end{description}
+
+\subsubsection{Resultados y entregables del sprint}
+Kiosco de permanencia online/offline completo, ADR arquitectónico documentado, 32 pruebas Feature específicas del kiosco en Pest y 55 pruebas unitarias del motor IndexedDB en Vitest aprobadas al 100\,\%.
+
+\subsubsection{Capturas del sistema en la etapa desarrollada}
+El flujo del kiosco se integró directamente en la barra de control de sesiones del curso (\emph{Kiosco DNI ingreso/salida}) junto al panel \texttt{SessionRosterPanel.vue}, cuyas métricas alimentan las actas y matrices verificadas en el cierre de calidad (\cref{fig:s4-calidad}).
+
+\subsubsection{Diagramas UML generados}
+La \cref{fig:uml-actividad-offline} ilustra el diagrama de actividades del motor de resiliencia \emph{offline} e idempotencia.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.94\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    stepbox/.style={rectangle, rounded corners=4pt, draw=sigcAzul!90!black, fill=white, thick, minimum width=3.5cm, minimum height=0.85cm, align=center},
+    dec/.style={diamond, aspect=2.1, draw=unsaacGranate!90!black, fill=sigcAzulClaro, thick, align=center, inner sep=2pt},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80}
+]
+    \node[stepbox, fill=sigcAzulClaro, font=\sffamily\bfseries\footnotesize] (scan) at (0, 0) {Lectura de DNI en Kiosco\\Genera \texttt{client\_uuid} + \texttt{captured\_at}};
+    \node[dec] (online) at (5.4, 0) {¿Red activa?};
+    \node[stepbox] (post) at (10.8, 1.35) {POST inmediato\\/sessions/\{s\}/marks};
+    \node[stepbox] (idb) at (10.8, -0.85) {Guardar en IndexedDB\\(\texttt{sigc-kiosco-offline})};
+    \node[stepbox] (sync) at (10.8, -2.75) {Al volver red: envío por lotes\\POST /marks/sync con reintentos};
+    \node[stepbox, fill=sigcGris] (srv) at (5.4, -2.75) {Servidor valida \texttt{client\_uuid} único,\\ordena por hora y calcula permanencia};
+    \node[stepbox, fill=sigcAzulClaro] (ui) at (0, -2.75) {Actualiza padrón en vivo y\\muestra rechazadas al docente};
+
+    \draw[arr] (scan) -- (online);
+    \draw[arr] (online) |- node[above right, font=\sffamily\scriptsize] {Sí} (post);
+    \draw[arr] (online) |- node[below right, font=\sffamily\scriptsize] {No / Timeout} (idb);
+    \draw[arr] (idb) -- (sync);
+    \draw[arr] (sync) -- (srv);
+    \draw[arr] (post.east) -- ++(0.65, 0) |- ([yshift=4.2mm]srv.north) -- (srv.north);
+    \draw[arr] (srv) -- (ui);
+\end{tikzpicture}%
+}
+\caption{Diagrama UML de actividades del modo offline del kiosco y sincronización idempotente.}
+\label{fig:uml-actividad-offline}
+\end{figure}
+
+\subsubsection{Daily Scrum}
+En las reuniones diarias se coordinó la integración paralela entre las ramas de trabajo, resolviendo oportunamente la coexistencia de columnas en \texttt{attendance\_records} (\texttt{minutes\_present} y justificaciones) sin romper pruebas previas.
+
+\subsubsection{Sprint Review}
+Se simuló en vivo la caída de red desde las herramientas del navegador (\emph{Offline mode}): las lecturas de DNI se almacenaron instantáneamente en IndexedDB con aviso visual al operador y, al reconectar, se sincronizaron en un solo lote calculando con exactitud los minutos de permanencia.
+
+\subsubsection{Sprint Retrospective}
+\begin{description}
+    \item[Dificultades identificadas] La regla de aprobación ($\ge 11,00$ y $\ge 75$\%) estaba repetida en más de un lugar con el operador \texttt{?: 75} (que trataba erróneamente un curso con 0\,\% requerido como 75\,\%), y faltaba desacoplar controladores grandes y añadir notificaciones activas a participantes.
+    \item[Mejoras aplicadas] Refactorización SOLID integral para el Sprint 4 creando \texttt{AcademicEvaluationService}, separando controladores especializados y construyendo el módulo completo de notificaciones y estadísticas.
+\end{description}
+
+% ==============================================================================
+% 3.4. SPRINT 4
+% ==============================================================================
+\subsection{Sprint 4: Evaluaciones, Actas Inmutables, Certificados HMAC-SHA-256, Notificaciones y Reportes}\label{sec:sprint4}
+
+\subsubsection{Objetivo del sprint}
+Consolidar la evaluación académica en un servicio único, blindar el cierre de actas oficiales, permitir la personalización y emisión de certificados con firma criptográfica HMAC-SHA-256 y QR permanente, e integrar el centro de notificaciones/recordatorios junto con el tablero estadístico para toma de decisiones.
+
+\subsubsection{Sprint Planning}
+\begin{description}
+    \item[Historias de usuario propuestas] \textbf{HU-09} (Evaluación vigesimal y cierre/reapertura auditada de actas -- 8 pts), \textbf{HU-10} (Personalización de certificados por evento, firma HMAC-SHA-256 y portal \texttt{/certificates} -- 8 pts), \textbf{HU-11} (Notificaciones automáticas y recordatorios con plantillas -- 5 pts) y \textbf{HU-12} (Estadísticas globales, reportes CSV, Acta A4 e interoperabilidad SGD -- 5 pts). Total: 26 puntos.
+    \item[Historias de usuario completadas] \textbf{HU-09}, \textbf{HU-10}, \textbf{HU-11} y \textbf{HU-12} completadas al 100\,\% (26 de 26 puntos).
+    \item[Tareas realizadas] Creación de los servicios y controladores \path{AcademicEvaluationService}, \path{CourseActaController}, \path{CourseReportController}, \path{CourseCertificateConfigController}, \path{CertificateVerificationController}, \path{SgdController} y \path{CourseNotificationController}; implementación de \path{CourseCertificateSetting} con estilos visuales (clásico, diplomado, corporativo, vanguardia), firmas y módulos curriculares; construcción de \path{NotificationBell.vue}, \path{CourseNotificationsTab.vue} y panel \texttt{reportMetrics} en \path{Dashboard.vue}; ampliación de la suite a 228 pruebas Pest y 71 pruebas Vitest.
+\end{description}
+
+\subsubsection{Desarrollo de las historias de usuario}
+\begin{description}
+    \item[Descripción de funcionalidades implementadas] El docente registra notas vigesimales y ejecuta el cierre oficial del acta (\path{CourseActaController@close}), que evalúa transaccionalmente a todo el padrón y pasa el curso a \texttt{concluido}. Una vez cerrada el acta, se habilita la emisión individual o en lote de certificados firmados con HMAC-SHA-256 y token QR permanente (\texttt{?sig=}), personalizables en colores, encabezados, firmas y temario por cada curso. Paralelamente, el sistema envía notificaciones automáticas al inscribirse, al modificarse fechas o modalidad y al emitirse un certificado, además de ofrecer plantillas rápidas para recordatorios de sesión y un tablero gerencial con métricas de participantes únicos, asistencia promedio, tasa de aprobación y costos.
+    \item[Criterios de aceptación cumplidos] Imposibilidad de emitir certificados antes de cerrar el acta o para alumnos reprobados; revocación automática de certificados si un administrador reabre un acta para rectificación; verificación criptográfica \texttt{verifySignature()} y \texttt{verifyQrSignature()} activa en el portal público \texttt{/certificates} y en el endpoint SGD; entrega verificada de avisos solo a participantes activos.
+    \item[Consideraciones de impacto social, económico y ambiental] Emisión instantánea sin costo de impresión física, eliminación total de trámites presenciales para recoger diplomas y disponibilidad permanente 24/7 para postulaciones laborales y legajos digitales Cero Papel.
+    \item[Consideraciones de privacidad, seguridad y cumplimiento legal] En consultas públicas por código de certificado (\texttt{/api/certificates/lookup?code=...}), el sistema enmascara automáticamente el DNI del titular (\texttt{CertificateService::maskDni}) y oculta calificaciones numéricas frente a terceros no autenticados, equilibrando transparencia antifraude con protección de datos personales. Asimismo, el endpoint \texttt{/api/sgd/servants/\{dni\}} exige sesión de personal autorizado o token criptográfico \texttt{X-SGD-Token} comparado con \texttt{hash\_equals}.
+\end{description}
+
+\subsubsection{Resultados y entregables del sprint}
+Sistema 100\,\% funcional con los nueve módulos de referencia operativos, refactorización SOLID completada y 299 pruebas automatizadas totales (backend + frontend) en verde.
+
+\subsubsection{Capturas del sistema en la etapa desarrollada}
+Las \cref{fig:s4-nomina,fig:s4-acta,fig:s4-portal,fig:s4-calidad} documentan el cierre académico, el acta oficial A4, el portal público de verificación y la validación integral de calidad.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{captura_nomina_acta.png}
+    \caption{Panel académico de evaluación vigesimal con confirmación de acta cerrada oficialmente y exportación CSV.}
+    \label{fig:s4-nomina}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{captura_acta_oficial.png}
+    \caption{Reporte imprimible en formato A4 del Acta Oficial con indicadores de aprobación, notas en letras y huellas criptográficas.}
+    \label{fig:s4-acta}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{captura_certificados.png}
+    \caption{Portal público \texttt{/certificates} para consulta y verificación criptográfica HMAC-SHA-256 por DNI o código.}
+    \label{fig:s4-portal}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{captura_matriz_calidad.png}
+    \caption{Evidencia de aseguramiento de calidad automatizado: suite Pest PHP, análisis estático PHPStan sin errores y verificación TypeScript.}
+    \label{fig:s4-calidad}
+\end{figure}
+
+\subsubsection{Diagramas UML generados}
+La \cref{fig:uml-cierre-cert} representa el flujo transaccional de evaluación, cierre de acta, firma HMAC y notificación al participante.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    proc/.style={rectangle, rounded corners=4pt, draw=sigcAzul!90!black, fill=white, thick, minimum width=3.3cm, minimum height=0.85cm, align=center},
+    crit/.style={diamond, aspect=2.0, draw=unsaacGranate!90!black, fill=sigcAzulClaro, thick, align=center, inner sep=1.5pt},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, draw=black!80}
+]
+    \node[proc, fill=sigcAzulClaro, font=\sffamily\bfseries\footnotesize] (cierre) at (0, 0) {Docente solicita\\Cerrar Acta Oficial};
+    \node[proc] (eval) at (4.9, 0) {\texttt{AcademicEvaluationService}\\Recalcula \% asistencia y nota};
+    \node[crit] (ok) at (10.2, 0) {¿Asist. $\ge$ mín.\\y Nota $\ge 11$?};
+    \node[proc, fill=green!8] (aprob) at (15.1, 1.05) {Estado: \texttt{aprobado}\\Habilitado a certificar};
+    \node[proc, fill=red!6] (reprob) at (15.1, -1.05) {Estado: \texttt{reprobado}\\Bloquea certificado};
+    \node[proc] (hmac) at (10.6, -2.7) {\texttt{CertificateService::sign()}\\Código + HMAC-SHA-256 + QR};
+    \node[proc, fill=sigcAzulClaro] (notif) at (5.1, -2.7) {\texttt{CourseNotificationService}\\Notifica en bandeja y correo};
+    \node[proc, fill=sigcGris] (verif) at (0, -2.7) {Verificación pública en\\\texttt{/certificates} e API SGD};
+
+    \draw[arr] (cierre) -- (eval);
+    \draw[arr] (eval) -- (ok);
+    \draw[arr] (ok) |- node[above right, font=\sffamily\scriptsize] {Sí} (aprob);
+    \draw[arr] (ok) |- node[below right, font=\sffamily\scriptsize] {No} (reprob);
+    \draw[arr] (aprob.east) -- ++(0.65, 0) |- (hmac.east);
+    \draw[arr] (hmac) -- (notif);
+    \draw[arr] (notif) -- (verif);
+\end{tikzpicture}%
+}
+\caption{Diagrama UML de actividades para cierre de acta, emisión firmada HMAC-SHA-256 y notificación.}
+\label{fig:uml-cierre-cert}
+\end{figure}
+
+\subsubsection{Daily Scrum}
+Las reuniones diarias del último Sprint se centraron en verificar que la extracción de controladores especializados (\path{CourseActaController}, \path{CourseReportController}, \path{CourseCertificateConfigController} y \path{CourseNotificationController}) mantuviera intactos los contratos de rutas tipadas generados por Laravel Wayfinder.
+
+\subsubsection{Sprint Review}
+Se presentó el sistema completo al 100\,\%: personalización visual de certificados con QR permanente real, envío de recordatorios de sesión con recepción instantánea en la campana de notificaciones (\texttt{NotificationBell.vue}) y tablero estadístico consolidado de asistencia, aprobación y costos.
+
+\subsubsection{Sprint Retrospective}
+\begin{description}
+    \item[Dificultades identificadas] Sincronización de tipos generados por Wayfinder entre variantes con y sin formularios al ejecutar validaciones estáticas.
+    \item[Mejoras aplicadas] Unificación del flujo de compilación con \texttt{vp build} y \texttt{vue-tsc --noEmit}, alcanzando cero errores en análisis estático PHPStan y TypeScript en todo el repositorio.
+\end{description}

@@ -1,0 +1,95 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {section}{\numberline {I}Datos generales del proyecto}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Título del proyecto}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Objetivo general y objetivos específicos}{1}{subsection.1.2}%
+\contentsline {paragraph}{Objetivo general.}{1}{section*.2}%
+\contentsline {paragraph}{Objetivos específicos.}{1}{section*.3}%
+\contentsline {subsection}{\numberline {1.3}Descripción del problema identificado}{2}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Justificación del proyecto}{3}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Alcance y limitaciones del sistema}{3}{subsection.1.5}%
+\contentsline {paragraph}{Alcance funcional implementado.}{3}{section*.4}%
+\contentsline {paragraph}{Limitaciones y fronteras del sistema.}{4}{section*.5}%
+\contentsline {subsection}{\numberline {1.6}Tecnologías utilizadas}{4}{subsection.1.6}%
+\contentsline {subsection}{\numberline {1.7}Público objetivo y beneficiarios de la solución}{5}{subsection.1.7}%
+\contentsline {subsection}{\numberline {1.8}Roles del equipo Scrum}{6}{subsection.1.8}%
+\contentsline {section}{\numberline {II}Método Scrum aplicado}{8}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Product Backlog}{8}{subsection.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}Requisitos funcionales y no funcionales}{8}{subsubsection.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}Listado inicial de historias de usuario priorizadas}{10}{subsubsection.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}Criterios de aceptación integrales (funcionales, éticos, legales, privacidad y seguridad)}{11}{subsubsection.2.1.3}%
+\contentsline {subsection}{\numberline {2.2}Sprints realizados}{12}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Herramientas de colaboración utilizadas}{13}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Definition of Done (DoD)}{14}{subsection.2.4}%
+\contentsline {section}{\numberline {III}Desarrollo por Sprint}{15}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Sprint 1: Arquitectura Base, Usuarios RBAC, Catálogo, Horarios y Consulta DNI}{15}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}Objetivo del sprint}{15}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Sprint Planning}{15}{subsubsection.3.1.2}%
+\contentsline {subsubsection}{\numberline {3.1.3}Desarrollo de las historias de usuario}{15}{subsubsection.3.1.3}%
+\contentsline {subsubsection}{\numberline {3.1.4}Resultados y entregables del sprint}{16}{subsubsection.3.1.4}%
+\contentsline {subsubsection}{\numberline {3.1.5}Capturas del sistema en la etapa desarrollada}{16}{subsubsection.3.1.5}%
+\contentsline {subsubsection}{\numberline {3.1.6}Diagramas UML generados}{18}{subsubsection.3.1.6}%
+\contentsline {subsubsection}{\numberline {3.1.7}Daily Scrum}{18}{subsubsection.3.1.7}%
+\contentsline {subsubsection}{\numberline {3.1.8}Sprint Review}{18}{subsubsection.3.1.8}%
+\contentsline {subsubsection}{\numberline {3.1.9}Sprint Retrospective}{18}{subsubsection.3.1.9}%
+\contentsline {subsection}{\numberline {3.2}Sprint 2: Inscripción Transaccional, Materiales y Asistencia por QR Dinámico}{19}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Objetivo del sprint}{19}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Sprint Planning}{19}{subsubsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}Desarrollo de las historias de usuario}{19}{subsubsection.3.2.3}%
+\contentsline {subsubsection}{\numberline {3.2.4}Resultados y entregables del sprint}{20}{subsubsection.3.2.4}%
+\contentsline {subsubsection}{\numberline {3.2.5}Capturas del sistema en la etapa desarrollada}{20}{subsubsection.3.2.5}%
+\contentsline {subsubsection}{\numberline {3.2.6}Diagramas UML generados}{20}{subsubsection.3.2.6}%
+\contentsline {subsubsection}{\numberline {3.2.7}Daily Scrum}{21}{subsubsection.3.2.7}%
+\contentsline {subsubsection}{\numberline {3.2.8}Sprint Review}{21}{subsubsection.3.2.8}%
+\contentsline {subsubsection}{\numberline {3.2.9}Sprint Retrospective}{21}{subsubsection.3.2.9}%
+\contentsline {subsection}{\numberline {3.3}Sprint 3: Kiosco de Permanencia con Lector de DNI y Sincronización Offline}{21}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Objetivo del sprint}{21}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Sprint Planning}{22}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}Desarrollo de las historias de usuario}{22}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}Resultados y entregables del sprint}{23}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}Capturas del sistema en la etapa desarrollada}{23}{subsubsection.3.3.5}%
+\contentsline {subsubsection}{\numberline {3.3.6}Diagramas UML generados}{23}{subsubsection.3.3.6}%
+\contentsline {subsubsection}{\numberline {3.3.7}Daily Scrum}{23}{subsubsection.3.3.7}%
+\contentsline {subsubsection}{\numberline {3.3.8}Sprint Review}{23}{subsubsection.3.3.8}%
+\contentsline {subsubsection}{\numberline {3.3.9}Sprint Retrospective}{23}{subsubsection.3.3.9}%
+\contentsline {subsection}{\numberline {3.4}Sprint 4: Evaluaciones, Actas Inmutables, Certificados HMAC-SHA-256, Notificaciones y Reportes}{24}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Objetivo del sprint}{24}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}Sprint Planning}{24}{subsubsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}Desarrollo de las historias de usuario}{24}{subsubsection.3.4.3}%
+\contentsline {subsubsection}{\numberline {3.4.4}Resultados y entregables del sprint}{25}{subsubsection.3.4.4}%
+\contentsline {subsubsection}{\numberline {3.4.5}Capturas del sistema en la etapa desarrollada}{25}{subsubsection.3.4.5}%
+\contentsline {subsubsection}{\numberline {3.4.6}Diagramas UML generados}{27}{subsubsection.3.4.6}%
+\contentsline {subsubsection}{\numberline {3.4.7}Daily Scrum}{27}{subsubsection.3.4.7}%
+\contentsline {subsubsection}{\numberline {3.4.8}Sprint Review}{27}{subsubsection.3.4.8}%
+\contentsline {subsubsection}{\numberline {3.4.9}Sprint Retrospective}{28}{subsubsection.3.4.9}%
+\contentsline {section}{\numberline {IV}Diseño y arquitectura del sistema}{29}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Arquitectura general del sistema}{29}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Modelo de base de datos}{29}{subsection.4.2}%
+\contentsline {paragraph}{Restricciones e índices relevantes en los scripts de migración.}{30}{section*.28}%
+\contentsline {subsection}{\numberline {4.3}Modelo UML general consolidado}{30}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Patrones de diseño aplicados}{31}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Diseño de mecanismos de seguridad y privacidad}{32}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Consideraciones de escalabilidad, mantenimiento y evolución del sistema}{33}{subsection.4.6}%
+\contentsline {section}{\numberline {V}Resultados y conclusiones}{34}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Resultados obtenidos y cumplimiento de los objetivos planteados}{34}{subsection.5.1}%
+\contentsline {paragraph}{Métricas verificadas de aseguramiento de calidad.}{34}{section*.30}%
+\contentsline {subsection}{\numberline {5.2}Grado de cumplimiento del Product Backlog}{34}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Evaluación del impacto de la solución (Atributo AG-C01)}{35}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Dificultades, riesgos encontrados y medidas de mitigación aplicadas}{37}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}Conclusiones generales}{37}{subsection.5.5}%
+\contentsline {subsection}{\numberline {5.6}Recomendaciones para futuros desarrollos o mantenimiento}{37}{subsection.5.6}%
+\contentsline {section}{\numberline {VI}Manual de usuario básico}{39}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Requisitos de instalación o acceso al sistema}{39}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Descripción de módulos o pantallas principales}{39}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Pasos para utilizar el sistema}{40}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Flujos principales por perfil}{40}{subsection.6.4}%
+\contentsline {subsection}{\numberline {6.5}Consideraciones de seguridad para el uso del sistema}{40}{subsection.6.5}%
+\contentsline {subsection}{\numberline {6.6}Información de soporte}{41}{subsection.6.6}%
+\contentsline {section}{\numberline {VII}Anexos}{42}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Código fuente y enlace al repositorio GitHub}{42}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Manual técnico resumido de instalación y despliegue}{42}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Evidencias de seguimiento Scrum, Reviews y Retrospectives}{42}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Retroalimentación y validación funcional con usuarios}{43}{subsection.7.4}%
+\contentsline {subsection}{\numberline {7.5}Matriz de riesgos identificados y medidas de mitigación}{44}{subsection.7.5}%
+\contentsline {subsection}{\numberline {7.6}Checklist de cumplimiento legal y de seguridad}{45}{subsection.7.6}%
+\contentsline {subsection}{\numberline {7.7}Cronograma real versus planificado}{45}{subsection.7.7}%
+\contentsline {subsection}{\numberline {7.8}Mapeo explícito Proyecto -- Rúbrica Analítica AG-C01}{45}{subsection.7.8}%
