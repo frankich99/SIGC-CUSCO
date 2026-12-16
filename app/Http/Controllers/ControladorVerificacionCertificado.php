@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\EstadoInscripcion;
+use App\Http\Requests\VerificarIntegridadCertificadoRequest;
+use App\Models\Inscripcion;
+use App\Models\Usuario;
+use App\Services\ServicioCertificado;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+
+class ControladorVerificacionCertificado extends Controller
+{
+    /**
+     * Renderiza el portal público de consulta y verificación de certificados digitales.
+     */
+    public function portal(Request $solicitud): InertiaResponse
+    {
+        return Inertia::render('certificados/Indice', [
+            'dni_inicial' => (string) $solicitud->query('dni', ''),
+            'codigo_inicial' => (string) $solicitud->query('codigo', $solicitud->query('code', '')),
+            'firma_inicial' => (string) $solicitud->query('sig', ''),
+        ]);
+    }
+
+    /**
+     * Redirección desde código corto de verificación hacia el portal sin exponer el DNI en la URL.
+     */
+    public function redireccionVerificar(Request $solicitud, string $codigo): RedirectResponse
+    {
+        $firma = trim((string) $solicitud->query('sig', ''));
+
+        return redirect()->route('certificados.indice', array_filter([
+            'codigo' => $codigo,
+            'sig' => $firma !== '' ? $firma : null,
+        ]));
+    }
+
+    /**
+     * Consulta pública y validación criptográfica HMAC-SHA-256 por DNI o código de certificado.
+     */
+    public function consultar(Request $solicitud): JsonResponse
+    {
+        $dni = trim((string) $solicitud->query('dni', ''));
+        $codigo = trim((string) $solicitud->query('codigo', $solicitud->query('code', '')));
+        $firmaQr = trim((string) $solicitud->query('sig', ''));
+
+        if (! empty($codigo) && empty($dni)) {
+            $unica = Inscripcion::with(['curso.docente:id,name,paterno,materno', 'curso.configuracionCertificado', 'curso.materiales'])
+                ->where('codigo_certificado', $codigo)
+                ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
+                ->whereNotNull('codigo_certificado')
+                ->whereNotNull('hash_certificado')
+                ->whereNotNull('certificado_emitido_en')
+                ->first();
+
+            if (! $unica) {
+                return response()->json([
+                    'exito' => false,
+                    'mensaje' => 'No se encontró ningún certificado emitido con el código proporcionado.',
+                    'registros' => [],
+                ], 404);
+            }
+
+            if (! ServicioCertificado::verificarFirma($unica)) {
+                return response()->json([
+                    'exito' => false,
+                    'firma_valida' => false,
+                    'mensaje' => 'El certificado encontrado no supera la verificación criptográfica HMAC-SHA256.',
+                    'registros' => [],
+                ], 422);
+            }
+
+            $firmaQrValida = $firmaQr === '' ? null : ServicioCertificado::verificarFirmaQr($unica, $firmaQr);
+            if ($firmaQrValida === false) {
+                return response()->json([
+                    'exito' => false,
+                    'firma_valida' => false,
+                    'firma_qr_valida' => false,
+                    'mensaje' => 'El token criptográfico del código QR escaneado es inválido o fue alterado.',
+                    'registros' => [],
+                ], 422);
+            }
+
+            $usuario = $solicitud->user();
+            $puedeVerSensibles = $usuario instanceof Usuario
+                && ($usuario->esAdmin() || $usuario->esDocente() || $usuario->dni === $unica->dni);
+
+            $configuracion = $unica->curso->configuracionCertificado;
+            $mostrarDniConfigurado = $configuracion ? $configuracion->mostrar_dni_alumno : true;
+            $ocultarDni = ! $puedeVerSensibles || ! $mostrarDniConfigurado;
+
+            return response()->json([
+                'exito' => true,
+                'dni' => $ocultarDni ? ServicioCertificado::enmascararDni($unica->dni) : $unica->dni,
+                'firma_qr_valida' => $firmaQrValida,
+                'nombre_estudiante' => $unica->nombre_completo,
+                'registros' => [ServicioCertificado::obtenerDatosCertificado($unica, true, $ocultarDni)],
+            ]);
+        }
+
+        if (! preg_match('/^\d{8}$/', $dni)) {
+            return response()->json([
+                'exito' => false,
+                'mensaje' => 'Ingrese un número de DNI válido de 8 dígitos.',
+                'registros' => [],
+            ], 422);
+        }
+
+        $inscripciones = Inscripcion::with(['curso.docente:id,name,paterno,materno', 'curso.configuracionCertificado', 'curso.materiales'])
+            ->where('dni', $dni)
+            ->where('estado', '!=', 'cancelado')
+            ->whereNotNull('codigo_certificado')
+            ->whereNotNull('hash_certificado')
+            ->whereNotNull('certificado_emitido_en')
+            ->latest('id')
+            ->get()
+            ->filter(fn (Inscripcion $inscripcion): bool => ServicioCertificado::verificarFirma($inscripcion))
+            ->values();
+
+        if ($solicitud->boolean('solo_verificar')) {
+            $primera = $inscripciones->first();
+
+            return response()->json([
+                'exito' => true,
+                'dni' => $dni,
+                'tiene_registros' => $primera !== null,
+                'nombre_estudiante' => $primera?->nombre_completo,
+            ]);
+        }
+
+        $usuario = $solicitud->user();
+        $puedeVerNotas = $usuario instanceof Usuario
+            && ($usuario->esAdmin() || $usuario->esDocente() || $usuario->dni === $dni);
+
+        return response()->json([
+            'exito' => true,
+            'dni' => $dni,
+            'nombre_estudiante' => $inscripciones->first()?->nombre_completo,
+            'registros' => $inscripciones->map(
+                fn (Inscripcion $inscripcion): array => ServicioCertificado::obtenerDatosCertificado($inscripcion, $puedeVerNotas),
+            ),
+        ]);
+    }
+
+    /**
+     * Verifica la integridad criptográfica de un código y hash proporcionados.
+     */
+    public function verificarIntegridad(VerificarIntegridadCertificadoRequest $solicitud): JsonResponse
+    {
+        $datosValidados = $solicitud->validated();
+
+        $codigo = trim((string) $datosValidados['codigo_certificado']);
+        $inscripcion = Inscripcion::with(['curso'])
+            ->where('codigo_certificado', $codigo)
+            ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
+            ->whereNotNull('codigo_certificado')
+            ->whereNotNull('hash_certificado')
+            ->whereNotNull('certificado_emitido_en')
+            ->first();
+
+        if (! $inscripcion) {
+            return response()->json([
+                'exito' => false,
+                'verificado' => false,
+                'firma_valida' => false,
+                'mensaje' => 'No existe ningún certificado oficial emitido y vigente con ese código.',
+            ], 404);
+        }
+
+        $firmaValida = ServicioCertificado::verificarFirma($inscripcion);
+        $hashCoincide = true;
+
+        if (! empty($datosValidados['hash_certificado'])) {
+            $hashCoincide = hash_equals(
+                strtolower((string) $inscripcion->hash_certificado),
+                strtolower((string) $datosValidados['hash_certificado']),
+            );
+        }
+
+        $verificado = $firmaValida && $hashCoincide;
+
+        return response()->json([
+            'exito' => true,
+            'verificado' => $verificado,
+            'firma_valida' => $firmaValida,
+            'hash_coincide' => $hashCoincide,
+            'codigo_certificado' => $inscripcion->codigo_certificado,
+            'nombre_estudiante' => $inscripcion->nombre_completo,
+            'titulo_curso' => $inscripcion->curso->titulo,
+            'mensaje' => $verificado
+                ? 'La autenticidad e integridad criptográfica HMAC-SHA-256 del certificado fueron verificadas con éxito.'
+                : 'Advertencia: la huella criptográfica no coincide con el registro oficial del servidor.',
+        ], $verificado ? 200 : 422);
+    }
+}
