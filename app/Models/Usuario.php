@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\RolUsuario;
+use Database\Factories\UsuarioFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Laravel\Fortify\Contracts\PasskeyUser;
+use Laravel\Fortify\PasskeyAuthenticatable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+
+/**
+ * @property int $id
+ * @property string|null $dni
+ * @property string $name
+ * @property string|null $paterno
+ * @property string|null $materno
+ * @property string $email
+ * @property RolUsuario|string $rol
+ * @property string|null $unidad_organica
+ * @property string|null $cargo
+ * @property string|null $regimen_laboral
+ * @property string|null $telefono
+ * @property Carbon|null $email_verified_at
+ * @property string $password
+ * @property string|null $two_factor_secret
+ * @property string|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property string|null $remember_token
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read string $nombre_completo
+ */
+#[Fillable(['dni', 'name', 'paterno', 'materno', 'email', 'rol', 'unidad_organica', 'cargo', 'regimen_laboral', 'telefono', 'password'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
+{
+    /** @use HasFactory<UsuarioFactory> */
+    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    protected $table = 'users';
+
+    /**
+     * @var list<string>
+     */
+    protected $appends = ['nombre_completo'];
+
+    protected static function newFactory(): UsuarioFactory
+    {
+        return UsuarioFactory::new();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'two_factor_confirmed_at' => 'datetime',
+            'rol' => RolUsuario::class,
+        ];
+    }
+
+    /**
+     * Determina si el usuario tiene rol de administrador.
+     */
+    public function esAdmin(): bool
+    {
+        return $this->rol === RolUsuario::Admin || $this->rol === 'admin';
+    }
+
+    /**
+     * Determina si el usuario es docente o instructor.
+     */
+    public function esDocente(): bool
+    {
+        return $this->rol === RolUsuario::Docente || $this->rol === 'docente';
+    }
+
+    /**
+     * Determina si el usuario es participante o alumno.
+     */
+    public function esParticipante(): bool
+    {
+        return $this->rol === RolUsuario::Participante || $this->rol === 'participante';
+    }
+
+    /**
+     * Vincula automáticamente las inscripciones previas registradas con el mismo DNI sin cuenta asociada.
+     */
+    public function vincularInscripcionesPorDni(): int
+    {
+        if (empty($this->dni)) {
+            return 0;
+        }
+
+        return Inscripcion::query()
+            ->whereNull('usuario_id')
+            ->where('dni', $this->dni)
+            ->update(['usuario_id' => $this->id]);
+    }
+
+    /**
+     * Inscripciones del usuario como participante.
+     *
+     * @return HasMany<Inscripcion, $this>
+     */
+    public function inscripciones(): HasMany
+    {
+        return $this->hasMany(Inscripcion::class, 'usuario_id');
+    }
+
+    /**
+     * Cursos dictados por el usuario como docente responsable.
+     *
+     * @return HasMany<Curso, $this>
+     */
+    public function cursosDictados(): HasMany
+    {
+        return $this->hasMany(Curso::class, 'docente_id');
+    }
+
+    /**
+     * Obtiene el nombre completo concatenando apellidos paterno y materno.
+     */
+    public function getNombreCompletoAttribute(): string
+    {
+        $partes = array_filter([$this->name, $this->paterno, $this->materno]);
+
+        return ! empty($partes) ? implode(' ', $partes) : $this->name;
+    }
+}
