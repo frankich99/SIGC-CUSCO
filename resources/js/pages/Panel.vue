@@ -81,7 +81,7 @@ const props = defineProps<{
         horas_totales_formacion: number;
         desglose_unidades: Array<{ unidad_organica: string; total: number }>;
         desglose_modalidad: Array<{ modalidad: string; total: number }>;
-    };
+    } | null;
     metricas_reporte?: {
         total_participantes: number;
         participantes_unicos: number;
@@ -98,7 +98,7 @@ const props = defineProps<{
             concluido: number;
             cancelado: number;
         };
-    };
+    } | null;
     cursos_dictados: CourseItem[];
     inscripciones_participante: ElementoInscripcionPanel[];
     cursos_abiertos: CourseItem[];

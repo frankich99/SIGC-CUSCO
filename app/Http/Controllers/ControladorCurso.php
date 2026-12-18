@@ -61,8 +61,14 @@ class ControladorCurso extends Controller
         $usuario = $solicitud->user();
         $idsCursosInscritos = [];
         if ($usuario instanceof Usuario) {
-            $idsCursosInscritos = Inscripcion::where('usuario_id', $usuario->id)
-                ->when($usuario->dni, fn ($consulta) => $consulta->orWhere('dni', $usuario->dni))
+            $idsCursosInscritos = Inscripcion::query()
+                ->where(function ($consulta) use ($usuario): void {
+                    $consulta->where('usuario_id', $usuario->id);
+
+                    if ($usuario->dni) {
+                        $consulta->orWhere('dni', $usuario->dni);
+                    }
+                })
                 ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
                 ->pluck('curso_id')
                 ->all();

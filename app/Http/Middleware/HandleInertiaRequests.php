@@ -30,6 +30,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'csrf_token' => fn (): string => (string) $request->session()->token(),
             'auth' => [
                 'user' => $request->user(),
             ],
