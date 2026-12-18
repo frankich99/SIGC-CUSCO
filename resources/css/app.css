@@ -1,0 +1,344 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans:
+        Instrument Sans, ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* Paleta Institucional San Jerónimo (MDSJ) - Cusco */
+    --color-mdsj-blue: #3484a5;
+    --color-mdsj-blue-50: #f0f7fa;
+    --color-mdsj-blue-100: #dbeef5;
+    --color-mdsj-blue-200: #badbe9;
+    --color-mdsj-blue-300: #88c0d7;
+    --color-mdsj-blue-600: #296d88;
+    --color-mdsj-blue-700: #22596f;
+    --color-mdsj-blue-800: #1b4556;
+    --color-mdsj-blue-900: #153542;
+    --color-mdsj-blue-950: #0b1e27;
+
+    --color-mdsj-green: #2ca792;
+    --color-mdsj-green-50: #effaf7;
+    --color-mdsj-green-100: #d6f3ec;
+    --color-mdsj-green-200: #b0e7db;
+    --color-mdsj-green-600: #228876;
+    --color-mdsj-green-700: #1c6d5f;
+    --color-mdsj-green-800: #17544a;
+
+    --color-mdsj-gold: #f0c84f;
+    --color-mdsj-gold-light: #fef9e7;
+    --color-cusco-gold: #f0c84f;
+    --color-cusco-gold-light: #fef9e7;
+
+    /* Compatibilidad heredada unificada al color institucional dinámico */
+    --color-granate: var(--institutional, #3484a5);
+    --color-granate-50: #f0f7fa;
+    --color-granate-100: #dbeef5;
+    --color-granate-200: #badbe9;
+    --color-granate-300: #88c0d7;
+    --color-granate-600: #296d88;
+    --color-granate-700: #22596f;
+    --color-granate-800: #1b4556;
+    --color-granate-900: #153542;
+    --color-granate-950: #0b1e27;
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+@layer utilities {
+    body,
+    html {
+        --font-sans:
+            'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+            'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+            'Noto Color Emoji';
+    }
+
+    /* Scrollbar elegante, redondeado y sutil - sin esquinas toscas */
+    .custom-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(52, 132, 165, 0.28) transparent;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+        margin: 6px 0;
+        border-radius: 9999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background-color: rgba(52, 132, 165, 0.28);
+        border-radius: 9999px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background-color: rgba(52, 132, 165, 0.55);
+    }
+
+    .dark .custom-scrollbar {
+        scrollbar-color: rgba(78, 163, 199, 0.35) transparent;
+    }
+
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+        background-color: rgba(78, 163, 199, 0.28);
+    }
+
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background-color: rgba(78, 163, 199, 0.55);
+    }
+
+    .scrollbar-none {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Reglas globales de scrollbar moderno redondeado para toda la aplicación */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: rgba(52, 132, 165, 0.25);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(52, 132, 165, 0.55);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background-color: rgba(78, 163, 199, 0.25);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(78, 163, 199, 0.55);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(52, 132, 165, 0.25) transparent;
+}
+
+.dark * {
+    scrollbar-color: rgba(78, 163, 199, 0.25) transparent;
+}
+
+/* Input de fechas moderno, redondeado y adaptado a la estética institucional MDSJ */
+input[type='date'] {
+    position: relative;
+    border-radius: 0.75rem;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    border-radius: 0.375rem;
+    padding: 2px 4px;
+    filter: invert(0.2) sepia(1) saturate(5) hue-rotate(160deg);
+    opacity: 0.75;
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+.dark input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(0.85) sepia(0.6) saturate(3) hue-rotate(160deg);
+}
+
+:root {
+    --institutional: #3484a5;
+    --institutional-hover: #296d88;
+    --institutional-dark: #153542;
+    --institutional-deep: #0b1e27;
+    --institutional-light: #f0f7fa;
+    --institutional-border: #badbe9;
+
+    --background: hsl(0 0% 100%);
+    --foreground: hsl(222.2 84% 4.9%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: hsl(222.2 84% 4.9%);
+    --popover: hsl(0 0% 100%);
+    --popover-foreground: hsl(222.2 84% 4.9%);
+
+    /* PALETA INSTITUCIONAL UNIFICADA DINÁMICA */
+    --primary: var(--institutional, #3484a5);
+    --primary-foreground: hsl(0 0% 100%);
+
+    --secondary: hsl(197 50% 95%);
+    --secondary-foreground: hsl(197 75% 20%);
+
+    --muted: hsl(210 40% 96.1%);
+    --muted-foreground: hsl(215.4 16.3% 35%);
+
+    --accent: hsl(197 40% 94%);
+    --accent-foreground: hsl(197 85% 20%);
+
+    --destructive: hsl(0 84.2% 60.2%);
+    --destructive-foreground: hsl(0 0% 98%);
+
+    --border: hsl(214.3 31.8% 88%);
+    --input: hsl(214.3 31.8% 85%);
+    --ring: var(--institutional, #3484a5);
+
+    --chart-1: #3484a5;
+    --chart-2: #2ca792;
+    --chart-3: #f0c84f;
+    --chart-4: #256883;
+    --chart-5: #153542;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: hsl(0 0% 99%);
+    --sidebar-foreground: hsl(240 5.3% 20%);
+    --sidebar-primary: var(--institutional, #3484a5);
+    --sidebar-primary-foreground: hsl(0 0% 100%);
+    --sidebar-accent: hsl(197 30% 95%);
+    --sidebar-accent-foreground: hsl(197 85% 20%);
+    --sidebar-border: hsl(214.3 31.8% 90%);
+    --sidebar-ring: var(--institutional, #3484a5);
+    --sidebar: hsl(0 0% 99%);
+}
+
+.dark {
+    --institutional: #3484a5;
+    --institutional-hover: #4ea3c7;
+    --institutional-dark: #0b1e27;
+    --institutional-deep: #071319;
+    --institutional-light: #153542;
+    --institutional-border: #22596f;
+
+    /* MODO OSCURO SUAVE, ELEGANTE Y CÁLIDO (MENOS FRÍO, ALTO CONTRASTE Y CONFORT VISUAL) */
+    --background: hsl(220 18% 12%);
+    --foreground: hsl(220 20% 96%);
+    --card: hsl(220 18% 16%);
+    --card-foreground: hsl(220 20% 96%);
+    --popover: hsl(220 18% 16%);
+    --popover-foreground: hsl(220 20% 96%);
+
+    --primary: var(--institutional, #3484a5);
+    --primary-foreground: hsl(0 0% 100%);
+
+    --secondary: hsl(220 16% 22%);
+    --secondary-foreground: hsl(220 20% 94%);
+
+    --muted: hsl(220 16% 20%);
+    --muted-foreground: hsl(220 14% 74%);
+
+    --accent: hsl(220 18% 22%);
+    --accent-foreground: hsl(220 20% 98%);
+
+    --destructive: hsl(350 85% 62%);
+    --destructive-foreground: hsl(0 0% 98%);
+
+    --border: hsl(220 14% 24%);
+    --input: hsl(220 14% 22%);
+    --ring: var(--institutional-hover, #4ea3c7);
+
+    --chart-1: #4ea3c7;
+    --chart-2: #34d399;
+    --chart-3: #fbbf24;
+    --chart-4: #f43f5e;
+    --chart-5: #a78bfa;
+
+    --sidebar-background: hsl(220 18% 12%);
+    --sidebar-foreground: hsl(0 0% 96%);
+    --sidebar-primary: var(--institutional, #3484a5);
+    --sidebar-primary-foreground: hsl(0 0% 100%);
+    --sidebar-accent: hsl(220 16% 20%);
+    --sidebar-accent-foreground: hsl(240 4.8% 96%);
+    --sidebar-border: hsl(220 14% 22%);
+    --sidebar-ring: var(--institutional-hover, #4ea3c7);
+    --sidebar: hsl(220 18% 12.5%);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
