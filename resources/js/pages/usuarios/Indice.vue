@@ -1,0 +1,1290 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import {
+    ArrowUpDown,
+    Award,
+    BookOpen,
+    Check,
+    CheckCircle2,
+    Clock,
+    Filter,
+    GraduationCap,
+    IdCard,
+    Mail,
+    Phone,
+    Plus,
+    QrCode,
+    Search,
+    Shield,
+    ShieldAlert,
+    ShieldCheck,
+    UserCheck,
+    UserCog,
+    Users,
+    X,
+} from '@lucide/vue';
+import { computed, ref } from 'vue';
+import { toast } from 'vue-sonner';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { getInitials } from '@/composables/useInitials';
+import {
+    formatearFecha as formatearFechaSegura,
+    formatearNombrePersona,
+} from '@/lib/formateadores';
+import { obtenerInsigniaRolUsuario } from '@/lib/tema';
+import AppLayout from '@/layouts/AppLayout.vue';
+import type { BreadcrumbItem } from '@/types';
+import type {
+    ElementoUsuarioDirectorio as UserItem,
+    EnlacePaginacion as PaginationLinks,
+} from '@/types/cursos';
+
+interface Props {
+    usuarios: {
+        data: UserItem[];
+        links: PaginationLinks[];
+        current_page: number;
+        last_page: number;
+        total: number;
+        from: number;
+        to: number;
+    };
+    filtros: {
+        busqueda: string;
+        rol: string;
+    };
+    estadisticas: {
+        total: number;
+        administradores: number;
+        docentes: number;
+        participantes: number;
+    };
+    matriz_permisos: Array<{
+        modulo: string;
+        descripcion: string;
+        admin: string;
+        docente: string;
+        participante: string;
+    }>;
+    roles: Array<{
+        valor: string;
+        etiqueta: string;
+        descripcion: string;
+    }>;
+}
+
+const props = defineProps<Props>();
+const users = computed(() => props.usuarios);
+const filters = computed(() => ({
+    search: props.filtros.busqueda,
+    rol: props.filtros.rol,
+}));
+const stats = computed(() => ({
+    total: props.estadisticas.total,
+    admins: props.estadisticas.administradores,
+    docentes: props.estadisticas.docentes,
+    participantes: props.estadisticas.participantes,
+}));
+const permissionsMatrix = computed(() => props.matriz_permisos);
+const roleOptions = computed(() =>
+    props.roles.map((r) => ({
+        value: r.valor,
+        label: r.etiqueta,
+        description: r.descripcion,
+    })),
+);
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Panel Principal', href: '/panel' },
+    { title: 'Usuarios y Roles', href: '/usuarios' },
+];
+
+const activeTab = ref<'directorio' | 'matriz'>('directorio');
+const searchQuery = ref(props.filtros.busqueda || '');
+const selectedRoleFilter = ref(props.filtros.rol || 'all');
+
+// Modal de cambio de rol
+const isRoleModalOpen = ref(false);
+const userToEdit = ref<UserItem | null>(null);
+const newRole = ref<'admin' | 'docente' | 'participante'>('participante');
+const isUpdatingRole = ref(false);
+
+function applyFilters() {
+    router.get(
+        '/usuarios',
+        {
+            busqueda: searchQuery.value ? searchQuery.value : undefined,
+            rol:
+                selectedRoleFilter.value !== 'all' &&
+                selectedRoleFilter.value !== 'todos'
+                    ? selectedRoleFilter.value
+                    : undefined,
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        },
+    );
+}
+
+function clearFilters() {
+    searchQuery.value = '';
+    selectedRoleFilter.value = 'all';
+    applyFilters();
+}
+
+function openRoleModal(user: UserItem) {
+    userToEdit.value = user;
+    newRole.value = (user.rol as any) || 'participante';
+    isRoleModalOpen.value = true;
+}
+
+function saveRoleChange() {
+    if (!userToEdit.value) return;
+
+    isUpdatingRole.value = true;
+    router.put(
+        `/usuarios/${userToEdit.value.id}/rol`,
+        {
+            rol: newRole.value,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                isRoleModalOpen.value = false;
+                userToEdit.value = null;
+                toast.success(
+                    'El rol institucional fue actualizado exitosamente.',
+                );
+            },
+            onError: (errors) => {
+                const msg =
+                    Object.values(errors)[0] || 'Error al actualizar el rol.';
+                toast.error(msg);
+            },
+            onFinish: () => {
+                isUpdatingRole.value = false;
+            },
+        },
+    );
+}
+
+function getFullName(u: UserItem): string {
+    return formatearNombrePersona(u, u.name);
+}
+
+function roleBadge(role: string) {
+    const info = obtenerInsigniaRolUsuario(role);
+    const icons = {
+        admin: ShieldCheck,
+        docente: GraduationCap,
+        participante: UserCheck,
+    } as const;
+    return {
+        label: info.clave === 'admin' ? info.etiquetaCorta : info.etiqueta,
+        class: info.claseInsigniaSolida,
+        icon: icons[info.clave],
+    };
+}
+
+function formatearFecha(dateStr?: string): string {
+    if (!dateStr) return '-';
+    return formatearFechaSegura(dateStr);
+}
+</script>
+
+<template>
+    <AppLayout :breadcrumbs="breadcrumbs">
+        <Head title="Gestión de Usuarios y Roles - SIGC-MDSJ" />
+
+        <div
+            class="mx-auto w-full max-w-7xl min-w-0 space-y-8 overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+        >
+            <!-- HEADER DE SECCIÓN INSTITUCIONAL -->
+            <div
+                class="flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-5 sm:flex-row sm:items-center dark:border-slate-800"
+            >
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <div
+                            class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#3484a5] text-white shadow-sm ring-1 ring-[#3484a5]/30"
+                        >
+                            <ShieldCheck class="size-5 text-amber-300" />
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1
+                                    class="text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white"
+                                >
+                                    Usuarios, Roles y Permisos
+                                </h1>
+                                <span
+                                    class="hidden items-center rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-emerald-950 uppercase sm:inline-flex dark:border-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-200"
+                                >
+                                    Admin Oficial
+                                </span>
+                            </div>
+                            <p
+                                class="text-xs font-medium text-slate-600 sm:text-sm dark:text-slate-400"
+                            >
+                                Control de accesos institucionales, reasignación
+                                de roles y matriz de capacidades SIGC-MDSJ.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SELECTOR DE PESTAÑAS OVALADAS -->
+                <div
+                    class="inline-flex shrink-0 self-start rounded-2xl border border-slate-200 bg-slate-100 p-1 shadow-2xs sm:self-auto dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <button
+                        type="button"
+                        class="flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all"
+                        :class="
+                            activeTab === 'directorio'
+                                ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                        "
+                        @click="activeTab = 'directorio'"
+                    >
+                        <Users class="size-3.5" />
+                        <span>Directorio y Roles</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all"
+                        :class="
+                            activeTab === 'matriz'
+                                ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                        "
+                        @click="activeTab = 'matriz'"
+                    >
+                        <Shield class="size-3.5 text-amber-600" />
+                        <span>Matriz de Permisos</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TARJETAS DE MÉTRICAS INSTITUCIONALES (KPIs) -->
+            <div
+                class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4"
+            >
+                <Card
+                    class="space-y-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-slate-900/60"
+                >
+                    <div class="flex items-center justify-between">
+                        <span
+                            class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                            >Total Usuarios</span
+                        >
+                        <div
+                            class="flex size-8 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                            <Users class="size-4" />
+                        </div>
+                    </div>
+                    <div
+                        class="text-2xl font-black text-slate-950 dark:text-white"
+                    >
+                        {{ stats.total }}
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-400">
+                        Registrados en la plataforma
+                    </p>
+                </Card>
+
+                <Card
+                    class="space-y-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all hover:border-[#3484a5] dark:border-slate-800/90 dark:bg-slate-900/60"
+                >
+                    <div class="flex items-center justify-between">
+                        <span
+                            class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                            >Administradores</span
+                        >
+                        <div
+                            class="flex size-8 items-center justify-center rounded-xl bg-[#3484a5] text-white shadow-xs"
+                        >
+                            <ShieldCheck class="size-4 text-amber-300" />
+                        </div>
+                    </div>
+                    <div
+                        class="text-2xl font-black text-slate-950 dark:text-white"
+                    >
+                        {{ stats.admins }}
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Control total del sistema
+                    </p>
+                </Card>
+
+                <Card
+                    class="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20"
+                >
+                    <div class="flex items-center justify-between">
+                        <span
+                            class="text-xs font-bold text-amber-950 dark:text-amber-300"
+                            >Docentes / Ponentes</span
+                        >
+                        <div
+                            class="flex size-8 items-center justify-center rounded-xl bg-amber-700 text-white"
+                        >
+                            <GraduationCap class="size-4 text-white" />
+                        </div>
+                    </div>
+                    <div
+                        class="text-2xl font-black text-amber-950 dark:text-amber-200"
+                    >
+                        {{ stats.docentes }}
+                    </div>
+                    <p class="text-[11px] text-amber-800 dark:text-amber-400">
+                        Gestores de capacitaciones
+                    </p>
+                </Card>
+
+                <Card
+                    class="space-y-2 rounded-2xl border border-blue-200 bg-blue-50/40 p-5 shadow-xs dark:border-blue-900/40 dark:bg-blue-950/20"
+                >
+                    <div class="flex items-center justify-between">
+                        <span
+                            class="text-xs font-bold text-blue-950 dark:text-blue-300"
+                            >Participantes</span
+                        >
+                        <div
+                            class="flex size-8 items-center justify-center rounded-xl bg-blue-800 text-white"
+                        >
+                            <UserCheck class="size-4 text-white" />
+                        </div>
+                    </div>
+                    <div
+                        class="text-2xl font-black text-blue-950 dark:text-blue-200"
+                    >
+                        {{ stats.participantes }}
+                    </div>
+                    <p class="text-[11px] text-blue-800 dark:text-blue-400">
+                        Alumnos y beneficiarios
+                    </p>
+                </Card>
+            </div>
+
+            <!-- CONTENIDO PESTAÑA 1: DIRECTORIO DE USUARIOS Y ASIGNACIÓN DE ROLES -->
+            <div v-if="activeTab === 'directorio'" class="space-y-6">
+                <!-- Barra de Búsqueda y Filtros Unificada -->
+                <div class="flex flex-col gap-3 sm:flex-row">
+                    <div class="relative flex-1">
+                        <Search
+                            class="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
+                        />
+                        <Input
+                            v-model="searchQuery"
+                            placeholder="Buscar por DNI, nombres, apellidos o correo electrónico institucional..."
+                            class="h-10 rounded-xl border-slate-200 bg-white pl-10 text-xs font-medium sm:text-sm dark:border-slate-800 dark:bg-slate-900"
+                            @keydown.enter="applyFilters"
+                        />
+                    </div>
+
+                    <div class="w-full shrink-0 sm:w-56">
+                        <Select
+                            v-model="selectedRoleFilter"
+                            @update:model-value="applyFilters"
+                        >
+                            <SelectTrigger
+                                class="h-10 w-full rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
+                            >
+                                <SelectValue placeholder="Filtrar por Rol" />
+                            </SelectTrigger>
+                            <SelectContent class="rounded-2xl">
+                                <SelectItem value="all"
+                                    >Todos los Roles</SelectItem
+                                >
+                                <SelectItem value="admin"
+                                    >Administrador</SelectItem
+                                >
+                                <SelectItem value="docente"
+                                    >Docente / Instructor</SelectItem
+                                >
+                                <SelectItem value="participante"
+                                    >Participante / Alumno</SelectItem
+                                >
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <Button
+                        type="button"
+                        class="h-10 cursor-pointer rounded-xl bg-[#3484a5] px-5 text-xs font-extrabold text-white shadow-xs hover:bg-[#153542]"
+                        @click="applyFilters"
+                    >
+                        Filtrar
+                    </Button>
+
+                    <Button
+                        v-if="filters.search || filters.rol !== 'all'"
+                        variant="outline"
+                        type="button"
+                        class="h-10 cursor-pointer rounded-lg border-slate-300 text-xs font-bold dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        @click="clearFilters"
+                    >
+                        Limpiar
+                    </Button>
+                </div>
+
+                <!-- Tabla de Usuarios con Bordes Ovalados y Responsive -->
+                <Card
+                    class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="w-full text-left text-xs">
+                            <thead
+                                class="border-b border-slate-200 bg-slate-50/90 font-extrabold tracking-wider text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
+                            >
+                                <tr>
+                                    <th class="px-5 py-3.5">
+                                        Usuario e Identificación
+                                    </th>
+                                    <th class="px-4 py-3.5">
+                                        Rol Institucional
+                                    </th>
+                                    <th class="px-4 py-3.5">Contacto</th>
+                                    <th class="px-4 py-3.5 text-center">
+                                        Actividad
+                                    </th>
+                                    <th class="px-4 py-3.5 text-center">
+                                        Registro
+                                    </th>
+                                    <th class="px-5 py-3.5 text-right">
+                                        Acción
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody
+                                class="divide-y divide-slate-100 dark:divide-slate-800/80"
+                            >
+                                <tr
+                                    v-for="u in users.data"
+                                    :key="u.id"
+                                    class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                >
+                                    <!-- Usuario e Identificación -->
+                                    <td class="px-5 py-4">
+                                        <div class="flex items-center gap-3">
+                                            <Avatar
+                                                class="size-9 shrink-0 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+                                            >
+                                                <AvatarFallback
+                                                    class="bg-[#3484a5] text-xs font-black text-white"
+                                                >
+                                                    {{ getInitials(u.name) }}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div class="min-w-0">
+                                                <div
+                                                    class="truncate text-xs font-black text-slate-900 sm:text-sm dark:text-white"
+                                                >
+                                                    {{ getFullName(u) }}
+                                                </div>
+                                                <div
+                                                    class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400"
+                                                >
+                                                    <span
+                                                        v-if="u.dni"
+                                                        class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                                    >
+                                                        DNI: {{ u.dni }}
+                                                    </span>
+                                                    <span
+                                                        v-else
+                                                        class="text-slate-400 italic"
+                                                        >Sin DNI
+                                                        registrado</span
+                                                    >
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Rol Institucional -->
+                                    <td class="px-4 py-4 whitespace-nowrap">
+                                        <Badge
+                                            :class="roleBadge(u.rol).class"
+                                            class="rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wide uppercase"
+                                        >
+                                            <component
+                                                :is="roleBadge(u.rol).icon"
+                                                class="mr-1 size-3"
+                                            />
+                                            <span>{{
+                                                roleBadge(u.rol).label
+                                            }}</span>
+                                        </Badge>
+                                    </td>
+
+                                    <!-- Contacto -->
+                                    <td
+                                        class="px-4 py-4 whitespace-nowrap text-slate-600 dark:text-slate-400"
+                                    >
+                                        <div class="space-y-0.5">
+                                            <div
+                                                class="flex max-w-[200px] items-center gap-1.5 truncate font-medium"
+                                                :title="u.email"
+                                            >
+                                                <Mail
+                                                    class="size-3 shrink-0 text-slate-400"
+                                                />
+                                                <span>{{ u.email }}</span>
+                                            </div>
+                                            <div
+                                                v-if="u.telefono"
+                                                class="flex items-center gap-1.5 text-[11px]"
+                                            >
+                                                <Phone
+                                                    class="size-3 shrink-0 text-slate-400"
+                                                />
+                                                <span>{{ u.telefono }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Actividad Institucional -->
+                                    <td
+                                        class="px-4 py-4 text-center whitespace-nowrap"
+                                    >
+                                        <div
+                                            v-if="u.rol === 'docente'"
+                                            class="font-bold text-amber-800 dark:text-amber-400"
+                                        >
+                                            {{ u.cursos_dictados_count ?? 0 }}
+                                            capacitaciones dictadas
+                                        </div>
+                                        <div
+                                            v-else-if="u.rol === 'admin'"
+                                            class="font-black text-[#3484a5] dark:text-[#88c0d7]"
+                                        >
+                                            Administrador General
+                                        </div>
+                                        <div
+                                            v-else
+                                            class="font-bold text-blue-800 dark:text-blue-400"
+                                        >
+                                            {{ u.inscripciones_count ?? 0 }}
+                                            cursos matriculados
+                                        </div>
+                                    </td>
+
+                                    <!-- Fecha de Registro -->
+                                    <td
+                                        class="px-4 py-4 text-center font-mono text-[11px] whitespace-nowrap text-slate-500"
+                                    >
+                                        {{ formatearFecha(u.created_at) }}
+                                    </td>
+
+                                    <!-- Acción: Gestionar Rol -->
+                                    <td
+                                        class="px-5 py-4 text-right whitespace-nowrap"
+                                    >
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            class="cursor-pointer rounded-lg border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#153542]/40"
+                                            @click="openRoleModal(u)"
+                                        >
+                                            <UserCog
+                                                class="mr-1 size-3.5 text-[#296d88] dark:text-[#88c0d7]"
+                                            />
+                                            <span>Cambiar Rol</span>
+                                        </Button>
+                                    </td>
+                                </tr>
+
+                                <tr v-if="users.data.length === 0">
+                                    <td
+                                        colspan="6"
+                                        class="space-y-2 p-12 text-center text-slate-500"
+                                    >
+                                        <Users
+                                            class="mx-auto size-10 text-slate-300 dark:text-slate-700"
+                                        />
+                                        <p class="text-sm font-bold">
+                                            No se encontraron usuarios
+                                            registrados con los filtros
+                                            seleccionados.
+                                        </p>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            class="mt-2 cursor-pointer rounded-xl"
+                                            @click="clearFilters"
+                                        >
+                                            Limpiar Filtros
+                                        </Button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Vista en Tarjetas para Móvil -->
+                    <div
+                        class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80"
+                    >
+                        <div
+                            v-for="u in users.data"
+                            :key="`mobile-${u.id}`"
+                            class="space-y-3 p-4"
+                        >
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <Avatar
+                                        class="size-10 shrink-0 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
+                                    >
+                                        <AvatarFallback
+                                            class="bg-[#3484a5] text-xs font-black text-white"
+                                        >
+                                            {{ getInitials(u.name) }}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div class="min-w-0">
+                                        <p
+                                            class="truncate text-sm font-black text-slate-900 dark:text-white"
+                                        >
+                                            {{ getFullName(u) }}
+                                        </p>
+                                        <div
+                                            class="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400"
+                                        >
+                                            <span
+                                                v-if="u.dni"
+                                                class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                            >
+                                                DNI: {{ u.dni }}
+                                            </span>
+                                            <span
+                                                v-else
+                                                class="text-slate-400 italic"
+                                                >Sin DNI registrado</span
+                                            >
+                                        </div>
+                                    </div>
+                                </div>
+                                <Badge
+                                    :class="roleBadge(u.rol).class"
+                                    class="shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wide uppercase"
+                                >
+                                    <component
+                                        :is="roleBadge(u.rol).icon"
+                                        class="mr-1 size-3"
+                                    />
+                                    <span>{{ roleBadge(u.rol).label }}</span>
+                                </Badge>
+                            </div>
+
+                            <div
+                                class="space-y-1 text-xs text-slate-600 dark:text-slate-400"
+                            >
+                                <div class="flex items-center gap-1.5">
+                                    <Mail
+                                        class="size-3.5 shrink-0 text-slate-400"
+                                    />
+                                    <span class="truncate">{{ u.email }}</span>
+                                </div>
+                                <div
+                                    v-if="u.telefono"
+                                    class="flex items-center gap-1.5 text-[11px]"
+                                >
+                                    <Phone
+                                        class="size-3.5 shrink-0 text-slate-400"
+                                    />
+                                    <span>{{ u.telefono }}</span>
+                                </div>
+                            </div>
+
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-slate-950/60"
+                            >
+                                <div
+                                    v-if="u.rol === 'docente'"
+                                    class="font-bold text-amber-800 dark:text-amber-400"
+                                >
+                                    {{ u.cursos_dictados_count ?? 0 }}
+                                    capacitaciones dictadas
+                                </div>
+                                <div
+                                    v-else-if="u.rol === 'admin'"
+                                    class="font-black text-[#3484a5] dark:text-[#88c0d7]"
+                                >
+                                    Administrador General
+                                </div>
+                                <div
+                                    v-else
+                                    class="font-bold text-blue-800 dark:text-blue-400"
+                                >
+                                    {{ u.inscripciones_count ?? 0 }} cursos
+                                    matriculados
+                                </div>
+                                <span
+                                    class="font-mono text-[11px] text-slate-500"
+                                >
+                                    {{ formatearFecha(u.created_at) }}
+                                </span>
+                            </div>
+
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                class="min-h-11 w-full cursor-pointer rounded-lg border-slate-300 text-xs font-bold hover:border-sky-300 hover:bg-sky-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#153542]/40"
+                                @click="openRoleModal(u)"
+                            >
+                                <UserCog
+                                    class="mr-1.5 size-4 text-[#296d88] dark:text-[#88c0d7]"
+                                />
+                                <span>Cambiar Rol</span>
+                            </Button>
+                        </div>
+
+                        <div
+                            v-if="users.data.length === 0"
+                            class="space-y-2 p-10 text-center text-slate-500"
+                        >
+                            <Users
+                                class="mx-auto size-10 text-slate-300 dark:text-slate-700"
+                            />
+                            <p class="text-sm font-bold">
+                                No se encontraron usuarios registrados con los
+                                filtros seleccionados.
+                            </p>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                class="mt-2 min-h-10 cursor-pointer rounded-xl"
+                                @click="clearFilters"
+                            >
+                                Limpiar Filtros
+                            </Button>
+                        </div>
+                    </div>
+
+                    <!-- Paginación -->
+                    <div
+                        v-if="users.links.length > 3"
+                        class="flex flex-col gap-3 border-t border-slate-100 p-4 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
+                    >
+                        <div
+                            class="text-center font-medium text-slate-500 sm:text-left"
+                        >
+                            Mostrando {{ users.from }} a {{ users.to }} de
+                            {{ users.total }} usuarios
+                        </div>
+                        <div
+                            class="flex flex-wrap items-center justify-center gap-1"
+                        >
+                            <template v-for="(link, i) in users.links" :key="i">
+                                <Button
+                                    v-if="link.url"
+                                    as-child
+                                    size="sm"
+                                    :variant="
+                                        link.active ? 'default' : 'outline'
+                                    "
+                                    class="min-h-10 min-w-10 rounded-lg px-2.5 text-xs font-bold sm:min-h-8 sm:min-w-8 sm:px-2"
+                                    :class="
+                                        link.active
+                                            ? 'bg-[#3484a5] text-white'
+                                            : ''
+                                    "
+                                >
+                                    <Link
+                                        :href="link.url"
+                                        preserve-scroll
+                                        v-html="link.label"
+                                    />
+                                </Button>
+                                <span
+                                    v-else
+                                    class="flex min-h-10 min-w-10 items-center justify-center px-2 text-xs text-slate-300 sm:min-h-8 sm:min-w-8"
+                                    v-html="link.label"
+                                />
+                            </template>
+                        </div>
+                    </div>
+                </Card>
+            </div>
+
+            <!-- CONTENIDO PESTAÑA 2: MATRIZ OFICIAL DE ROLES Y PERMISOS -->
+            <div v-else-if="activeTab === 'matriz'" class="space-y-6">
+                <!-- Tarjeta de Introducción Institucional -->
+                <Card
+                    class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/60"
+                >
+                    <div class="flex items-center gap-2">
+                        <ShieldCheck
+                            class="size-5 text-[#3484a5] dark:text-[#88c0d7]"
+                        />
+                        <h2
+                            class="text-base font-black text-slate-950 dark:text-white"
+                        >
+                            Políticas de Control de Acceso Basadas en Roles
+                            (RBAC) - SIGC-MDSJ
+                        </h2>
+                    </div>
+                    <p
+                        class="text-xs leading-relaxed font-medium text-slate-600 dark:text-slate-400"
+                    >
+                        El Sistema Integral de Gestión de Capacitaciones cuenta
+                        con tres roles institucionales rigurosamente definidos
+                        conforme al modelo de seguridad y proceso de desarrollo
+                        académico. A continuación se desglosan los privilegios
+                        asignados a cada función.
+                    </p>
+                </Card>
+
+                <!-- Resumen Visual de los 3 Roles -->
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <Card
+                        class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-[#3484a5] dark:border-slate-800 dark:bg-slate-900"
+                    >
+                        <div class="flex items-center gap-2.5">
+                            <div
+                                class="flex size-8 items-center justify-center rounded-xl bg-[#3484a5] text-white shadow-xs"
+                            >
+                                <ShieldCheck class="size-4 text-amber-300" />
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-sm font-black text-slate-900 dark:text-white"
+                                >
+                                    Administrador
+                                </h3>
+                                <span
+                                    class="text-[10px] font-bold text-[#3484a5] uppercase dark:text-[#badbe9]"
+                                    >Nivel Superior</span
+                                >
+                            </div>
+                        </div>
+                        <p
+                            class="text-xs leading-relaxed text-slate-600 dark:text-slate-400"
+                        >
+                            Supervisa globalmente todas las capacitaciones de la
+                            institución, administra roles de usuario, emite
+                            actas y certificados oficiales, y posee control
+                            absoluto sobre los cursos y padrones.
+                        </p>
+                    </Card>
+
+                    <Card
+                        class="space-y-3 rounded-2xl border border-amber-200 bg-white p-5 shadow-xs dark:border-amber-900/60 dark:bg-slate-900"
+                    >
+                        <div class="flex items-center gap-2.5">
+                            <div
+                                class="flex size-8 items-center justify-center rounded-xl bg-amber-700 text-white"
+                            >
+                                <GraduationCap class="size-4 text-white" />
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-sm font-black text-slate-900 dark:text-white"
+                                >
+                                    Docente / Instructor
+                                </h3>
+                                <span
+                                    class="text-[10px] font-bold text-amber-700 uppercase dark:text-amber-400"
+                                    >Facultad Académica</span
+                                >
+                            </div>
+                        </div>
+                        <p
+                            class="text-xs leading-relaxed text-slate-600 dark:text-slate-400"
+                        >
+                            Imparte los cursos asignados, proyecta códigos QR en
+                            pantalla para asistencia en tiempo real, registra
+                            asistencia manual, califica alumnos y cierra actas
+                            de sus cursos a cargo.
+                        </p>
+                    </Card>
+
+                    <Card
+                        class="space-y-3 rounded-2xl border border-blue-200 bg-white p-5 shadow-xs dark:border-blue-900/60 dark:bg-slate-900"
+                    >
+                        <div class="flex items-center gap-2.5">
+                            <div
+                                class="flex size-8 items-center justify-center rounded-xl bg-blue-800 text-white"
+                            >
+                                <UserCheck class="size-4 text-white" />
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-sm font-black text-slate-900 dark:text-white"
+                                >
+                                    Participante / Alumno
+                                </h3>
+                                <span
+                                    class="text-[10px] font-bold text-blue-700 uppercase dark:text-blue-400"
+                                    >Beneficiario Formativo</span
+                                >
+                            </div>
+                        </div>
+                        <p
+                            class="text-xs leading-relaxed text-slate-600 dark:text-slate-400"
+                        >
+                            Se inscribe en cursos con vacantes, porta su
+                            Credencial QR para el escaneo presencial en aula,
+                            consulta su porcentaje de asistencia y récord de
+                            notas, y descarga sus diplomas verificados.
+                        </p>
+                    </Card>
+                </div>
+
+                <!-- Tabla Comparativa Detallada de Permisos por Módulo -->
+                <Card
+                    class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <CardHeader
+                        class="border-b border-slate-100 p-5 dark:border-slate-800"
+                    >
+                        <CardTitle
+                            class="text-sm font-black text-slate-900 dark:text-white"
+                        >
+                            Matriz de Permisos por Módulo Académico
+                        </CardTitle>
+                        <CardDescription class="text-xs text-slate-500">
+                            Detalle exhaustivo de capacidades y restricciones
+                            operativas por cada rol del sistema.
+                        </CardDescription>
+                    </CardHeader>
+                    <div class="hidden overflow-x-auto md:block">
+                        <table class="w-full text-left text-xs">
+                            <thead
+                                class="border-b border-slate-200 bg-slate-50/90 font-extrabold tracking-wider text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
+                            >
+                                <tr>
+                                    <th class="w-1/4 px-5 py-3.5">
+                                        Módulo del Sistema
+                                    </th>
+                                    <th class="w-1/4 px-4 py-3.5">
+                                        Administrador
+                                    </th>
+                                    <th class="w-1/4 px-4 py-3.5">
+                                        Docente / Instructor
+                                    </th>
+                                    <th class="w-1/4 px-5 py-3.5">
+                                        Participante / Alumno
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody
+                                class="divide-y divide-slate-100 dark:divide-slate-800/80"
+                            >
+                                <tr
+                                    v-for="(row, idx) in permissionsMatrix"
+                                    :key="idx"
+                                    class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                >
+                                    <td class="px-5 py-4">
+                                        <div
+                                            class="text-xs font-black text-slate-900 sm:text-sm dark:text-white"
+                                        >
+                                            {{ row.modulo }}
+                                        </div>
+                                        <div
+                                            class="mt-0.5 text-[11px] leading-relaxed text-slate-500"
+                                        >
+                                            {{ row.descripcion }}
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div
+                                            class="flex items-start gap-1.5 font-bold text-sky-950 dark:text-sky-200"
+                                        >
+                                            <CheckCircle2
+                                                class="mt-0.5 size-4 shrink-0 text-emerald-600"
+                                            />
+                                            <span>{{ row.admin }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div
+                                            class="flex items-start gap-1.5 font-bold text-amber-950 dark:text-amber-200"
+                                        >
+                                            <CheckCircle2
+                                                class="mt-0.5 size-4 shrink-0 text-amber-600"
+                                            />
+                                            <span>{{ row.docente }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <div
+                                            class="flex items-start gap-1.5 font-medium text-slate-700 dark:text-slate-300"
+                                        >
+                                            <CheckCircle2
+                                                class="mt-0.5 size-4 shrink-0 text-blue-600"
+                                            />
+                                            <span>{{ row.participante }}</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Vista en Tarjetas Móvil de Matriz RBAC -->
+                    <div
+                        class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80"
+                    >
+                        <div
+                            v-for="(row, idx) in permissionsMatrix"
+                            :key="`mobile-rbac-${idx}`"
+                            class="space-y-3 p-4 text-xs"
+                        >
+                            <div>
+                                <div
+                                    class="text-sm font-black text-slate-900 dark:text-white"
+                                >
+                                    {{ row.modulo }}
+                                </div>
+                                <div
+                                    class="mt-0.5 text-[11px] leading-relaxed text-slate-500"
+                                >
+                                    {{ row.descripcion }}
+                                </div>
+                            </div>
+                            <div
+                                class="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-950/60"
+                            >
+                                <div class="flex items-start gap-2">
+                                    <CheckCircle2
+                                        class="mt-0.5 size-4 shrink-0 text-emerald-600"
+                                    />
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-black tracking-wider text-slate-500 uppercase"
+                                            >Administrador</span
+                                        >
+                                        <span
+                                            class="font-bold text-sky-950 dark:text-sky-200"
+                                            >{{ row.admin }}</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <CheckCircle2
+                                        class="mt-0.5 size-4 shrink-0 text-amber-600"
+                                    />
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-black tracking-wider text-slate-500 uppercase"
+                                            >Docente / Instructor</span
+                                        >
+                                        <span
+                                            class="font-bold text-amber-950 dark:text-amber-200"
+                                            >{{ row.docente }}</span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <CheckCircle2
+                                        class="mt-0.5 size-4 shrink-0 text-blue-600"
+                                    />
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-black tracking-wider text-slate-500 uppercase"
+                                            >Participante / Alumno</span
+                                        >
+                                        <span
+                                            class="font-medium text-slate-700 dark:text-slate-300"
+                                            >{{ row.participante }}</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </Card>
+            </div>
+        </div>
+
+        <!-- MODAL DE CAMBIO DE ROL INSTITUCIONAL CON BORDES OVALADOS -->
+        <Dialog v-model:open="isRoleModalOpen">
+            <DialogContent
+                class="max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950"
+            >
+                <DialogHeader class="space-y-1">
+                    <DialogTitle
+                        class="flex items-center gap-2 text-base font-black text-slate-950 dark:text-white"
+                    >
+                        <UserCog
+                            class="size-5 text-[#3484a5] dark:text-[#88c0d7]"
+                        />
+                        Reasignar Rol Institucional
+                    </DialogTitle>
+                    <DialogDescription
+                        class="text-xs font-medium text-slate-600 dark:text-slate-400"
+                    >
+                        Actualiza los privilegios y nivel de acceso para este
+                        usuario en el sistema SIGC-MDSJ.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div v-if="userToEdit" class="space-y-4 pt-1">
+                    <!-- Ficha del Usuario -->
+                    <div
+                        class="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900"
+                    >
+                        <div
+                            class="text-sm font-black text-slate-900 dark:text-white"
+                        >
+                            {{ getFullName(userToEdit) }}
+                        </div>
+                        <div class="font-mono text-xs text-slate-500">
+                            {{ userToEdit.email }}
+                            <span v-if="userToEdit.dni"
+                                >• DNI: {{ userToEdit.dni }}</span
+                            >
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <span class="text-[11px] font-bold text-slate-500"
+                                >Rol actual:</span
+                            >
+                            <Badge
+                                :class="roleBadge(userToEdit.rol).class"
+                                class="rounded-full border px-2 py-0.5 text-[10px] font-black uppercase"
+                            >
+                                {{ roleBadge(userToEdit.rol).label }}
+                            </Badge>
+                        </div>
+                    </div>
+
+                    <!-- Selector de Nuevo Rol -->
+                    <div class="space-y-2">
+                        <label
+                            class="text-xs font-black text-slate-800 dark:text-slate-200"
+                        >
+                            Nuevo Rol a Asignar:
+                        </label>
+                        <Select v-model="newRole">
+                            <SelectTrigger
+                                class="h-10 w-full rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
+                            >
+                                <SelectValue placeholder="Seleccione un rol" />
+                            </SelectTrigger>
+                            <SelectContent class="rounded-2xl">
+                                <SelectItem value="admin">
+                                    <div class="flex items-center gap-2">
+                                        <ShieldCheck
+                                            class="size-4 text-[#3484a5]"
+                                        />
+                                        <span
+                                            >Administrador (Control Total)</span
+                                        >
+                                    </div>
+                                </SelectItem>
+                                <SelectItem value="docente">
+                                    <div class="flex items-center gap-2">
+                                        <GraduationCap
+                                            class="size-4 text-amber-600"
+                                        />
+                                        <span
+                                            >Docente / Instructor (Gestión de
+                                            Cursos)</span
+                                        >
+                                    </div>
+                                </SelectItem>
+                                <SelectItem value="participante">
+                                    <div class="flex items-center gap-2">
+                                        <UserCheck
+                                            class="size-4 text-blue-600"
+                                        />
+                                        <span
+                                            >Participante / Alumno (Inscripción
+                                            y Asistencia)</span
+                                        >
+                                    </div>
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <!-- Explicación del Rol Seleccionado -->
+                    <div
+                        class="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300"
+                    >
+                        <div class="flex items-center gap-1.5 font-bold">
+                            <ShieldAlert class="size-3.5" />
+                            <span>Implicancia de Seguridad:</span>
+                        </div>
+                        <p
+                            v-if="newRole === 'admin'"
+                            class="text-[11px] leading-relaxed"
+                        >
+                            Tendrá acceso a la creación y eliminación de cursos,
+                            actas de notas, asignación de roles y
+                            configuraciones avanzadas.
+                        </p>
+                        <p
+                            v-else-if="newRole === 'docente'"
+                            class="text-[11px] leading-relaxed"
+                        >
+                            Podrá ser asignado como titular de cursos, proyectar
+                            el QR de asistencia en aula y asentar notas en
+                            actas.
+                        </p>
+                        <p v-else class="text-[11px] leading-relaxed">
+                            Podrá matricularse en cursos abiertos, portar su
+                            credencial QR y consultar sus notas y diplomas.
+                        </p>
+                    </div>
+                </div>
+
+                <DialogFooter class="flex gap-2 pt-2 sm:justify-end">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        class="cursor-pointer rounded-xl text-xs font-bold"
+                        :disabled="isUpdatingRole"
+                        @click="isRoleModalOpen = false"
+                    >
+                        Cancelar
+                    </Button>
+                    <Button
+                        type="button"
+                        class="cursor-pointer rounded-xl bg-[#3484a5] px-4 text-xs font-extrabold text-white shadow-xs hover:bg-[#153542]"
+                        :disabled="isUpdatingRole"
+                        @click="saveRoleChange"
+                    >
+                        <Check v-if="!isUpdatingRole" class="mr-1 size-3.5" />
+                        <span>{{
+                            isUpdatingRole ? 'Guardando...' : 'Confirmar Rol'
+                        }}</span>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    </AppLayout>
+</template>
