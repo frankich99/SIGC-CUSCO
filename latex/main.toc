@@ -72,11 +72,11 @@
 \contentsline {section}{\numberline {V}Resultados y conclusiones}{34}{section.5}%
 \contentsline {subsection}{\numberline {5.1}Resultados obtenidos y cumplimiento de los objetivos planteados}{34}{subsection.5.1}%
 \contentsline {paragraph}{Métricas verificadas de aseguramiento de calidad.}{34}{section*.30}%
-\contentsline {subsection}{\numberline {5.2}Grado de cumplimiento del Product Backlog}{34}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.2}Grado de cumplimiento del Product Backlog}{35}{subsection.5.2}%
 \contentsline {subsection}{\numberline {5.3}Evaluación del impacto de la solución (Atributo AG-C01)}{35}{subsection.5.3}%
 \contentsline {subsection}{\numberline {5.4}Dificultades, riesgos encontrados y medidas de mitigación aplicadas}{37}{subsection.5.4}%
 \contentsline {subsection}{\numberline {5.5}Conclusiones generales}{37}{subsection.5.5}%
-\contentsline {subsection}{\numberline {5.6}Recomendaciones para futuros desarrollos o mantenimiento}{37}{subsection.5.6}%
+\contentsline {subsection}{\numberline {5.6}Recomendaciones para futuros desarrollos o mantenimiento}{38}{subsection.5.6}%
 \contentsline {section}{\numberline {VI}Manual de usuario básico}{39}{section.6}%
 \contentsline {subsection}{\numberline {6.1}Requisitos de instalación o acceso al sistema}{39}{subsection.6.1}%
 \contentsline {subsection}{\numberline {6.2}Descripción de módulos o pantallas principales}{39}{subsection.6.2}%
@@ -91,5 +91,7 @@
 \contentsline {subsection}{\numberline {7.4}Retroalimentación y validación funcional con usuarios}{43}{subsection.7.4}%
 \contentsline {subsection}{\numberline {7.5}Matriz de riesgos identificados y medidas de mitigación}{44}{subsection.7.5}%
 \contentsline {subsection}{\numberline {7.6}Checklist de cumplimiento legal y de seguridad}{45}{subsection.7.6}%
-\contentsline {subsection}{\numberline {7.7}Cronograma real versus planificado}{45}{subsection.7.7}%
-\contentsline {subsection}{\numberline {7.8}Mapeo explícito Proyecto -- Rúbrica Analítica AG-C01}{45}{subsection.7.8}%
+\contentsline {subsection}{\numberline {7.7}Análisis de vulnerabilidades con OWASP ZAP y plan de mitigación}{45}{subsection.7.7}%
+\contentsline {paragraph}{Plan de mitigación, endurecimiento adicional y verificación.}{46}{section*.38}%
+\contentsline {subsection}{\numberline {7.8}Cronograma real versus planificado}{48}{subsection.7.8}%
+\contentsline {subsection}{\numberline {7.9}Mapeo explícito Proyecto -- Rúbrica Analítica AG-C01}{48}{subsection.7.9}%

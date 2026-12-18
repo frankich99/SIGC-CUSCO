@@ -55,97 +55,107 @@ class ControladorPanel extends Controller
             ->take(6)
             ->get();
 
-        $pdpTotal = Curso::whereNotNull('codigo_pdp')->count();
-        $pdpConcluidos = Curso::whereNotNull('codigo_pdp')
-            ->where('estado', EstadoCurso::Concluido->value)
-            ->count();
-        $tasaEjecucionPdp = $pdpTotal > 0 ? round(($pdpConcluidos / $pdpTotal) * 100, 1) : 0.0;
+        $esGestorODocente = $usuario->esAdmin() || $usuario->esDocente();
+        $metricasPdp = null;
+        $metricasReporte = null;
 
-        $metricasPdp = [
-            'pdp_total' => $pdpTotal,
-            'pdp_concluidos' => $pdpConcluidos,
-            'tasa_ejecucion_pdp' => $tasaEjecucionPdp,
-            'presupuesto_asignado' => (float) Curso::sum('presupuesto_asignado'),
-            'presupuesto_ejecutado' => (float) Curso::sum('presupuesto_ejecutado'),
-            'horas_totales_formacion' => (int) Curso::sum('horas'),
-            'desglose_unidades' => Inscripcion::whereNotNull('unidad_organica')
-                ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
+        if ($esGestorODocente) {
+            $pdpTotal = Curso::whereNotNull('codigo_pdp')->count();
+            $pdpConcluidos = Curso::whereNotNull('codigo_pdp')
+                ->where('estado', EstadoCurso::Concluido->value)
+                ->count();
+            $tasaEjecucionPdp = $pdpTotal > 0 ? round(($pdpConcluidos / $pdpTotal) * 100, 1) : 0.0;
+
+            $metricasPdp = [
+                'pdp_total' => $pdpTotal,
+                'pdp_concluidos' => $pdpConcluidos,
+                'tasa_ejecucion_pdp' => $tasaEjecucionPdp,
+                'presupuesto_asignado' => (float) Curso::sum('presupuesto_asignado'),
+                'presupuesto_ejecutado' => (float) Curso::sum('presupuesto_ejecutado'),
+                'horas_totales_formacion' => (int) Curso::sum('horas'),
+                'desglose_unidades' => Inscripcion::whereNotNull('unidad_organica')
+                    ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
+                    ->toBase()
+                    ->selectRaw('unidad_organica, count(*) as total')
+                    ->groupBy('unidad_organica')
+                    ->orderByDesc('total')
+                    ->take(6)
+                    ->get(),
+                'desglose_modalidad' => Curso::query()
+                    ->toBase()
+                    ->selectRaw('modalidad, count(*) as total')
+                    ->groupBy('modalidad')
+                    ->get(),
+            ];
+
+            $consultaAlcanceCursos = Curso::query()
+                ->when($usuario->esDocente(), fn ($consulta) => $consulta->where('docente_id', $usuario->id));
+
+            $idsCursosAlcance = (clone $consultaAlcanceCursos)->pluck('id');
+
+            $consultaInscripcionesActivas = Inscripcion::query()
+                ->whereIn('curso_id', $idsCursosAlcance)
+                ->where('estado', '!=', EstadoInscripcion::Cancelado->value);
+
+            $totalParticipantes = (clone $consultaInscripcionesActivas)->count();
+            $participantesUnicos = (clone $consultaInscripcionesActivas)->distinct('dni')->count('dni');
+            $cantidadAprobados = (clone $consultaInscripcionesActivas)->where('estado', EstadoInscripcion::Aprobado->value)->count();
+            $cantidadReprobados = (clone $consultaInscripcionesActivas)->where('estado', EstadoInscripcion::Reprobado->value)->count();
+            $cantidadEvaluados = $cantidadAprobados + $cantidadReprobados;
+            $tasaAprobacion = $cantidadEvaluados > 0 ? round(($cantidadAprobados / $cantidadEvaluados) * 100, 1) : 0.0;
+            $certificadosEmitidos = (clone $consultaInscripcionesActivas)->whereNotNull('codigo_certificado')->count();
+
+            $totalSesionesPosibles = (int) Inscripcion::query()
+                ->join('cursos', 'cursos.id', '=', 'inscripciones.curso_id')
+                ->whereIn('inscripciones.curso_id', $idsCursosAlcance)
+                ->where('inscripciones.estado', '!=', EstadoInscripcion::Cancelado->value)
+                ->selectRaw('COALESCE(SUM(CASE WHEN cursos.total_sesiones > 0 THEN cursos.total_sesiones ELSE 4 END), 0) as total_posible')
+                ->value('total_posible');
+
+            $asistenciasContabilizadas = RegistroAsistencia::query()
+                ->whereIn('curso_id', $idsCursosAlcance)
+                ->whereIn('estado', EstadoAsistencia::valoresContabilizados())
+                ->whereHas('inscripcion', fn ($consulta) => $consulta->where('estado', '!=', EstadoInscripcion::Cancelado->value))
+                ->count();
+
+            $tasaAsistenciaPromedio = $totalSesionesPosibles > 0
+                ? min(100.0, round(($asistenciasContabilizadas / $totalSesionesPosibles) * 100, 1))
+                : 0.0;
+
+            $conteoPorEstado = (clone $consultaAlcanceCursos)
                 ->toBase()
-                ->selectRaw('unidad_organica, count(*) as total')
-                ->groupBy('unidad_organica')
-                ->orderByDesc('total')
-                ->take(6)
-                ->get(),
-            'desglose_modalidad' => Curso::query()
-                ->toBase()
-                ->selectRaw('modalidad, count(*) as total')
-                ->groupBy('modalidad')
-                ->get(),
-        ];
+                ->selectRaw('estado, count(*) as total')
+                ->groupBy('estado')
+                ->pluck('total', 'estado');
 
-        $consultaAlcanceCursos = Curso::query()
-            ->when($usuario->esDocente(), fn ($consulta) => $consulta->where('docente_id', $usuario->id));
-
-        $idsCursosAlcance = (clone $consultaAlcanceCursos)->pluck('id');
-
-        $consultaInscripcionesActivas = Inscripcion::query()
-            ->whereIn('curso_id', $idsCursosAlcance)
-            ->where('estado', '!=', EstadoInscripcion::Cancelado->value);
-
-        $totalParticipantes = (clone $consultaInscripcionesActivas)->count();
-        $participantesUnicos = (clone $consultaInscripcionesActivas)->distinct('dni')->count('dni');
-        $cantidadAprobados = (clone $consultaInscripcionesActivas)->where('estado', EstadoInscripcion::Aprobado->value)->count();
-        $cantidadReprobados = (clone $consultaInscripcionesActivas)->where('estado', EstadoInscripcion::Reprobado->value)->count();
-        $cantidadEvaluados = $cantidadAprobados + $cantidadReprobados;
-        $tasaAprobacion = $cantidadEvaluados > 0 ? round(($cantidadAprobados / $cantidadEvaluados) * 100, 1) : 0.0;
-        $certificadosEmitidos = (clone $consultaInscripcionesActivas)->whereNotNull('codigo_certificado')->count();
-
-        $totalSesionesPosibles = (int) Inscripcion::query()
-            ->join('cursos', 'cursos.id', '=', 'inscripciones.curso_id')
-            ->whereIn('inscripciones.curso_id', $idsCursosAlcance)
-            ->where('inscripciones.estado', '!=', EstadoInscripcion::Cancelado->value)
-            ->selectRaw('COALESCE(SUM(CASE WHEN cursos.total_sesiones > 0 THEN cursos.total_sesiones ELSE 4 END), 0) as total_posible')
-            ->value('total_posible');
-
-        $asistenciasContabilizadas = RegistroAsistencia::query()
-            ->whereIn('curso_id', $idsCursosAlcance)
-            ->whereIn('estado', EstadoAsistencia::valoresContabilizados())
-            ->whereHas('inscripcion', fn ($consulta) => $consulta->where('estado', '!=', EstadoInscripcion::Cancelado->value))
-            ->count();
-
-        $tasaAsistenciaPromedio = $totalSesionesPosibles > 0
-            ? min(100.0, round(($asistenciasContabilizadas / $totalSesionesPosibles) * 100, 1))
-            : 0.0;
-
-        $conteoPorEstado = (clone $consultaAlcanceCursos)
-            ->toBase()
-            ->selectRaw('estado, count(*) as total')
-            ->groupBy('estado')
-            ->pluck('total', 'estado');
-
-        $metricasReporte = [
-            'total_participantes' => $totalParticipantes,
-            'participantes_unicos' => $participantesUnicos,
-            'cantidad_aprobados' => $cantidadAprobados,
-            'cantidad_reprobados' => $cantidadReprobados,
-            'cantidad_en_progreso' => max(0, $totalParticipantes - $cantidadEvaluados),
-            'tasa_aprobacion' => $tasaAprobacion,
-            'certificados_emitidos' => $certificadosEmitidos,
-            'asistencias_contabilizadas' => $asistenciasContabilizadas,
-            'tasa_asistencia_promedio' => $tasaAsistenciaPromedio,
-            'cursos_por_estado' => [
-                'abierto' => (int) ($conteoPorEstado[EstadoCurso::Abierto->value] ?? 0),
-                'en_curso' => (int) ($conteoPorEstado[EstadoCurso::EnCurso->value] ?? 0),
-                'concluido' => (int) ($conteoPorEstado[EstadoCurso::Concluido->value] ?? 0),
-                'cancelado' => (int) ($conteoPorEstado[EstadoCurso::Cancelado->value] ?? 0),
-            ],
-        ];
+            $metricasReporte = [
+                'total_participantes' => $totalParticipantes,
+                'participantes_unicos' => $participantesUnicos,
+                'cantidad_aprobados' => $cantidadAprobados,
+                'cantidad_reprobados' => $cantidadReprobados,
+                'cantidad_en_progreso' => max(0, $totalParticipantes - $cantidadEvaluados),
+                'tasa_aprobacion' => $tasaAprobacion,
+                'certificados_emitidos' => $certificadosEmitidos,
+                'asistencias_contabilizadas' => $asistenciasContabilizadas,
+                'tasa_asistencia_promedio' => $tasaAsistenciaPromedio,
+                'cursos_por_estado' => [
+                    'abierto' => (int) ($conteoPorEstado[EstadoCurso::Abierto->value] ?? 0),
+                    'en_curso' => (int) ($conteoPorEstado[EstadoCurso::EnCurso->value] ?? 0),
+                    'concluido' => (int) ($conteoPorEstado[EstadoCurso::Concluido->value] ?? 0),
+                    'cancelado' => (int) ($conteoPorEstado[EstadoCurso::Cancelado->value] ?? 0),
+                ],
+            ];
+        }
 
         return Inertia::render('Panel', [
             'metricas' => [
                 'total_cursos' => Curso::count(),
                 'cursos_abiertos' => Curso::where('estado', EstadoCurso::Abierto->value)->count(),
-                'cantidad_dictados' => $usuario->esDocente() ? Curso::where('docente_id', $usuario->id)->count() : Curso::count(),
+                'cantidad_dictados' => match (true) {
+                    $usuario->esAdmin() => Curso::count(),
+                    $usuario->esDocente() => Curso::where('docente_id', $usuario->id)->count(),
+                    default => 0,
+                },
                 'cantidad_inscritos_propios' => count($inscripcionesParticipante),
             ],
             'metricas_pdp' => $metricasPdp,

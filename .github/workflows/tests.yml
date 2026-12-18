@@ -8,7 +8,14 @@ on:
       - ramaALDO
       - ramaCAROL
   pull_request:
+    branches:
+      - main
+      - ramaFRANKI
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -41,7 +48,10 @@ jobs:
       - name: Verificar estado de integración de los módulos del equipo
         id: estado_modulos
         run: |
-          if [ -f "app/Models/Curso.php" ] && [ -f "app/Services/ServicioPermanenciaAsistencia.php" ] && [ -f "resources/js/pages/Bienvenida.vue" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.ref_name }}" = "main" ] || [ "${{ github.ref_name }}" = "ramaFRANKI" ]; then
+            echo "completo=true" >> "$GITHUB_OUTPUT"
+            echo "Rama protegida/principal o Pull Request: ejecución obligatoria de toda la suite."
+          elif [ -f "app/Models/Curso.php" ] && [ -f "app/Services/ServicioPermanenciaAsistencia.php" ] && [ -f "resources/js/pages/Bienvenida.vue" ]; then
             echo "completo=true" >> "$GITHUB_OUTPUT"
             echo "Todos los módulos del equipo están integrados. Ejecutando suite completa."
           else
@@ -54,6 +64,8 @@ jobs:
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.3'
+          extensions: pdo_mysql, mbstring, xml, dom, iconv, fileinfo, openssl, ctype
+          ini-values: memory_limit=512M
           tools: composer:v2
           coverage: none
 
@@ -66,14 +78,27 @@ jobs:
 
       - name: Crear base de datos aislada de pruebas (SIGC_testing)
         if: steps.estado_modulos.outputs.completo == 'true'
-        run: mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE IF NOT EXISTS SIGC_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        run: |
+          php -r '
+            $pdo = new PDO("mysql:host=127.0.0.1;port=3306", "root", "");
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->exec("CREATE DATABASE IF NOT EXISTS `SIGC_testing` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+          '
 
-      - name: Preparar aplicación, migraciones y compilación Vite
+      - name: Instalar dependencias, migrar y compilar activos con SRI
         if: steps.estado_modulos.outputs.completo == 'true'
-        run: composer setup
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp -n .env.example .env || true
+          php artisan key:generate --force
+          php artisan migrate --force
+          npm ci
+          npm run build
 
       - name: Ejecutar pruebas unitarias Frontend (Vitest)
         if: steps.estado_modulos.outputs.completo == 'true'
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: '1'
         run: npm test -- --run
 
       - name: Ejecutar verificación integral CI (Linter, Tipos, PHPStan, Pruebas Unitarias e Integración)

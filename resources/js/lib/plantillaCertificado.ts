@@ -1051,12 +1051,19 @@ export function generarHtmlCertificadoOficial(
             <div class="crypto-date">REGISTRO: <strong>${issuedDateProse}</strong></div>
         </div>`;
 
+    const cspNonce =
+        typeof document !== 'undefined'
+            ? (document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')
+                  ?.content ?? '')
+            : '';
+    const nonceAttr = cspNonce ? ` nonce="${escaparHtml(cspNonce)}"` : '';
+
     return `<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <title>${safeDocLabel} - ${safeCourseTitle} - ${safeStudentName}</title>
-    <style>
+    <style${nonceAttr}>
         :root {
             --cert-primary: ${primaryColor};
             --cert-accent: ${accentColor};

@@ -54,10 +54,10 @@ class ControladorReporteCurso extends Controller
         foreach ($inscripciones as $indice => $inscripcion) {
             $fila = [
                 $indice + 1,
-                $inscripcion->dni,
-                $inscripcion->nombre_completo,
-                $inscripcion->correo,
-                $inscripcion->telefono ?: '-',
+                $this->sanitizarCeldaCsv($inscripcion->dni),
+                $this->sanitizarCeldaCsv($inscripcion->nombre_completo),
+                $this->sanitizarCeldaCsv($inscripcion->correo),
+                $inscripcion->telefono ? $this->sanitizarCeldaCsv($inscripcion->telefono) : '-',
             ];
 
             $registrosPorSesion = $inscripcion->registrosAsistencia->keyBy('numero_sesion');
@@ -130,15 +130,15 @@ class ControladorReporteCurso extends Controller
         foreach ($inscripciones as $indice => $inscripcion) {
             $fila = [
                 $indice + 1,
-                $inscripcion->dni,
-                $inscripcion->nombre_completo,
-                $inscripcion->correo,
+                $this->sanitizarCeldaCsv($inscripcion->dni),
+                $this->sanitizarCeldaCsv($inscripcion->nombre_completo),
+                $this->sanitizarCeldaCsv($inscripcion->correo),
                 $inscripcion->sesiones_asistidas,
                 "{$inscripcion->porcentaje_asistencia}%",
                 $inscripcion->nota_final !== null ? number_format((float) $inscripcion->nota_final, 1) : '-',
                 mb_strtoupper($inscripcion->estado),
-                $inscripcion->codigo_certificado ?: '-',
-                $inscripcion->hash_certificado ?: '-',
+                $inscripcion->codigo_certificado ? $this->sanitizarCeldaCsv($inscripcion->codigo_certificado) : '-',
+                $inscripcion->hash_certificado ? $this->sanitizarCeldaCsv($inscripcion->hash_certificado) : '-',
             ];
 
             fputcsv($flujo, $fila, ';');
@@ -257,5 +257,19 @@ class ControladorReporteCurso extends Controller
         }
 
         return $celda;
+    }
+
+    /**
+     * Neutraliza fórmulas potencialmente ejecutables en hojas de cálculo (CWE-1236).
+     */
+    private function sanitizarCeldaCsv(?string $valor): string
+    {
+        $texto = (string) ($valor ?? '');
+
+        if ($texto !== '' && preg_match('/^[\t\r]*[=+\-@]/', $texto) === 1) {
+            return "'".$texto;
+        }
+
+        return $texto;
     }
 }

@@ -1,12 +1,14 @@
+@use('Illuminate\Support\Facades\Vite')
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"  @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="csp-nonce" content="{{ Vite::cspNonce() }}">
 
         {{-- Inline script to detect system or stored dark mode preference and apply it immediately without flash --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function() {
                 try {
                     const stored = localStorage.getItem('appearance');
@@ -24,13 +26,13 @@
         </script>
 
         {{-- Inline script to apply custom institutional branding colors immediately before render --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function() {
                 try {
                     const raw = localStorage.getItem('sigc_branding');
                     if (raw) {
                         const b = JSON.parse(raw);
-                        if (b.primaryColor) {
+                        if (typeof b.primaryColor === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(b.primaryColor)) {
                             const root = document.documentElement;
                             root.style.setProperty('--institutional', b.primaryColor);
                             root.style.setProperty('--color-institutional', b.primaryColor);
@@ -43,7 +45,7 @@
         </script>
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
-        <style>
+        <style nonce="{{ Vite::cspNonce() }}">
             html {
                 background-color: oklch(1 0 0);
                 overflow-x: clip;
