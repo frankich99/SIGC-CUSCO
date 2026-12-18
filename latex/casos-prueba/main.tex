@@ -1,0 +1,452 @@
+% ==============================================================================
+% DOCUMENTO: DISEÑO DE CASOS DE PRUEBA
+% Proyecto: SIGC-CUSCO
+% Asignatura: Ingeniería de Software I - UNSAAC
+% ==============================================================================
+
+\documentclass[12pt,a4paper]{article}
+
+\input{../config/packages.tex}
+
+\graphicspath{{../imagenes/}{./imagenes/}}
+\fancyhead[R]{\footnotesize\itshape SIGC-CUSCO -- Casos de Prueba}
+\hypersetup{
+    pdftitle={Casos de Prueba - SIGC-CUSCO},
+    pdfauthor={Choquenaira Quispe, Yaranga Achahui, Ccama Enriquez},
+    pdfsubject={Diseño de casos de prueba para requerimientos funcionales y no funcionales}
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+
+% ==============================================================================
+% PORTADA
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{0.2cm}
+
+    {\fontsize{13}{16}\selectfont \textbf{UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO}}\\[0.25cm]
+    {\fontsize{11}{14}\selectfont \textbf{FACULTAD DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA, INFORMÁTICA Y MECÁNICA}}\\[0.25cm]
+    {\fontsize{11}{14}\selectfont \textbf{ESCUELA PROFESIONAL DE INGENIERÍA INFORMÁTICA Y DE SISTEMAS}}\\[0.4cm]
+
+    \includegraphics[width=3.4cm]{escudo.png}\\[0.4cm]
+
+    {\fontsize{13}{16}\selectfont \textbf{DISEÑO DE CASOS DE PRUEBA DE SOFTWARE}}\\[0.15cm]
+    {\fontsize{12}{15}\selectfont \textbf{REQUERIMIENTOS FUNCIONALES Y NO FUNCIONALES}}\\[0.25cm]
+    \rule{\textwidth}{1.2pt}\\[0.2cm]
+    {\fontsize{13}{16.5}\selectfont \textbf{SISTEMA INTEGRAL DE GESTIÓN DE CAPACITACIONES (SIGC-CUSCO)}}\\[0.15cm]
+    \rule{\textwidth}{1.2pt}\\[0.5cm]
+
+    \begin{minipage}{0.92\textwidth}
+        \setstretch{1.2}
+        \textbf{Asignatura:} Ingeniería de Software I\\[0.2cm]
+        \textbf{Docente de Teoría:} Prof. Jisbaj Gamarra Salas\\[0.2cm]
+        \textbf{Docente de Prácticas:} Ing. Lisha Sabah Diaz Caceres\\[0.2cm]
+        \textbf{Integrantes:}\\[0.15cm]
+        \hspace*{0.4cm}\textbullet\quad Choquenaira Quispe, Noe Franklin \hfill 133962\\[0.12cm]
+        \hspace*{0.4cm}\textbullet\quad Yaranga Achahui, Aldo \hfill 103179\\[0.12cm]
+        \hspace*{0.4cm}\textbullet\quad Ccama Enriquez, Carolay \hfill 210921
+    \end{minipage}\\[0.7cm]
+
+    \vfill
+    {\textbf{Cusco -- Perú}}\\[0.1cm]
+    {\textbf{2026}}
+\end{titlepage}
+
+\newpage
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+\setstretch{1.08}
+
+% ==============================================================================
+% 1. ANÁLISIS DEL PROYECTO
+% ==============================================================================
+\section{Análisis breve del proyecto}
+
+\subsection{Propósito y alcance}
+
+SIGC-CUSCO es una plataforma web institucional para la gestión integral de capacitaciones de la UNSAAC. Cubre el ciclo operativo completo: publicación del catálogo, inscripción de participantes, programación de sesiones, control de asistencia presencial con QR y lector de DNI, cierre oficial de actas, emisión de certificados digitales firmados y verificación pública de su autenticidad. El sistema se implementó como una aplicación monolítica moderna con Laravel 13, PHP 8.3, MySQL 8.0, Inertia.js v3, Vue 3 con TypeScript y Tailwind CSS 4.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.6cm} Y}
+\toprule
+\textbf{Actor} & \textbf{Necesidad principal dentro del sistema} \\
+\midrule
+Administrador & Crea cursos, asigna docentes, supervisa vacantes, cierra o reabre actas y autoriza la emisión de certificados. \\
+Docente / Instructor & Dicta las sesiones, proyecta el QR de asistencia, registra marcas y consolida calificaciones de sus cursos. \\
+Participante / Alumno & Se inscribe con su DNI, marca asistencia desde el celular y consulta o descarga su certificado. \\
+Verificador externo & Consulta públicamente la autenticidad de un certificado mediante código, DNI o comprobador criptográfico. \\
+\bottomrule
+\end{tabularx}
+\caption{Actores principales del sistema SIGC-CUSCO.}
+\label{tab:actores}
+\end{table}
+
+\subsection{Módulos que delimitan las pruebas}
+
+\begin{itemize}[nosep]
+    \item \textbf{Catálogo y matrícula:} cursos públicos, búsqueda reactiva, control de vacantes y registro de inscripciones.
+    \item \textbf{Gestión académica:} sesiones, asistencias por QR firmado, kiosco con lector de DNI, actas y reportes.
+    \item \textbf{Certificación:} emisión individual o masiva, código único, firma HMAC-SHA-256 y portal de verificación.
+    \item \textbf{Administración:} usuarios, roles RBAC, permisos y configuración de cursos.
+\end{itemize}
+
+\subsection{Estado de calidad del proyecto}
+
+La suite automatizada del proyecto se ejecutó con Pest PHP sobre una base de datos MySQL dedicada. El resultado fue: \textbf{221 pruebas aprobadas, 1012 aserciones y 23.16 segundos de ejecución}. Adicionalmente, el proyecto aplica análisis estático con PHPStan (Nivel 7), verificación de tipos con \texttt{vue-tsc} y formateo con Laravel Pint. Esta base permite que los casos de prueba diseñados en este documento se apoyen en comportamiento real ya implementado y verificado.
+
+% ==============================================================================
+% 2. REQUERIMIENTOS SELECCIONADOS
+% ==============================================================================
+\section{Requerimientos seleccionados}
+
+\subsection{Criterios de selección}
+
+Se seleccionaron dos requerimientos funcionales y dos no funcionales bajo cuatro criterios: \textbf{criticidad para el negocio}, \textbf{cobertura de los flujos principales}, \textbf{factibilidad de verificación} y \textbf{riesgo asociado}. Los requerimientos elegidos concentran el valor del sistema: la inscripción segura del participante y la certificación académica verificable; y los atributos de calidad que los sostienen: seguridad de acceso e integridad, y eficiencia/confiabilidad operativa.
+
+\subsection{Requerimientos funcionales}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.5cm} P{4.2cm} Y}
+\toprule
+\textbf{Código} & \textbf{Requerimiento} & \textbf{Descripción y criterios de aceptación} \\
+\midrule
+\textbf{RF-01} & Matrícula en línea con control de aforo y unicidad & El participante se inscribe en un curso en estado \texttt{abierto} mediante un formulario público. El sistema valida DNI de 8 dígitos, teléfono de 9 dígitos iniciando en 9, impide duplicados por DNI en el mismo curso y controla la capacidad con transacción y bloqueo pesimista. \textbf{CA:} la matrícula válida queda en estado \texttt{inscrito}; el aforo completo, el DNI duplicado y los datos inválidos se rechazan sin crear registros. \\
+\addlinespace
+\textbf{RF-02} & Cierre de acta y certificación digital verificable & El administrador cierra el acta oficial; el sistema recalcula la asistencia desde los registros y aplica la regla UNSAAC: asistencia $\ge$ mínimo del curso (por defecto 75\,\%) y nota vigesimal $\ge$ 11.00. Luego permite emitir certificados en lote con código único y firma HMAC-SHA-256. \textbf{CA:} el acta cerrada queda inmutable; solo los aprobados reciben certificado; el portal público valida la firma y detecta alteraciones. \\
+\bottomrule
+\end{tabularx}
+\caption{Requerimientos funcionales seleccionados.}
+\label{tab:rf}
+\end{table}
+
+\subsection{Requerimientos no funcionales}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.5cm} P{3.4cm} Y}
+\toprule
+\textbf{Código} & \textbf{Atributo de calidad} & \textbf{Descripción y métrica de aceptación} \\
+\midrule
+\textbf{RNF-01} & Seguridad y control de acceso & Los enlaces de asistencia deben estar firmados y no deben aceptar solicitudes no firmadas o manipuladas; las funciones administrativas deben restringirse por rol (RBAC); las consultas públicas no deben exponer el DNI completo; la integridad de los certificados debe ser verificable con HMAC-SHA-256. \textbf{Métrica:} toda solicitud no autorizada responde HTTP 403 y no altera datos. \\
+\addlinespace
+\textbf{RNF-02} & Eficiencia y confiabilidad operativa & El catálogo público y el portal de certificados deben responder en un tiempo promedio menor o igual a 2 segundos en condiciones normales de operación. La sincronización offline de asistencias debe procesar lotes de hasta 50 marcas de forma idempotente, sin duplicar registros ni perder información. \textbf{Métrica:} promedio $\le$ 2.0 s; reenvío de un lote no incrementa los registros. \\
+\bottomrule
+\end{tabularx}
+\caption{Requerimientos no funcionales seleccionados.}
+\label{tab:rnf}
+\end{table}
+
+\subsection{Matriz de trazabilidad}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{1.5cm} P{4.0cm} P{7.0cm} Y}
+\toprule
+\textbf{Req.} & \textbf{Caso(s) de prueba} & \textbf{Evidencia principal} & \textbf{Estado} \\
+\midrule
+RF-01 & CP-RF-01-01, CP-RF-01-02 & \path{tests/Feature/EnrollmentTest.php} & Aprobado \\
+RF-02 & CP-RF-02-01, CP-RF-02-02 & \path{tests/Feature/CourseAcademicWorkflowTest.php} & Aprobado \\
+RNF-01 & CP-RNF-01-01, CP-RNF-01-02 & \path{tests/Feature/AttendanceScanTest.php} \newline \path{tests/Feature/UserRoleManagementTest.php} & Aprobado \\
+RNF-02 & CP-RNF-02-01, CP-RNF-02-02 & Medición directa \newline \path{tests/Feature/AttendanceKioskSyncTest.php} & Aprobado \\
+\bottomrule
+\end{tabularx}
+\caption{Trazabilidad entre requerimientos y casos de prueba.}
+\label{tab:trazabilidad}
+\end{table}
+
+% ==============================================================================
+% 3. DISEÑO DE CASOS DE PRUEBA
+% ==============================================================================
+\section{Diseño de casos de prueba}
+
+\subsection{Formato de las fichas}
+
+Cada caso se documenta con los campos mínimos de una prueba formal: código, requerimiento asociado, título, tipo, precondiciones, datos de prueba, pasos, resultado esperado, resultado obtenido, estado y evidencia. Se aplicaron técnicas de caja negra: partición de equivalencia, análisis de valores límite, tabla de decisión y pruebas negativas de seguridad.
+
+% ------------------------------------------------------------------------------
+% CP-RF-01-01
+% ------------------------------------------------------------------------------
+\subsection{CP-RF-01-01: Matrícula exitosa en un curso abierto}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RF-01-01 \\
+\textbf{Requerimiento} & RF-01 -- Matrícula en línea con control de aforo y unicidad \\
+\textbf{Título} & Registro correcto de una matrícula con datos válidos \\
+\textbf{Tipo} & Funcional / positiva \\
+\textbf{Precondiciones} & Curso en estado \texttt{Abierto} con al menos una vacante disponible. Participante no autenticado o autenticado cuyo DNI coincide con el DNI enviado. \\
+\textbf{Datos de prueba} & DNI \texttt{72345678}; nombres \texttt{MARIA ISABEL}; apellido paterno \texttt{JIMENEZ}; apellido materno \texttt{DIAZ}; correo \texttt{maria.jimenez@gmail.com}; celular \texttt{984123456}. \\
+\textbf{Pasos} & 1. Ingresar al catálogo público. 2. Seleccionar el curso abierto. 3. Completar el formulario de inscripción. 4. Enviar la solicitud. \\
+\textbf{Resultado esperado} & Mensaje de confirmación; matrícula creada con estado \texttt{inscrito}, \texttt{attended\_sessions = 0} y datos normalizados en mayúsculas; vacante descontada; no se crea una cuenta de usuario automáticamente. \\
+\textbf{Resultado obtenido} & Conforme. La matrícula se persiste y la respuesta contiene el mensaje de éxito. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/EnrollmentTest.php}, prueba ``ciudadano puede matricularse en curso abierto con DNI valido''. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RF-01-01.}
+\label{tab:cp-rf-01-01}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RF-01-02
+% ------------------------------------------------------------------------------
+\subsection{CP-RF-01-02: Rechazo por aforo completo y por DNI duplicado}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RF-01-02 \\
+\textbf{Requerimiento} & RF-01 -- Matrícula en línea con control de aforo y unicidad \\
+\textbf{Título} & Validación negativa de las reglas de capacidad y unicidad \\
+\textbf{Tipo} & Funcional / negativa \\
+\textbf{Precondiciones} & \textbf{Iteración A:} curso abierto con capacidad 1 ya ocupada por el DNI \texttt{70000001}. \textbf{Iteración B:} curso abierto con una matrícula existente para el DNI \texttt{71112223}. \\
+\textbf{Datos de prueba} & Iteración A: nuevo participante con DNI \texttt{70000002}. Iteración B: mismo DNI \texttt{71112223} con otro correo. \\
+\textbf{Pasos} & 1. Abrir el formulario del curso. 2. Enviar la inscripción de la iteración A. 3. Repetir con la iteración B. \\
+\textbf{Resultado esperado} & Iteración A: error de validación en \texttt{dni} indicando aforo completo; no se crea matrícula. Iteración B: error indicando matrícula duplicada; no se crea un segundo registro. En ambos casos el número de matrículas no cambia. \\
+\textbf{Resultado obtenido} & Conforme. Ambas solicitudes son rechazadas y la base de datos conserva una sola matrícula por escenario. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/EnrollmentTest.php}, pruebas ``no permite matricula si se agoto el aforo de vacantes'' y ``no permite matricula duplicada con el mismo DNI en el mismo curso''. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RF-01-02.}
+\label{tab:cp-rf-01-02}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RF-02-01
+% ------------------------------------------------------------------------------
+\subsection{CP-RF-02-01: Cierre de acta con regla académica UNSAAC}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RF-02-01 \\
+\textbf{Requerimiento} & RF-02 -- Cierre de acta y certificación digital verificable \\
+\textbf{Título} & Evaluación automática de aprobados y reprobados al cerrar el acta \\
+\textbf{Tipo} & Funcional / positiva \\
+\textbf{Precondiciones} & Curso con 4 sesiones y asistencia mínima del 75\,\%. Tres matriculados: (A) 3 de 4 asistencias y nota 16.0; (B) 1 de 4 asistencias y nota 18.0; (C) 4 de 4 asistencias y nota 9.0. Usuario administrador autenticado. \\
+\textbf{Datos de prueba} & Curso \texttt{SIGC-TEST-003}; notas y asistencias indicadas; regla de aprobación 75\,\% y 11.00. \\
+\textbf{Pasos} & 1. Ingresar al panel académico del curso. 2. Verificar la nómina y las asistencias. 3. Ejecutar ``Cerrar acta'' y confirmar. 4. Consultar el estado de cada matrícula. \\
+\textbf{Resultado esperado} & El acta queda cerrada con fecha y responsable; el alumno A pasa a \texttt{aprobado}; los alumnos B y C pasan a \texttt{reprobado}; posteriores ediciones de notas o asistencias son rechazadas. \\
+\textbf{Resultado obtenido} & Conforme. El acta se cierra y los tres estados coinciden con la regla 75\,\%/11.00. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/CourseAcademicWorkflowTest.php}, prueba ``CP-08 close acta applies strict UNSAAC rule (grade >= 11 and attendance >= 75\%)''; prueba adicional de bloqueo tras el cierre. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RF-02-01.}
+\label{tab:cp-rf-02-01}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RF-02-02
+% ------------------------------------------------------------------------------
+\subsection{CP-RF-02-02: Emisión masiva y verificación de certificados}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RF-02-02 \\
+\textbf{Requerimiento} & RF-02 -- Cierre de acta y certificación digital verificable \\
+\textbf{Título} & Emisión de certificados con código único, firma HMAC y verificación pública \\
+\textbf{Tipo} & Funcional / positiva e integridad \\
+\textbf{Precondiciones} & Curso concluido con acta cerrada. Participante aprobado con 4 de 4 asistencias y nota 19.5. Usuario administrador autenticado. \\
+\textbf{Datos de prueba} & Curso \texttt{SIGC-TEST-004}; DNI \texttt{77778888}; código esperado con formato \texttt{CERT-2026-...}; hash de 64 caracteres hexadecimales. \\
+\textbf{Pasos} & 1. Ejecutar ``Emitir certificados en lote''. 2. Revisar el código y el hash del certificado. 3. Consultar el certificado en el portal público por código. 4. Enviar el hash correcto y luego un hash alterado al comprobador de integridad. \\
+\textbf{Resultado esperado} & Se emite el certificado con código único, hash HMAC-SHA-256 de 64 caracteres y fecha de emisión; la consulta pública devuelve la firma válida y el DNI enmascarado; el hash alterado es rechazado. \\
+\textbf{Resultado obtenido} & Conforme. El certificado se genera, la verificación pública acepta la firma original y rechaza la alteración. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/CourseAcademicWorkflowTest.php}, pruebas ``CP-09 bulk certificate generation assigns codes and SHA-256 digital hashes'' y ``CP-11 certificate lookup API returns enriched official payload with qr and modules''. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RF-02-02.}
+\label{tab:cp-rf-02-02}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RNF-01-01
+% ------------------------------------------------------------------------------
+\subsection{CP-RNF-01-01: Rechazo de enlaces de asistencia no firmados o manipulados}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RNF-01-01 \\
+\textbf{Requerimiento} & RNF-01 -- Seguridad y control de acceso \\
+\textbf{Título} & Protección del enlace de marcación de asistencia \\
+\textbf{Tipo} & No funcional / seguridad \\
+\textbf{Precondiciones} & Curso en curso con una sesión válida y un participante matriculado. Enlace de asistencia generado por el sistema. \\
+\textbf{Datos de prueba} & URL de asistencia sin el parámetro \texttt{signature}; URL con la firma alterada; usuario autenticado y no matriculado. \\
+\textbf{Pasos} & 1. Obtener la URL firmada de la sesión. 2. Eliminar o modificar la firma. 3. Enviar una solicitud GET/POST a la ruta de escaneo. 4. Repetir con un usuario sin matrícula. \\
+\textbf{Resultado esperado} & El middleware \texttt{signed} rechaza la solicitud con HTTP 403; no se crea ningún registro de asistencia ni se incrementa \texttt{attended\_sessions}. \\
+\textbf{Resultado obtenido} & Conforme. Las solicitudes no firmadas y las de usuarios sin matrícula reciben HTTP 403. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/AttendanceScanTest.php}, pruebas ``rechaza un enlace no firmado'' y ``rechaza el enlace firmado para un usuario sin matricula en el curso''. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RNF-01-01.}
+\label{tab:cp-rnf-01-01}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RNF-01-02
+% ------------------------------------------------------------------------------
+\subsection{CP-RNF-01-02: Control de acceso basado en roles}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RNF-01-02 \\
+\textbf{Requerimiento} & RNF-01 -- Seguridad y control de acceso \\
+\textbf{Título} & Restricción de funciones administrativas y de reapertura de acta \\
+\textbf{Tipo} & No funcional / seguridad \\
+\textbf{Precondiciones} & Usuarios con roles \texttt{admin}, \texttt{docente} y \texttt{participante}; curso con acta cerrada y docente asignado. \\
+\textbf{Datos de prueba} & Rutas \texttt{/users}, \texttt{/users/\{user\}/role} y \texttt{/courses/\{course\}/acta/reopen}. \\
+\textbf{Pasos} & 1. Un participante intenta acceder a la gestión de usuarios. 2. Un docente intenta acceder a la misma gestión. 3. El docente asignado intenta reabrir el acta. 4. El administrador ejecuta las mismas acciones. \\
+\textbf{Resultado esperado} & Participante y docente reciben HTTP 403 en la gestión de usuarios; el docente recibe HTTP 403 al intentar reabrir el acta; el administrador accede y completa la reapertura. \\
+\textbf{Resultado obtenido} & Conforme. La matriz RBAC se cumple y no existe escalamiento de privilegios. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/UserRoleManagementTest.php} y \path{tests/Feature/CourseAcademicWorkflowTest.php}, prueba ``docente cannot reopen closed acta even as assigned instructor while admin succeeds''. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RNF-01-02.}
+\label{tab:cp-rnf-01-02}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RNF-02-01
+% ------------------------------------------------------------------------------
+\subsection{CP-RNF-02-01: Tiempo de respuesta del catálogo público}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RNF-02-01 \\
+\textbf{Requerimiento} & RNF-02 -- Eficiencia y confiabilidad operativa \\
+\textbf{Título} & Medición del tiempo de respuesta de la portada y el portal de certificados \\
+\textbf{Tipo} & No funcional / rendimiento \\
+\textbf{Precondiciones} & Aplicación en ejecución local con PHP 8.3, Laravel 13 y MySQL 8.0; base de datos con 7 cursos y 16 matrículas de ejemplo. \\
+\textbf{Datos de prueba} & 5 solicitudes consecutivas a \texttt{/} y al menos una solicitud a \texttt{/certificates}; umbral promedio $\le$ 2.0 s. \\
+\textbf{Pasos} & 1. Iniciar el servidor de aplicación. 2. Realizar una solicitud de calentamiento. 3. Ejecutar 5 solicitudes consecutivas a la portada y registrar \texttt{time\_total}. 4. Repetir la medición en el portal de certificados. 5. Calcular el promedio. \\
+\textbf{Resultado esperado} & Todas las solicitudes responden HTTP 200, sin errores, y el tiempo promedio es menor o igual a 2.0 s. \\
+\textbf{Resultado obtenido} & Conforme. Portada: promedio 0.744 s (rango 0.730--0.750 s). Portal de certificados: 0.686 s. Ambos por debajo del umbral. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & Medición directa con \texttt{curl} sobre la aplicación en ejecución; 5 repeticiones en la portada. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RNF-02-01.}
+\label{tab:cp-rnf-02-01}
+\end{table}
+
+% ------------------------------------------------------------------------------
+% CP-RNF-02-02
+% ------------------------------------------------------------------------------
+\subsection{CP-RNF-02-02: Sincronización offline idempotente de asistencias}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{3.2cm} Y}
+\toprule
+\textbf{Código} & CP-RNF-02-02 \\
+\textbf{Requerimiento} & RNF-02 -- Eficiencia y confiabilidad operativa \\
+\textbf{Título} & Procesamiento de un lote offline sin duplicados ni pérdida de datos \\
+\textbf{Tipo} & No funcional / confiabilidad \\
+\textbf{Precondiciones} & Curso en curso con sesión válida y participante matriculado; lote de marcaciones con \texttt{client\_uuid} único; usuario docente con permiso sobre el curso. \\
+\textbf{Datos de prueba} & Lote de 2 marcas: entrada a las 09:00 y salida a las 10:50 del mismo día; se reenvía exactamente el mismo lote. \\
+\textbf{Pasos} & 1. Enviar el lote al endpoint de sincronización. 2. Verificar la respuesta y los registros creados. 3. Reenviar el mismo lote. 4. Verificar que no se dupliquen las marcas ni los registros de asistencia. \\
+\textbf{Resultado esperado} & Primera sincronización: HTTP 200 con 2 resultados procesados y asistencia consolidada. Reenvío: resultados ``duplicada'', sin nuevas marcas; el conteo de \texttt{attendance\_marks} y \texttt{attendance\_records} no cambia. \\
+\textbf{Resultado obtenido} & Conforme. El reenvío no duplica las marcaciones y el registro de asistencia se mantiene consistente. \\
+\textbf{Estado} & \textcolor{green!45!black}{\textbf{Aprobado}} \\
+\textbf{Evidencia} & \path{tests/Feature/AttendanceKioskSyncTest.php}, prueba ``reenviar el mismo lote no duplica las marcaciones''; validación de lote máximo de 50 marcas en la misma suite. \\
+\bottomrule
+\end{tabularx}
+\caption{Ficha del caso de prueba CP-RNF-02-02.}
+\label{tab:cp-rnf-02-02}
+\end{table}
+
+% ==============================================================================
+% 4. RESULTADOS Y EVIDENCIAS
+% ==============================================================================
+\section{Resultados de ejecución y evidencias}
+
+\subsection{Resumen de la ejecución}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{2.3cm} P{2.4cm} P{2.8cm} P{2.8cm} Y}
+\toprule
+\textbf{Caso} & \textbf{Requerimiento} & \textbf{Tipo} & \textbf{Resultado} & \textbf{Evidencia} \\
+\midrule
+CP-RF-01-01 & RF-01 & Funcional / positiva & Aprobado & Prueba automatizada \\
+CP-RF-01-02 & RF-01 & Funcional / negativa & Aprobado & Prueba automatizada \\
+CP-RF-02-01 & RF-02 & Funcional / positiva & Aprobado & Prueba automatizada \\
+CP-RF-02-02 & RF-02 & Funcional / integridad & Aprobado & Prueba automatizada \\
+CP-RNF-01-01 & RNF-01 & Seguridad & Aprobado & Prueba automatizada \\
+CP-RNF-01-02 & RNF-01 & Seguridad / RBAC & Aprobado & Prueba automatizada \\
+CP-RNF-02-01 & RNF-02 & Rendimiento & Aprobado & Medición directa \\
+CP-RNF-02-02 & RNF-02 & Confiabilidad & Aprobado & Prueba automatizada \\
+\bottomrule
+\end{tabularx}
+\caption{Resumen de los ocho casos de prueba diseñados y ejecutados.}
+\label{tab:resumen-casos}
+\end{table}
+
+El resultado global es \textbf{8 de 8 casos aprobados}. Siete casos se sustentan en pruebas automatizadas de la suite Pest del proyecto y uno en una medición directa de tiempos de respuesta. La suite completa reportó \textbf{221 pruebas aprobadas y 1012 aserciones}, sin fallos.
+
+\subsection{Evidencias visuales del sistema}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{captura_curso_detalle.png}
+    \caption{Detalle público de una capacitación: horas, sesiones, regla de asistencia del 75\,\% y vacantes disponibles. Es el contexto de RF-01.}
+    \label{fig:curso-detalle}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{captura_acta_oficial.png}
+    \caption{Acta oficial de evaluación y asistencia con nómina, notas vigesimales, condición final y firma HMAC-SHA-256. Es la evidencia principal de RF-02.}
+    \label{fig:acta-oficial}
+\end{figure}
+
+\subsection{Interpretación de los resultados}
+
+Los casos funcionales confirman que las reglas críticas del negocio están implementadas: la matrícula no sobrevende vacantes ni acepta duplicados, y el cierre de acta aplica correctamente la regla académica de 75\,\% de asistencia y nota mínima de 11.00. Los casos no funcionales confirman que el control de acceso, la firma de enlaces y la integridad de los certificados resisten solicitudes no autorizadas o manipuladas; además, el catálogo responde muy por debajo del umbral de 2 segundos y la sincronización offline es idempotente.
+
+% ==============================================================================
+% 5. CONCLUSIONES
+% ==============================================================================
+\section{Conclusiones}
+
+\begin{enumerate}[nosep]
+    \item Los dos requerimientos funcionales y los dos no funcionales seleccionados cubren los flujos de mayor valor y riesgo de SIGC-CUSCO: matrícula, certificación, seguridad y eficiencia operativa.
+    \item Los ocho casos de prueba diseñados son trazables a requerimientos concretos, utilizan datos reales del proyecto y cuentan con evidencia de ejecución verificable.
+    \item La existencia de una suite automatizada de 221 pruebas y 1012 aserciones reduce el riesgo de regresión y permite reutilizar los casos en cada incremento del sistema.
+    \item Se recomienda incorporar pruebas de carga con 100 o más usuarios concurrentes, una prueba explícita de expiración del enlace QR a los 5 minutos y pruebas de usabilidad en dispositivos móviles reales para completar la cobertura no funcional.
+\end{enumerate}
+
+\end{document}
