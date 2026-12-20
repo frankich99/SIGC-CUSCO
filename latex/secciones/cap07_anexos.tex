@@ -39,7 +39,7 @@ La trazabilidad entre los tickets gestionados en el tablero ágil Jira, los arte
 \addlinespace
 \texttt{SC-32}, \texttt{SC-33}, \texttt{SC-37..56} & Sprint 3 & Kiosco lector DNI, padrón en vivo, ADR 0001 y cola IndexedDB sin duplicados (PR \#4). & Centralizar regla de aprobación en un único servicio y dividir controladores grandes. \\
 \addlinespace
-\texttt{SIGC-5}, \texttt{SIGC-6}, \texttt{SC-60..65} & Sprint 4 & Cierre de actas, diplomas personalizables HMAC-SHA-256, notificaciones/recordatorios y panel estadístico. & Estabilización final con 228 pruebas Pest, 71 pruebas Vitest y 0 errores estáticos. \\
+\texttt{SIGC-5}, \texttt{SIGC-6}, \texttt{SC-34..36} & Sprint 4 & Cierre de actas, diplomas personalizables HMAC-SHA-256, notificaciones/recordatorios y panel estadístico (\cref{sec:sprint-planning-jira}). & Estabilización final con 287 pruebas Pest, 163 pruebas Vitest y 0 errores estáticos. \\
 \bottomrule
 \end{tabularx}
 \caption{Síntesis de seguimiento Scrum, Pull Requests, Sprint Reviews y mejoras de Retrospectives.}
@@ -131,7 +131,7 @@ A partir de las 9 alertas DAST (\cref{tab:zap-hallazgos}) y de una auditoría es
 \begin{description}
     \item[Remediación prioritaria de infraestructura (CWE-1395 y OWASP A06)] Suprimir \texttt{X-Powered-By} bloquea el reconocimiento pasivo, pero eliminar definitivamente las vulnerabilidades de \texttt{PHP 8.3.29} exige actualizar el binario PHP del entorno local (Laragon) y servidor productivo a la última versión parcheada de la rama 8.3/8.4, fijar \texttt{expose\_php = Off} y \texttt{APP\_DEBUG=false} en producción, activar \texttt{SESSION\_SECURE\_COOKIE=true} sobre TLS y programar revisiones continuas con \texttt{composer audit} y \texttt{npm audit}.
     \item[Endurecimiento de código detectado en paralelo] Se incorporó el middleware \texttt{['auth', 'verified']} a la ruta \texttt{GET /cursos/crear} (\texttt{routes/web.php}), se neutralizó la inyección de fórmulas CSV (\texttt{CWE-1236}) al exportar actas y asistencias (\texttt{ControladorReporteCurso.php}), se restringió la exposición de métricas presupuestales PDP al rol \texttt{participante} en \texttt{ControladorPanel.php} (\texttt{CWE-200}), se corrigió la agrupación lógica \texttt{OR} por DNI en \texttt{ControladorCurso.php} y se aplicó lista blanca estricta a la cookie \texttt{appearance} (\texttt{HandleAppearance.php}) y al color hexadecimal institucional en \texttt{app.blade.php}.
-    \item[Validación automatizada y resultado comparativo] Todos los controles quedaron respaldados por la suite \path{SeguridadCabecerasYEndurecimientoTest.php} (17 casos Pest aprobados dentro de las 58 pruebas backend vigentes con 325 aserciones, 0 errores en PHPStan nivel 7 y 12/12 en Vitest) y verificados en vivo sobre \texttt{http://127.0.0.1:8000/}, \texttt{/sitemap.xml}, \texttt{/robots.txt} y \texttt{/build/assets/*}. La \cref{tab:zap-comparativo} resume la reducción efectiva de riesgo alcanzada.
+    \item[Validación automatizada y resultado comparativo] Todos los controles quedaron respaldados por la suite \path{SeguridadCabecerasYEndurecimientoTest.php} (15 pruebas Pest aprobadas dentro de las 287 pruebas backend vigentes con 1\,642 aserciones, 0 errores en PHPStan nivel 7 y 163/163 en Vitest -- 14 suites) y verificados en vivo sobre \texttt{http://127.0.0.1:8000/}, \texttt{/sitemap.xml}, \texttt{/robots.txt} y \texttt{/build/assets/*}. La \cref{tab:zap-comparativo} resume la reducción efectiva de riesgo alcanzada.
 \end{description}
 
 La \cref{tab:zap-hallazgos} sintetiza cada hallazgo detectado por OWASP ZAP, su identificador \textbf{CWE}, el riesgo técnico que representa y la corrección o mitigación implementada en el proyecto.
@@ -199,7 +199,7 @@ Sprint 1 y \textbf{Entrega Nro. 1} & Semanas 2--6 & Semanas 2--6 & Capítulo I, 
 Sprint 2 & Semanas 7--9 & Semanas 7--9 & Inscripción transaccional \texttt{lockForUpdate}, materiales y QR firmado 5 min. \\
 Sprint 3 y \textbf{Entrega Nro. 2} & Semanas 10--12 & Semanas 10--12 & Capítulos I--II mejorados, bosquejo Cap. III, sistema $> 70$\% con kiosco DNI y cola offline. \\
 Sprint 4 (Cierre funcional 100\,\%) & Semanas 13--15 & Semanas 13--15 & Actas inmutables, diplomas HMAC-SHA-256, notificaciones/recordatorios y reportes. \\
-\textbf{Entrega Nro. 3 y Exposición} & Semana 16 (23/12/2026) & Semana 16 (Diciembre 2026) & Sistema 100\,\% funcional con 299 pruebas aprobadas, informe final PDF y exposición. \\
+\textbf{Entrega Nro. 3 y Exposición} & Semana 16 (23/12/2026) & Semana 16 (Diciembre 2026) & Sistema 100\,\% funcional con 450 pruebas aprobadas (287 Pest + 163 Vitest), informe final PDF y exposición. \\
 \bottomrule
 \end{tabularx}
 \caption{Comparativa del cronograma planificado frente al cronograma real ejecutado (Semestre 2026-2).}

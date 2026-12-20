@@ -293,6 +293,6 @@ El diseño de seguridad se concibió bajo el enfoque de \emph{defensa en profund
 
 \begin{itemize}[nosep]
     \item \textbf{Escalabilidad horizontal y asíncrona:} Las sesiones, la caché de consultas DNI (30 días) y el despacho de notificaciones por correo están abstraídos sobre los drivers nativos de Laravel, permitiendo migrar sin cambios de código hacia \textbf{Redis} y trabajadores de colas (\texttt{queue:work}) para soportar miles de participantes concurrentes.
-    \item \textbf{Mantenibilidad verificada:} La separación de responsabilidades (un controlador y un servicio por subdominio, componentes Vue modulares por pestaña y rutas tipadas con Wayfinder) junto con el pipeline CI en GitHub Actions garantiza que futuras modificaciones se validen automáticamente contra 299 pruebas y análisis estático estricto.
+    \item \textbf{Mantenibilidad verificada:} La separación de responsabilidades (un controlador y un servicio por subdominio, componentes Vue modulares por pestaña y rutas tipadas con Wayfinder) junto con el pipeline CI paralelo en GitHub Actions garantiza que futuras modificaciones se validen automáticamente contra 450 pruebas automatizadas (287 Pest + 163 Vitest) y análisis estático estricto.
     \item \textbf{Evolución multi-entidad:} Gracias a la configuración independiente de certificados por curso (\texttt{CourseCertificateSetting}) y al motor de identidad institucional/corporativa (\texttt{useBranding.ts}), el sistema está preparado para evolucionar hacia un esquema \emph{multi-tenant} completo por organización.
 \end{itemize}

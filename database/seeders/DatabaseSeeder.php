@@ -23,6 +23,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            $this->command->warn('DatabaseSeeder omitido en producción para evitar crear cuentas de demostración.');
+
+            return;
+        }
+
         $administrador = Usuario::firstOrCreate(
             ['email' => 'heall2099@gmail.com'],
             [

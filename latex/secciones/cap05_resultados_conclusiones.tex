@@ -20,10 +20,10 @@ Al concluir el cuarto Sprint, el sistema \textbf{SIGC-CUSCO} se encuentra operat
 \paragraph{Métricas verificadas de aseguramiento de calidad.}
 La confiabilidad técnica del producto final queda demostrada por la ejecución real de su batería de validación automatizada:
 \begin{itemize}[nosep]
-    \item \textbf{Pruebas Backend (Pest PHP 4.7):} \textbf{228 pruebas aprobadas} con \textbf{1\,065 aserciones} sobre MySQL 8.0 (0 fallos).
-    \item \textbf{Pruebas Frontend y Offline (Vitest):} \textbf{71 pruebas aprobadas} en 12 suites de componentes, sanitización y sincronización IndexedDB (0 fallos).
-    \item \textbf{Análisis estático y tipado:} \textbf{0 errores} en PHPStan/Larastan, \textbf{0 errores} en \texttt{vue-tsc --noEmit} y 100\,\% de conformidad estilística en Laravel Pint.
-    \item \textbf{Seguridad dinámica (DAST -- OWASP ZAP 2.17.1):} Auditoría ejecutada sobre \texttt{localhost:8000} con reducción del \textbf{100\,\%} en alertas de riesgo Alto, Medio y Bajo (de 9 alertas iniciales a 0 vulnerabilidades activas), respaldada por 17 pruebas automatizadas de endurecimiento en \path{SeguridadCabecerasYEndurecimientoTest.php} (\cref{sec:anexo-owasp-zap}).
+    \item \textbf{Pruebas Backend (Pest PHP 4.7):} \textbf{287 pruebas aprobadas} con \textbf{1\,642 aserciones} sobre MySQL 8.4/8.0 (0 fallos).
+    \item \textbf{Pruebas Frontend y Offline (Vitest):} \textbf{163 pruebas aprobadas} en 14 suites de componentes, sanitización, contratos HTTP y sincronización IndexedDB (0 fallos).
+    \item \textbf{Análisis estático y tipado:} \textbf{0 errores} en PHPStan/Larastan nivel 7, \textbf{0 errores} en \texttt{vue-tsc --noEmit} y 100\,\% de conformidad estilística en Laravel Pint.
+    \item \textbf{Seguridad dinámica (DAST -- OWASP ZAP 2.17.1):} Auditoría ejecutada sobre \texttt{localhost:8000} con reducción del \textbf{100\,\%} en alertas de riesgo Alto, Medio y Bajo (de 9 alertas iniciales a 0 vulnerabilidades activas), respaldada por 15 pruebas automatizadas de endurecimiento en \path{SeguridadCabecerasYEndurecimientoTest.php} (\cref{sec:anexo-owasp-zap}).
 \end{itemize}
 
 \subsection{Grado de cumplimiento del Product Backlog}\label{sec:cumplimiento-backlog}
@@ -42,7 +42,7 @@ Sprint 2 & HU-04, HU-05, HU-06 & 3 / 3 & 19 / 19 & 100\,\% Cumplido y probado \\
 Sprint 3 & HU-07, HU-08 & 2 / 2 & 16 / 16 & 100\,\% Cumplido y probado \\
 Sprint 4 & HU-09, HU-10, HU-11, HU-12 & 4 / 4 & 26 / 26 & 100\,\% Cumplido y probado \\
 \midrule
-\textbf{Total} & \textbf{12 Historias} & \textbf{12 / 12 (100\,\%)} & \textbf{79 / 79 pts} & \textbf{299 pruebas automáticas en verde} \\
+\textbf{Total} & \textbf{12 Historias} & \textbf{12 / 12 (100\,\%)} & \textbf{79 / 79 pts} & \textbf{450 pruebas automáticas en verde} \\
 \bottomrule
 \end{tabularx}
 \caption{Grado de cumplimiento acumulado del Product Backlog por Sprint.}
@@ -98,7 +98,7 @@ Caída de Internet en auditorios presenciales & Pérdida de registros de entrada
 \addlinespace
 Reenvío fraudulento de fotos del QR de asistencia & Alumnos ausentes marcando asistencia desde fuera del aula. & URLs firmadas en servidor con expiración de 5 min y autorrenovación automática en el proyector cada ciclo. \\
 \addlinespace
-Restricciones de plan o latencia en API externa de DNI & Fallo en el autocompletado de datos durante picos de inscripción. & Contrato desacoplado \texttt{DniLookupService}, fallback automático \texttt{/dni/complete} $\to$ \texttt{/dni/simple} y caché de 30 días. \\
+Restricciones de plan o latencia en API externa de DNI & Fallo en el autocompletado de datos durante picos de inscripción. & Contrato desacoplado \texttt{ServicioConsultaDni} (\texttt{ServicioDniPeruDevs}), caché mínima de 5 campos, redacción de \texttt{?key=} en logs y sin reintento \texttt{/dni/simple} ante HTTP 403. \\
 \addlinespace
 Exposición de datos personales en consultas públicas & Vulneración de la Ley N.° 29733 por filtración de nóminas o DNI completos. & Limpieza explícita de \texttt{enrollments} para no autorizados y enmascaramiento \texttt{maskDni()} en validación pública por código. \\
 \bottomrule
@@ -111,7 +111,7 @@ Exposición de datos personales en consultas públicas & Vulneración de la Ley 
 
 \begin{enumerate}[nosep]
     \item Se diseñó e implementó satisfactoriamente \textbf{SIGC-CUSCO}, centralizando en una única plataforma web la planificación de capacitaciones, asignación de instructores sin cruces horarios, inscripción validada por DNI, asistencia multimodal online/offline, notificaciones proactivas, evaluación vigesimal, certificación criptográfica y reportes gerenciales.
-    \item La aplicación disciplinada del marco \textbf{Scrum} en cuatro Sprints, apoyada en una \emph{Definition of Done} rigurosa y un pipeline CI con MySQL real, permitió entregar el 100\,\% del \emph{Product Backlog} (12 historias, 79 puntos) respaldado por \textbf{299 pruebas automatizadas} (228 en Pest y 71 en Vitest) sin errores estáticos.
+    \item La aplicación disciplinada del marco \textbf{Scrum} en cuatro Sprints, apoyada en una \emph{Definition of Done} rigurosa y un pipeline CI paralelo con MySQL 8.4 real, permitió entregar el 100\,\% del \emph{Product Backlog} (12 historias, 79 puntos) respaldado por \textbf{450 pruebas automatizadas} (287 en Pest y 163 en Vitest) sin errores estáticos.
     \item Los mecanismos criptográficos implementados —enlaces firmados temporales para QR de clase y firmas \textbf{HMAC-SHA-256} con verificación pública en tiempo constante para diplomas— erradican la suplantación de asistencia y la falsificación de certificados sin incurrir en costos de papel.
     \item La arquitectura demostró responder de forma integral a las exigencias éticas, ambientales, de privacidad (Ley N.° 29733), de gobierno corporativo y de viabilidad emprendedora evaluadas por el atributo del graduado \textbf{AG-C01}.
 \end{enumerate}
