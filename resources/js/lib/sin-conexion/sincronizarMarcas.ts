@@ -16,6 +16,8 @@ export interface ResumenLoteSincronizacion {
     resultados: ResultadoMarcaSincronizada[];
     restantes: number;
     rechazadas: MarcaRechazada[];
+    enviadas: number;
+    faltantes: number;
 }
 
 export const RESULTADOS_RECHAZADOS: ReadonlySet<ResultadoMarca['resultado']> =
@@ -51,7 +53,13 @@ export async function sincronizarLotePendiente(
     );
 
     if (lote.length === 0) {
-        return { resultados: [], restantes: 0, rechazadas: [] };
+        return {
+            resultados: [],
+            restantes: 0,
+            rechazadas: [],
+            enviadas: 0,
+            faltantes: 0,
+        };
     }
 
     const respuesta = await postJson<{
@@ -108,10 +116,14 @@ export async function sincronizarLotePendiente(
         }
     }
 
+    const faltantes = Math.max(0, lote.length - resultados.length);
+
     return {
         resultados,
         restantes: await contarMarcasPendientes(cursoId, sesion),
         rechazadas,
+        enviadas: lote.length,
+        faltantes,
     };
 }
 

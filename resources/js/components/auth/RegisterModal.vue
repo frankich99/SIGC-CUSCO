@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { useForm, router } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import {
     Dialog,
     DialogContent,
@@ -11,14 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    UserPlus,
-    Loader2,
-    AlertCircle,
-    ShieldCheck,
-    Eye,
-    EyeOff,
-} from '@lucide/vue';
+import { UserPlus, Loader2, AlertCircle, Eye, EyeOff } from '@lucide/vue';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
 import { useAuthModal } from '@/composables/useAuthModal';
 import { notify } from '@/lib/notify';
@@ -85,7 +78,6 @@ function submitRegister() {
                 'Bienvenido a la plataforma SIGC-MDSJ.',
                 2000,
             );
-            router.visit('/panel');
         },
         onError: () => {
             const firstErr =

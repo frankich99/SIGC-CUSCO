@@ -24,7 +24,7 @@ import {
     X,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import { toast } from 'vue-sonner';
+import { notify } from '@/lib/notify';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -176,17 +176,27 @@ function saveRoleChange() {
         },
         {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error('Operación denegada', flash.error);
+                    return;
+                }
+
                 isRoleModalOpen.value = false;
                 userToEdit.value = null;
-                toast.success(
-                    'El rol institucional fue actualizado exitosamente.',
+                notify.success(
+                    'Rol actualizado',
+                    flash?.success ||
+                        'El rol institucional fue actualizado exitosamente.',
                 );
             },
             onError: (errors) => {
                 const msg =
                     Object.values(errors)[0] || 'Error al actualizar el rol.';
-                toast.error(msg);
+                notify.error('Error al actualizar rol', String(msg));
             },
             onFinish: () => {
                 isUpdatingRole.value = false;

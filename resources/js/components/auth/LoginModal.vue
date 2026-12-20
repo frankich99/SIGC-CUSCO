@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import {
     Dialog,
     DialogContent,
@@ -12,14 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    LogIn,
-    Loader2,
-    AlertCircle,
-    ShieldCheck,
-    Eye,
-    EyeOff,
-} from '@lucide/vue';
+import { LogIn, Loader2, AlertCircle, Eye, EyeOff } from '@lucide/vue';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
 import { useAuthModal } from '@/composables/useAuthModal';
 import { notify } from '@/lib/notify';
@@ -178,12 +171,12 @@ function submitLogin() {
                             >
                                 Contraseña
                             </Label>
-                            <a
+                            <Link
                                 href="/forgot-password"
                                 class="text-[11px] font-semibold text-[#3484a5] hover:underline dark:text-[#88c0d7]"
                             >
                                 ¿Olvidaste tu clave?
-                            </a>
+                            </Link>
                         </div>
                         <div class="relative">
                             <Input
@@ -215,7 +208,7 @@ function submitLogin() {
                         <div class="flex items-center space-x-2">
                             <Checkbox
                                 id="login-modal-remember"
-                                v-model:checked="form.remember"
+                                v-model="form.remember"
                             />
                             <label
                                 for="login-modal-remember"

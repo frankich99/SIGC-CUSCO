@@ -1,8 +1,7 @@
 import type { OrigenMarca, TipoMarca } from '@/types/asistencia';
 import {
-    buscarMarcaPendiente,
+    encolarMarcaAtomica,
     extraerDni,
-    guardarMarcaEnCola,
     type MarcaEnCola,
 } from './colaMarcas';
 
@@ -22,30 +21,15 @@ export type ResultadoEncoladoOffline =
 export async function encolarMarcaSinConexion(
     entrada: EntradaMarcaSinConexion,
 ): Promise<ResultadoEncoladoOffline> {
-    const dni = extraerDni(entrada.identificador);
-
-    if (dni === null) {
+    if (extraerDni(entrada.identificador) === null) {
         return { estado: 'dni_invalido' };
     }
 
-    const existente = await buscarMarcaPendiente(
-        entrada.cursoId,
-        entrada.sesion,
-        dni,
-        entrada.tipo,
-    );
-
-    if (existente) {
-        return { estado: 'ya_pendiente', marca: existente };
-    }
-
-    const marca = await guardarMarcaEnCola({
+    return encolarMarcaAtomica({
         curso_id: entrada.cursoId,
         sesion: entrada.sesion,
         identificador: entrada.identificador,
         tipo: entrada.tipo,
         origen: entrada.origen,
     });
-
-    return { estado: 'guardada', marca };
 }

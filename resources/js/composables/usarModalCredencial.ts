@@ -23,9 +23,12 @@ export function usarModalCredencial() {
     const codigoQrCredencial = ref('');
     const cargandoQrCredencial = ref(false);
 
+    let secuenciaCarga = 0;
+
     async function abrirModalCredencial(
         inscripcion: DestinoInscripcionCredencial,
     ): Promise<void> {
+        const solicitudActual = ++secuenciaCarga;
         inscripcionCredencial.value = inscripcion;
         modalCredencialAbierto.value = true;
         qrCredencialSvg.value = '';
@@ -41,6 +44,10 @@ export function usarModalCredencial() {
                 headers: { Accept: 'application/json' },
             });
 
+            if (solicitudActual !== secuenciaCarga) {
+                return;
+            }
+
             if (!respuesta.ok) {
                 throw new Error(
                     'No se pudo generar el código QR de la credencial.',
@@ -48,9 +55,17 @@ export function usarModalCredencial() {
             }
 
             const datos = await respuesta.json();
+            if (solicitudActual !== secuenciaCarga) {
+                return;
+            }
+
             qrCredencialSvg.value = datos.svg || '';
             codigoQrCredencial.value = datos.codigo || codigoQrCredencial.value;
         } catch (error) {
+            if (solicitudActual !== secuenciaCarga) {
+                return;
+            }
+
             qrCredencialSvg.value = '';
             notify.error(
                 'Error al cargar QR',
@@ -60,7 +75,9 @@ export function usarModalCredencial() {
                 2500,
             );
         } finally {
-            cargandoQrCredencial.value = false;
+            if (solicitudActual === secuenciaCarga) {
+                cargandoQrCredencial.value = false;
+            }
         }
     }
 

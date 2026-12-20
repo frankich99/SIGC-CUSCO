@@ -288,7 +288,7 @@ function playAudioFeedback(type: 'success' | 'error') {
 
 async function handleBarcodeScan() {
     const rawCode = permanenceDni.value.trim();
-    if (!rawCode) return;
+    if (!rawCode || isSubmittingPermanence.value) return;
 
     isSubmittingPermanence.value = true;
     try {
@@ -540,6 +540,7 @@ const {
     sincronizando: isSyncing,
     mensajeExitoSincronizacion: syncSuccessMessage,
     cargar: loadOfflineQueue,
+    guardar: saveOfflineQueue,
     encolar: enqueueOfflineMark,
     limpiarSincronizadas: clearSyncedOfflineMarks,
 } = usarColaAsistenciaOffline(() => props.curso.id);
@@ -604,8 +605,6 @@ function registerManualAttendance() {
             preserveScroll: true,
 
             onSuccess: () => {
-                isSubmittingAttendance.value = false;
-
                 manualIdentifier.value = '';
 
                 void sessionRosterPanel.value?.refresh(true);
@@ -626,8 +625,6 @@ function registerManualAttendance() {
             },
 
             onError: (errs) => {
-                isSubmittingAttendance.value = false;
-
                 const msg =
                     Object.values(errs)[0] ||
                     'No se pudo registrar la asistencia.';
@@ -640,54 +637,85 @@ function registerManualAttendance() {
 
                 notify.error('Error al registrar', msg as string, 3000);
             },
+
+            onFinish: () => {
+                isSubmittingAttendance.value = false;
+            },
         },
     );
 }
 
-function syncOfflineQueue() {
+async function syncOfflineQueue() {
     if (offlineQueue.value.length === 0 || isSyncing.value) return;
 
+    const snapshot = offlineQueue.value.slice();
     isSyncing.value = true;
-
     syncSuccessMessage.value = null;
 
-    router.post(
-        `/cursos/${props.curso.id}/asistencia/sincronizar`,
+    try {
+        const { ok, data } = await postJson<{
+            exito?: boolean;
+            sincronizadas?: number;
+            omitidas?: number;
+            mensaje?: string;
+        }>(`/cursos/${props.curso.id}/asistencia/sincronizar`, {
+            elementos: snapshot,
+        });
 
-        {
-            elementos: offlineQueue.value,
-        },
-
-        {
-            preserveScroll: true,
-
-            onSuccess: () => {
-                const count = clearSyncedOfflineMarks();
-
-                isSyncing.value = false;
-
-                notify.success(
-                    'Sincronización completada',
-
-                    `Se sincronizaron ${count} registros guardados.`,
-
-                    2500,
-                );
-            },
-
-            onError: () => {
-                isSyncing.value = false;
-
-                notify.error(
-                    'Error de sincronización',
-
+        if (!ok || !data?.exito) {
+            notify.error(
+                'Error de sincronización',
+                data?.mensaje ||
                     'Ocurrió un problema durante la sincronización.',
+                3500,
+            );
+            return;
+        }
 
-                    3000,
-                );
-            },
-        },
-    );
+        const sincronizadas = data.sincronizadas ?? 0;
+        const omitidas = data.omitidas ?? 0;
+
+        // Solo retira el snapshot enviado cuando no hubo marcas omitidas; si no, avisa explícitamente.
+        if (omitidas === 0) {
+            const idsEnviados = new Set(
+                snapshot.map(
+                    (el) =>
+                        `${el.identificador}-${el.numero_sesion}-${el.marca_tiempo}`,
+                ),
+            );
+            offlineQueue.value = offlineQueue.value.filter(
+                (el) =>
+                    !idsEnviados.has(
+                        `${el.identificador}-${el.numero_sesion}-${el.marca_tiempo}`,
+                    ),
+            );
+            saveOfflineQueue();
+            syncSuccessMessage.value =
+                data.mensaje ||
+                `¡Sincronización completada! Se registraron ${sincronizadas} asistencias.`;
+            notify.success(
+                'Sincronización completada',
+                `Se sincronizaron ${sincronizadas} registros guardados.`,
+                2500,
+            );
+        } else {
+            notify.warning(
+                'Sincronización parcial',
+                `${sincronizadas} registradas y ${omitidas} omitidas. Revise la cola pendiente.`,
+                4000,
+            );
+        }
+
+        void sessionRosterPanel.value?.refresh(true);
+    } catch {
+        notify.error(
+            'Error de red',
+            'No se pudo comunicar con el servidor para sincronizar la cola.',
+            3500,
+        );
+    } finally {
+        isSyncing.value = false;
+    }
 }
 
 const isCloseActaModalOpen = ref(false);
@@ -706,8 +734,6 @@ function confirmCloseActa() {
             preserveScroll: true,
 
             onSuccess: () => {
-                isClosingActa.value = false;
-
                 isCloseActaModalOpen.value = false;
 
                 notify.success(
@@ -720,8 +746,6 @@ function confirmCloseActa() {
             },
 
             onError: () => {
-                isClosingActa.value = false;
-
                 notify.error(
                     'Error al cerrar acta',
 
@@ -729,6 +753,10 @@ function confirmCloseActa() {
 
                     3000,
                 );
+            },
+
+            onFinish: () => {
+                isClosingActa.value = false;
             },
         },
     );
@@ -750,8 +778,6 @@ function confirmReopenActa() {
             preserveScroll: true,
 
             onSuccess: () => {
-                isReopeningActa.value = false;
-
                 isReopenActaModalOpen.value = false;
 
                 notify.success(
@@ -764,8 +790,6 @@ function confirmReopenActa() {
             },
 
             onError: () => {
-                isReopeningActa.value = false;
-
                 notify.error(
                     'Error al reabrir acta',
 
@@ -773,6 +797,10 @@ function confirmReopenActa() {
 
                     3000,
                 );
+            },
+
+            onFinish: () => {
+                isReopeningActa.value = false;
             },
         },
     );
@@ -800,8 +828,6 @@ function bulkIssueCertificates() {
             preserveScroll: true,
 
             onSuccess: () => {
-                isIssuingCertificates.value = false;
-
                 notify.success(
                     'Certificados emitidos',
 
@@ -812,8 +838,6 @@ function bulkIssueCertificates() {
             },
 
             onError: () => {
-                isIssuingCertificates.value = false;
-
                 notify.error(
                     'Error en emisión',
 
@@ -821,6 +845,10 @@ function bulkIssueCertificates() {
 
                     3000,
                 );
+            },
+
+            onFinish: () => {
+                isIssuingCertificates.value = false;
             },
         },
     );
@@ -970,8 +998,6 @@ function saveEnrollment() {
             preserveScroll: true,
 
             onSuccess: () => {
-                isSaving.value = false;
-
                 isEditModalOpen.value = false;
 
                 notify.success(
@@ -984,13 +1010,15 @@ function saveEnrollment() {
             },
 
             onError: (errs) => {
-                isSaving.value = false;
-
                 editError.value =
                     (Object.values(errs)[0] as string) ||
                     'Error al actualizar la matrícula.';
 
                 notify.error('Error al actualizar', editError.value, 3000);
+            },
+
+            onFinish: () => {
+                isSaving.value = false;
             },
         },
     );
@@ -1090,8 +1118,6 @@ function confirmDeleteEnrollment() {
         preserveScroll: true,
 
         onSuccess: () => {
-            isDeletingEnrollment.value = false;
-
             isDeleteModalOpen.value = false;
 
             enrollmentToDelete.value = null;
@@ -1106,8 +1132,6 @@ function confirmDeleteEnrollment() {
         },
 
         onError: () => {
-            isDeletingEnrollment.value = false;
-
             notify.error(
                 'Error al desmatricular',
 
@@ -1115,6 +1139,10 @@ function confirmDeleteEnrollment() {
 
                 3000,
             );
+        },
+
+        onFinish: () => {
+            isDeletingEnrollment.value = false;
         },
     });
 }
@@ -1143,6 +1171,13 @@ function getStatusBadge(status: string) {
     };
 }
 
+const marcarEnLinea = () => {
+    isOnline.value = true;
+};
+const marcarSinLinea = () => {
+    isOnline.value = false;
+};
+
 onMounted(() => {
     updateCuscoTime();
 
@@ -1153,13 +1188,9 @@ onMounted(() => {
     if (typeof window !== 'undefined') {
         isOnline.value = navigator.onLine ?? true;
 
-        window.addEventListener('online', () => {
-            isOnline.value = true;
-        });
+        window.addEventListener('online', marcarEnLinea);
 
-        window.addEventListener('offline', () => {
-            isOnline.value = false;
-        });
+        window.addEventListener('offline', marcarSinLinea);
     }
 });
 
@@ -1177,6 +1208,11 @@ onUnmounted(() => {
     if (timeInterval) clearInterval(timeInterval);
 
     clearQrRefreshTimer();
+
+    if (typeof window !== 'undefined') {
+        window.removeEventListener('online', marcarEnLinea);
+        window.removeEventListener('offline', marcarSinLinea);
+    }
 });
 </script>
 

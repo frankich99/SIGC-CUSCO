@@ -76,14 +76,14 @@ const course = computed(() => props.curso);
 
 const session = computed(() => props.padron.sesion);
 
-const breadcrumbs: BreadcrumbItem[] = [
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: 'Capacitaciones', href: '/cursos' },
     { title: props.curso.titulo, href: `/cursos/${props.curso.id}` },
     {
         title: `Kiosco · Sesión ${props.padron.sesion}`,
         href: `/cursos/${props.curso.id}/kiosco/${props.padron.sesion}`,
     },
-];
+]);
 
 const mode = ref<TipoMarca>(props.modo_inicial);
 const origin = ref<OrigenMarca>('dni_lector');
@@ -269,7 +269,6 @@ async function submitMark(): Promise<void> {
         connection.reportNetworkFailure();
         lastNetworkFailureAt = Date.now();
         await saveMarkOffline(value);
-        void syncLoop.impulsar();
     } finally {
         isSubmitting.value = false;
         focusInput();
@@ -381,6 +380,7 @@ async function syncStep(): Promise<PasoSincronizacion> {
         await refreshPendingOffline();
 
         if (summary.restantes === 0) return 'terminado';
+        if (summary.faltantes > 0) return 'reintentar';
         // Si el servidor no contestó ninguna, no insistir en bucle.
         return summary.resultados.length > 0 ? 'mas' : 'detener';
     } catch (error) {
@@ -402,6 +402,16 @@ const syncLoop = crearBucleSincronizacion(syncStep);
 // Al volver la red, enviar enseguida lo guardado.
 watch(connection.browserOnline, (online) => {
     if (online) void syncLoop.activar();
+});
+
+watch(session, () => {
+    summary.value = props.padron.resumen;
+    lastResult.value = null;
+    syncedCount.value = 0;
+    syncRejectedCount.value = 0;
+    syncError.value = null;
+    void refreshPendingOffline();
+    void refreshRejected();
 });
 
 function syncNow(): void {

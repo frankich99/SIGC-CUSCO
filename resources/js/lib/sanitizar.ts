@@ -44,7 +44,11 @@ export function urlRecursoSeguro(
         return null;
     }
 
-    if (limpia.startsWith('/') && !limpia.startsWith('//')) {
+    if (
+        limpia.startsWith('/') &&
+        !limpia.startsWith('//') &&
+        !limpia.startsWith('/\\')
+    ) {
         return origen ? `${origen}${limpia}` : limpia;
     }
 

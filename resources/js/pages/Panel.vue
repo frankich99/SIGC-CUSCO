@@ -201,7 +201,10 @@ const activeCredentialCourseTitle = computed(() => {
     return target?.curso?.titulo || '';
 });
 
+let secuenciaQrCurso = 0;
+
 async function openQrProjection(course: CourseItem) {
+    const solicitudActual = ++secuenciaQrCurso;
     activeQrCourse.value = course;
     isQrModalOpen.value = true;
     activeQrSvg.value = '';
@@ -211,15 +214,23 @@ async function openQrProjection(course: CourseItem) {
         const response = await fetch(qrCurso.url(course.id), {
             headers: { Accept: 'application/json' },
         });
+        if (solicitudActual !== secuenciaQrCurso) return;
+
         if (!response.ok) {
             throw new Error('No se pudo generar el QR de la capacitación.');
         }
         const data = await response.json();
+        if (solicitudActual !== secuenciaQrCurso) return;
+
         activeQrSvg.value = data.svg || '';
     } catch {
+        if (solicitudActual !== secuenciaQrCurso) return;
+
         activeQrSvg.value = '';
     } finally {
-        isQrLoading.value = false;
+        if (solicitudActual === secuenciaQrCurso) {
+            isQrLoading.value = false;
+        }
     }
 }
 

@@ -65,12 +65,10 @@ export function addToast(options: ToastOptions | string): number {
 
     const id = ++toastCounter;
 
-    // Duración equilibrada: garantizar lectura cómoda (un poco más de tiempo, mínimo 4500ms)
+    // Duración equilibrada respetando duraciones explícitas del invocador
     let duration = 4800;
-    if (opts.timer !== undefined && opts.timer > 0) {
-        duration = Math.max(opts.timer, 4500);
-    } else if (opts.timer === 0) {
-        duration = 0;
+    if (opts.timer !== undefined) {
+        duration = opts.timer;
     } else {
         if (icon === 'error') duration = 5800;
         else if (icon === 'warning') duration = 5200;
@@ -165,10 +163,15 @@ export function setupInertiaFlashListener(): void {
 
         const flashKey = JSON.stringify(flash);
         if (
-            flashKey === lastProcessedFlash ||
             flashKey === '{}' ||
-            flashKey === 'null'
+            flashKey === 'null' ||
+            Object.values(flash).every((valor) => !valor)
         ) {
+            lastProcessedFlash = null;
+            return;
+        }
+
+        if (flashKey === lastProcessedFlash) {
             return;
         }
 
@@ -189,8 +192,15 @@ export function setupInertiaFlashListener(): void {
         }
     }
 
-    // Escuchar únicamente evento finish de Inertia al completar navegación
-    router.on('finish', (event: any) => {
+    // En Inertia v3 solo `success` y `navigate` incluyen `event.detail.page` (`finish` solo trae `visit`).
+    router.on('success', (event: any) => {
+        const props = event?.detail?.page?.props;
+        if (props) {
+            checkFlash(props);
+        }
+    });
+
+    router.on('navigate', (event: any) => {
         const props = event?.detail?.page?.props;
         if (props) {
             checkFlash(props);
