@@ -52,32 +52,92 @@ let promesaBaseDatos: Promise<IDBPDatabase<BaseDatosKioscoOffline>> | null =
     null;
 
 function baseDatos(): Promise<IDBPDatabase<BaseDatosKioscoOffline>> {
-    promesaBaseDatos ??= openDB<BaseDatosKioscoOffline>(
-        NOMBRE_BD_OFFLINE,
-        VERSION_BD_OFFLINE,
-        {
-            upgrade(bd) {
-                const almacenMarcas = bd.createObjectStore('marcas', {
-                    keyPath: 'uuid_cliente',
-                });
-                almacenMarcas.createIndex('por_sesion', ['curso_id', 'sesion']);
+    if (!promesaBaseDatos) {
+        promesaBaseDatos = openDB<BaseDatosKioscoOffline>(
+            NOMBRE_BD_OFFLINE,
+            VERSION_BD_OFFLINE,
+            {
+                upgrade(bd) {
+                    const almacenMarcas = bd.createObjectStore('marcas', {
+                        keyPath: 'uuid_cliente',
+                    });
+                    almacenMarcas.createIndex('por_sesion', [
+                        'curso_id',
+                        'sesion',
+                    ]);
 
-                const almacenRechazadas = bd.createObjectStore('rechazadas', {
-                    keyPath: 'uuid_cliente',
-                });
-                almacenRechazadas.createIndex('por_sesion', [
-                    'curso_id',
-                    'sesion',
-                ]);
+                    const almacenRechazadas = bd.createObjectStore(
+                        'rechazadas',
+                        {
+                            keyPath: 'uuid_cliente',
+                        },
+                    );
+                    almacenRechazadas.createIndex('por_sesion', [
+                        'curso_id',
+                        'sesion',
+                    ]);
+                },
             },
-        },
-    );
+        ).catch((error) => {
+            promesaBaseDatos = null;
+            throw error;
+        });
+    }
 
     return promesaBaseDatos;
 }
 
 export function extraerDni(lecturaCruda: string): string | null {
-    return /(\d{8})/.exec(lecturaCruda)?.[1] ?? null;
+    const limpia = lecturaCruda.trim();
+    if (!limpia) return null;
+    if (/^\d{8}$/.test(limpia)) return limpia;
+
+    const credencial = /^INS-\d+-(\d{8})$/i.exec(limpia);
+    if (credencial) return credencial[1];
+
+    return /(?<!\d)(\d{8})(?!\d)/.exec(limpia)?.[1] ?? null;
+}
+
+export async function encolarMarcaAtomica(
+    entrada: NuevaMarcaEnCola,
+): Promise<{ estado: 'guardada' | 'ya_pendiente'; marca: MarcaEnCola }> {
+    const dni = extraerDni(entrada.identificador);
+    const bd = await baseDatos();
+    const transaccion = bd.transaction('marcas', 'readwrite');
+    const existentes = await transaccion.store
+        .index('por_sesion')
+        .getAll([entrada.curso_id, entrada.sesion]);
+
+    const duplicada =
+        dni !== null
+            ? existentes.find(
+                  (marca) =>
+                      marca.tipo === entrada.tipo &&
+                      (marca.dni ?? extraerDni(marca.identificador)) === dni,
+              )
+            : undefined;
+
+    if (duplicada) {
+        await transaccion.done;
+        return { estado: 'ya_pendiente', marca: duplicada };
+    }
+
+    const marca: MarcaEnCola = {
+        uuid_cliente: entrada.uuid_cliente ?? generarUuidCliente(),
+        curso_id: entrada.curso_id,
+        sesion: entrada.sesion,
+        identificador: entrada.identificador.trim(),
+        dni,
+        tipo: entrada.tipo,
+        origen: entrada.origen,
+        capturado_en: entrada.capturado_en ?? new Date().toISOString(),
+        intentos: 0,
+    };
+
+    await transaccion.store.put(marca);
+    await transaccion.done;
+
+    return { estado: 'guardada', marca };
 }
 
 export function almacenamientoOfflineDisponible(): boolean {

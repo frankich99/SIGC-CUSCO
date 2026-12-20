@@ -26,6 +26,7 @@ class ControladorReporteCurso extends Controller
         Gate::authorize('gestionarAcademico', $curso);
 
         $inscripciones = $curso->inscripciones()
+            ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
             ->with('registrosAsistencia')
             ->orderBy('paterno')
             ->orderBy('nombres')
@@ -49,15 +50,15 @@ class ControladorReporteCurso extends Controller
         }
 
         fwrite($flujo, "\xEF\xBB\xBF");
-        fputcsv($flujo, $encabezados, ';');
+        fputcsv($flujo, $encabezados, ';', '"', '');
 
         foreach ($inscripciones as $indice => $inscripcion) {
             $fila = [
                 $indice + 1,
-                $inscripcion->dni,
-                $inscripcion->nombre_completo,
-                $inscripcion->correo,
-                $inscripcion->telefono ?: '-',
+                $this->sanitizarCeldaCsv($inscripcion->dni),
+                $this->sanitizarCeldaCsv($inscripcion->nombre_completo),
+                $this->sanitizarCeldaCsv($inscripcion->correo),
+                $inscripcion->telefono ? $this->sanitizarCeldaCsv($inscripcion->telefono) : '-',
             ];
 
             $registrosPorSesion = $inscripcion->registrosAsistencia->keyBy('numero_sesion');
@@ -78,7 +79,7 @@ class ControladorReporteCurso extends Controller
                 : number_format($minutosRegistrados->sum() / 60, 2);
             $fila[] = mb_strtoupper($inscripcion->estado);
 
-            fputcsv($flujo, $fila, ';');
+            fputcsv($flujo, $fila, ';', '"', '');
         }
 
         rewind($flujo);
@@ -101,6 +102,7 @@ class ControladorReporteCurso extends Controller
         Gate::authorize('gestionarAcademico', $curso);
 
         $inscripciones = $curso->inscripciones()
+            ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
             ->orderBy('paterno')
             ->orderBy('nombres')
             ->get();
@@ -125,23 +127,23 @@ class ControladorReporteCurso extends Controller
         }
 
         fwrite($flujo, "\xEF\xBB\xBF");
-        fputcsv($flujo, $encabezados, ';');
+        fputcsv($flujo, $encabezados, ';', '"', '');
 
         foreach ($inscripciones as $indice => $inscripcion) {
             $fila = [
                 $indice + 1,
-                $inscripcion->dni,
-                $inscripcion->nombre_completo,
-                $inscripcion->correo,
+                $this->sanitizarCeldaCsv($inscripcion->dni),
+                $this->sanitizarCeldaCsv($inscripcion->nombre_completo),
+                $this->sanitizarCeldaCsv($inscripcion->correo),
                 $inscripcion->sesiones_asistidas,
                 "{$inscripcion->porcentaje_asistencia}%",
                 $inscripcion->nota_final !== null ? number_format((float) $inscripcion->nota_final, 1) : '-',
                 mb_strtoupper($inscripcion->estado),
-                $inscripcion->codigo_certificado ?: '-',
-                $inscripcion->hash_certificado ?: '-',
+                $inscripcion->codigo_certificado ? $this->sanitizarCeldaCsv($inscripcion->codigo_certificado) : '-',
+                $inscripcion->hash_certificado ? $this->sanitizarCeldaCsv($inscripcion->hash_certificado) : '-',
             ];
 
-            fputcsv($flujo, $fila, ';');
+            fputcsv($flujo, $fila, ';', '"', '');
         }
 
         rewind($flujo);
@@ -226,7 +228,9 @@ class ControladorReporteCurso extends Controller
                 'cantidad_aprobados' => $cantidadAprobados,
                 'cantidad_reprobados' => $cantidadReprobados,
                 'cantidad_en_progreso' => $cantidadEnProgreso,
-                'tasa_aprobacion' => $totalInscritos > 0 ? round(($cantidadAprobados / $totalInscritos) * 100, 1) : 0,
+                'tasa_aprobacion' => ($cantidadAprobados + $cantidadReprobados) > 0
+                    ? round(($cantidadAprobados / ($cantidadAprobados + $cantidadReprobados)) * 100, 1)
+                    : 0.0,
                 'promedio_notas' => $promedioNotas !== null ? round((float) $promedioNotas, 1) : '-',
                 'promedio_asistencia' => $promedioAsistencia !== null ? round((float) $promedioAsistencia, 1) : '-',
             ],
@@ -257,5 +261,19 @@ class ControladorReporteCurso extends Controller
         }
 
         return $celda;
+    }
+
+    /**
+     * Neutraliza fórmulas potencialmente ejecutables en hojas de cálculo (CWE-1236).
+     */
+    private function sanitizarCeldaCsv(?string $valor): string
+    {
+        $texto = (string) ($valor ?? '');
+
+        if ($texto !== '' && preg_match('/^\s*[=+\-@]/u', $texto) === 1) {
+            return "'".$texto;
+        }
+
+        return $texto;
     }
 }

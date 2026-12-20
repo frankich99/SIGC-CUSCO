@@ -36,8 +36,12 @@ const setCookie = (name: string, value: string, days = 365) => {
     }
 
     const maxAge = days * 24 * 60 * 60;
+    const secureAttr =
+        typeof window !== 'undefined' && window.location.protocol === 'https:'
+            ? ';Secure'
+            : '';
 
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
+    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax${secureAttr}`;
 };
 
 const mediaQuery = () => {

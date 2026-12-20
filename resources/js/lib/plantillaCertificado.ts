@@ -655,17 +655,16 @@ export function generarHtmlCertificadoOficial(
         record.rango_fechas_formal ||
             formatearRangoFechasEspanol(record.fecha_inicio, record.fecha_fin),
     );
-    const issuedDateProse = escaparHtml(
-        cfg.fecha_emision_manual
-            ? formatearFechaEspanol(cfg.fecha_emision_manual)
-            : record.fecha_emision_formal ||
-                  formatearFechaEspanol(
-                      record.certificado_emitido_en || record.fecha_fin,
-                  ),
-    );
+    const rawIssuedDate = cfg.fecha_emision_manual
+        ? formatearFechaEspanol(cfg.fecha_emision_manual)
+        : record.fecha_emision_formal ||
+          formatearFechaEspanol(
+              record.certificado_emitido_en || record.fecha_fin,
+          );
+    const issuedDateProse = escaparHtml(rawIssuedDate);
     const cityIssuedProse = escaparHtml(
         record.ciudad_fecha_formal ||
-            `${cfg.ciudad_emision || 'Cusco'}, ${issuedDateProse}`,
+            `${cfg.ciudad_emision || 'Cusco'}, ${rawIssuedDate}`,
     );
 
     const safeLogoUrl = escaparHtml(
@@ -1051,12 +1050,19 @@ export function generarHtmlCertificadoOficial(
             <div class="crypto-date">REGISTRO: <strong>${issuedDateProse}</strong></div>
         </div>`;
 
+    const cspNonce =
+        typeof document !== 'undefined'
+            ? (document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')
+                  ?.content ?? '')
+            : '';
+    const nonceAttr = cspNonce ? ` nonce="${escaparHtml(cspNonce)}"` : '';
+
     return `<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <title>${safeDocLabel} - ${safeCourseTitle} - ${safeStudentName}</title>
-    <style>
+    <style${nonceAttr}>
         :root {
             --cert-primary: ${primaryColor};
             --cert-accent: ${accentColor};
@@ -2001,7 +2007,12 @@ export function imprimirCertificado(record: RegistroCertificado): void {
     document.body.appendChild(iframe);
 
     const doc = iframe.contentWindow?.document;
-    if (!doc) return;
+    if (!doc) {
+        if (document.body.contains(iframe)) {
+            document.body.removeChild(iframe);
+        }
+        return;
+    }
 
     doc.open();
     doc.write(html);

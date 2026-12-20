@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoInscripcion;
 use App\Models\Curso;
 use App\Models\EscaneoNoInscrito;
 use App\Models\Inscripcion;
@@ -51,7 +52,26 @@ class ServicioPermanenciaAsistencia
      */
     public function extraerDni(string $lecturaCruda): ?string
     {
-        return preg_match('/(\d{8})/', $lecturaCruda, $coincidencias) === 1 ? $coincidencias[1] : null;
+        $limpia = trim($lecturaCruda);
+
+        if ($limpia === '') {
+            return null;
+        }
+
+        if (preg_match('/^\d{8}$/', $limpia) === 1) {
+            return $limpia;
+        }
+
+        if (preg_match('/^INS-\d+-(\d{8})$/i', $limpia, $coincidencias) === 1) {
+            return $coincidencias[1];
+        }
+
+        // Lecturas PDF417/MRZ o pistolas con delimitadores no numéricos: exige token aislado de 8 dígitos.
+        if (preg_match('/(?<!\d)(\d{8})(?!\d)/', $limpia, $coincidencias) === 1) {
+            return $coincidencias[1];
+        }
+
+        return null;
     }
 
     /**
@@ -87,17 +107,27 @@ class ServicioPermanenciaAsistencia
         }
 
         return DB::transaction(function () use ($curso, $sesion, $dni, $tipo, $origen, $registradoPor, $instante, $uuidCliente): array {
-            Curso::query()->whereKey($curso->getKey())->lockForUpdate()->firstOrFail();
+            $cursoBloqueado = Curso::query()->whereKey($curso->getKey())->lockForUpdate()->firstOrFail();
+            $this->servicioAsistencia->verificarCursoAbierto($cursoBloqueado);
 
             if ($uuidCliente !== null) {
                 $sincronizada = MarcaAsistencia::query()->where('uuid_cliente', $uuidCliente)->with('inscripcion')->first();
 
                 if ($sincronizada) {
-                    return $this->construirRespuesta(self::RESULTADO_DUPLICADA, 'Marcación ya sincronizada.', [
-                        'id' => $sincronizada->inscripcion->id,
-                        'dni' => $sincronizada->inscripcion->dni,
-                        'nombre_completo' => $sincronizada->inscripcion->nombre_completo,
-                    ], $sincronizada->marcado_en);
+                    $participanteDuplicado = $sincronizada->curso_id === $cursoBloqueado->id
+                        ? [
+                            'id' => $sincronizada->inscripcion->id,
+                            'dni' => $sincronizada->inscripcion->dni,
+                            'nombre_completo' => $sincronizada->inscripcion->nombre_completo,
+                        ]
+                        : null;
+
+                    return $this->construirRespuesta(
+                        self::RESULTADO_DUPLICADA,
+                        'Marcación ya sincronizada.',
+                        $participanteDuplicado,
+                        $sincronizada->marcado_en,
+                    );
                 }
 
                 if (EscaneoNoInscrito::query()->where('uuid_cliente', $uuidCliente)->exists()) {
@@ -215,6 +245,9 @@ class ServicioPermanenciaAsistencia
                 ]);
                 $inscripcion->update([
                     'sesiones_asistidas' => $this->servicioAsistencia->recalcular($inscripcion),
+                    'estado' => ($asistida && $inscripcion->estado === EstadoInscripcion::Inscrito->value)
+                        ? EstadoInscripcion::EnCurso->value
+                        : $inscripcion->estado,
                 ]);
                 $actualizoExistente = true;
             } else {
@@ -355,7 +388,16 @@ class ServicioPermanenciaAsistencia
             ]);
         }
 
+        if ($inscripcion->estado === EstadoInscripcion::Cancelado->value) {
+            throw ValidationException::withMessages([
+                'inscripcion' => 'No se puede justificar asistencia de una inscripción cancelada.',
+            ]);
+        }
+
         return DB::transaction(function () use ($curso, $inscripcion, $sesion, $motivo, $justificadoPor): RegistroAsistencia {
+            $cursoBloqueado = Curso::query()->whereKey($curso->getKey())->lockForUpdate()->firstOrFail();
+            $this->servicioAsistencia->verificarCursoAbierto($cursoBloqueado);
+
             $registro = RegistroAsistencia::query()
                 ->where('inscripcion_id', $inscripcion->id)
                 ->where('numero_sesion', $sesion)

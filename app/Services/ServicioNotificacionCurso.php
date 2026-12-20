@@ -46,13 +46,8 @@ class ServicioNotificacionCurso
         $usuariosNotificados = [];
         $correosNotificados = [];
 
-        $dnis = $inscripciones->pluck('dni')->filter()->unique()->values()->all();
-        $usuariosPorDni = empty($dnis)
-            ? collect()
-            : Usuario::query()->whereIn('dni', $dnis)->get()->keyBy('dni');
-
         foreach ($inscripciones as $inscripcion) {
-            $usuarioDestino = $inscripcion->usuario ?? ($inscripcion->dni ? $usuariosPorDni->get($inscripcion->dni) : null);
+            $usuarioDestino = $inscripcion->usuario;
 
             if ($usuarioDestino instanceof Usuario) {
                 if (in_array($usuarioDestino->id, $usuariosNotificados, true)) {
@@ -208,10 +203,6 @@ class ServicioNotificacionCurso
     {
         $usuarioDestino = $inscripcion->usuario;
 
-        if (! $usuarioDestino instanceof Usuario && ! empty($inscripcion->dni)) {
-            $usuarioDestino = Usuario::query()->where('dni', $inscripcion->dni)->first();
-        }
-
         if ($usuarioDestino instanceof Usuario) {
             $this->despacharSeguro($usuarioDestino, $notificacion);
 
@@ -226,19 +217,23 @@ class ServicioNotificacionCurso
 
     private function despacharSeguro(Usuario $usuario, NotificacionParticipanteCurso $notificacion): void
     {
+        // Enviar database y mail por separado evita duplicar el registro interno cuando falla SMTP.
         try {
-            $usuario->notify($notificacion);
+            Notification::sendNow([$usuario], $notificacion, ['database']);
         } catch (Throwable $excepcion) {
-            Log::warning('Advertencia en envío de correo; conservando notificación interna.', [
+            Log::warning('No se pudo guardar notificación interna.', [
                 'usuario_id' => $usuario->id,
                 'error' => $excepcion->getMessage(),
             ]);
+        }
 
-            try {
-                Notification::sendNow([$usuario], $notificacion, ['database']);
-            } catch (Throwable) {
-                // Evita interrumpir la operación académica principal.
-            }
+        try {
+            Notification::sendNow([$usuario], $notificacion, ['mail']);
+        } catch (Throwable $excepcion) {
+            Log::warning('Advertencia en envío de correo; la notificación interna ya fue conservada.', [
+                'usuario_id' => $usuario->id,
+                'error' => $excepcion->getMessage(),
+            ]);
         }
     }
 

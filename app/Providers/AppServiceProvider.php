@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\CanResetPassword;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,22 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Usuario::class, PoliticaUsuario::class);
 
         $this->configurarValoresPorDefecto();
+        $this->configurarProxiesConfiables();
         $this->configurarCorreosEnEspanol();
+    }
+
+    protected function configurarProxiesConfiables(): void
+    {
+        $proxiesConfiables = trim((string) config('app.trusted_proxies', ''));
+        if ($proxiesConfiables === '') {
+            return;
+        }
+
+        TrustProxies::at(
+            $proxiesConfiables === '*'
+                ? '*'
+                : array_values(array_filter(array_map('trim', explode(',', $proxiesConfiables)))),
+        );
     }
 
     protected function configurarValoresPorDefecto(): void

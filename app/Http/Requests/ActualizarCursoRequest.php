@@ -71,6 +71,14 @@ class ActualizarCursoRequest extends FormRequest
             $cursoInstancia = $curso instanceof Curso ? $curso : null;
 
             if ($cursoInstancia && $cursoInstancia->actaEstaCerrada()) {
+                if ($this->has('codigo') && trim((string) $this->input('codigo')) !== trim((string) $cursoInstancia->codigo)) {
+                    $validador->errors()->add('codigo', 'No se puede modificar el código de una capacitación con acta cerrada porque invalidaría los certificados firmados.');
+                }
+
+                if ($this->has('horas') && (int) $this->input('horas') !== (int) $cursoInstancia->horas) {
+                    $validador->errors()->add('horas', 'No se pueden modificar las horas académicas de una capacitación con acta cerrada porque invalidaría los certificados firmados.');
+                }
+
                 if ($this->has('total_sesiones') && (int) $this->input('total_sesiones') !== (int) $cursoInstancia->total_sesiones) {
                     $validador->errors()->add('total_sesiones', 'No se puede modificar el número de sesiones porque el acta oficial ya está cerrada.');
                 }

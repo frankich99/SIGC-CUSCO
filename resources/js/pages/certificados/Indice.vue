@@ -181,7 +181,18 @@ async function performSearch(
             },
         );
 
-        const data = await response.json();
+        let data: Record<string, any> = {};
+        try {
+            data = await response.json();
+        } catch {
+            data = {
+                exito: false,
+                mensaje:
+                    response.status === 429
+                        ? 'Demasiadas consultas en poco tiempo. Espere un minuto e intente nuevamente.'
+                        : 'Respuesta inesperada del servidor al verificar el certificado.',
+            };
+        }
 
         if (response.ok && (data.exito ?? data.success)) {
             records.value = data.registros || data.records || [];

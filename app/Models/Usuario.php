@@ -95,18 +95,30 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Vincula automáticamente las inscripciones previas registradas con el mismo DNI sin cuenta asociada.
+     * Vincula automáticamente las inscripciones previas sin cuenta asociada
+     * únicamente cuando el correo está verificado y coincide con el correo de la inscripción
+     * (previene el secuestro de inscripciones ajenas mediante DNI no verificado).
      */
     public function vincularInscripcionesPorDni(): int
     {
-        if (empty($this->dni)) {
+        if (empty($this->dni) || empty($this->email) || ! $this->hasVerifiedEmail()) {
             return 0;
         }
 
         return Inscripcion::query()
             ->whereNull('usuario_id')
             ->where('dni', $this->dni)
+            ->whereRaw('LOWER(correo) = ?', [mb_strtolower(trim($this->email))])
             ->update(['usuario_id' => $this->id]);
+    }
+
+    /**
+     * Alinea la llave foránea por defecto con la tabla users (requerido por PasskeyAuthenticatable::passkeys(),
+     * cuya migración y modelo Passkey usan user_id; las relaciones de dominio especifican su FK explícitamente).
+     */
+    public function getForeignKey(): string
+    {
+        return 'user_id';
     }
 
     /**

@@ -79,6 +79,7 @@ class ServicioAsistencia
             $sesionesRegistradas = RegistroAsistencia::query()
                 ->where('inscripcion_id', $inscripcionBloqueada->getKey())
                 ->pluck('numero_sesion')
+                ->map(fn ($numero): int => (int) $numero)
                 ->all();
             $siguienteSesion = collect(range(1, $totalSesiones))
                 ->first(fn (int $sesion): bool => ! in_array($sesion, $sesionesRegistradas, true));
@@ -137,30 +138,66 @@ class ServicioAsistencia
             }
 
             if (! $registro) {
+                if ($accionEfectiva === 'salida') {
+                    throw ValidationException::withMessages([
+                        'accion' => 'No registra marca de ingreso en esta sesión. Registre primero el ingreso.',
+                    ]);
+                }
+
                 $registro = RegistroAsistencia::create([
                     'curso_id' => $cursoBloqueado->getKey(),
                     'inscripcion_id' => $inscripcionBloqueada->getKey(),
                     'numero_sesion' => $sesion,
-                    'estado' => $accionEfectiva === 'entrada' ? 'sin_salida' : 'parcial',
+                    'estado' => 'sin_salida',
                     'metodo' => $metodo,
-                    'hora_entrada' => $accionEfectiva === 'entrada' ? $ahora : null,
-                    'hora_salida' => $accionEfectiva === 'salida' ? $ahora : null,
+                    'hora_entrada' => $ahora,
+                    'hora_salida' => null,
                     'minutos_asistidos' => 0,
-                    'minutos_presente' => $accionEfectiva === 'salida' ? 0 : null,
+                    'minutos_presente' => null,
                     'registrado_en' => $ahora,
                     'registrado_por' => $registradoPor !== null ? (int) $registradoPor : null,
                 ]);
             } else {
                 if ($accionEfectiva === 'entrada') {
+                    if ($registro->hora_entrada !== null) {
+                        return [
+                            'registro' => $registro,
+                            'accion_realizada' => 'duplicada',
+                            'minutos' => (int) $registro->minutos_asistidos,
+                        ];
+                    }
+
                     $registro->hora_entrada = $ahora;
                 } else {
+                    if ($registro->hora_salida !== null) {
+                        return [
+                            'registro' => $registro,
+                            'accion_realizada' => 'duplicada',
+                            'minutos' => (int) $registro->minutos_asistidos,
+                        ];
+                    }
+
+                    if ($registro->hora_entrada === null) {
+                        throw ValidationException::withMessages([
+                            'accion' => 'No registra marca de ingreso en esta sesión. Registre primero el ingreso.',
+                        ]);
+                    }
+
+                    if ($registro->estado !== 'sin_salida') {
+                        return [
+                            'registro' => $registro,
+                            'accion_realizada' => 'duplicada',
+                            'minutos' => (int) $registro->minutos_asistidos,
+                        ];
+                    }
+
                     $registro->hora_salida = $ahora;
                 }
 
-                if ($registro->hora_entrada && $registro->hora_salida) {
-                    $minutos = max(0, (int) $registro->hora_entrada->diffInMinutes($registro->hora_salida));
+                if ($registro->hora_salida !== null) {
+                    $minutos = (int) max(0, floor($registro->hora_entrada->diffInSeconds($registro->hora_salida, false) / 60));
                     $minutosEsperados = $cursoBloqueado->minutosProgramadosPorSesion();
-                    $porcentaje = ($minutos / $minutosEsperados) * 100;
+                    $porcentaje = round(min(100, ($minutos / $minutosEsperados) * 100), 1);
 
                     $registro->minutos_asistidos = $minutos;
                     $registro->minutos_presente = $minutos;
@@ -237,6 +274,12 @@ class ServicioAsistencia
             ]);
         }
 
+        if ($inscripcion->estado === EstadoInscripcion::Cancelado->value) {
+            throw ValidationException::withMessages([
+                'inscripcion' => 'No se puede registrar asistencia para una inscripción cancelada.',
+            ]);
+        }
+
         if ($sesion < 1 || $sesion > $this->totalSesiones($curso)) {
             throw ValidationException::withMessages([
                 'sesion' => "El número de sesión debe estar entre 1 y {$this->totalSesiones($curso)}.",
@@ -281,15 +324,16 @@ class ServicioAsistencia
             'numero_sesion' => $sesion,
             'estado' => $estado,
             'metodo' => $metodo,
-            'hora_entrada' => $ahora,
+            'hora_entrada' => $estado === 'falta' ? null : $ahora,
             'registrado_en' => $ahora,
             'registrado_por' => $registradoPor !== null ? (int) $registradoPor : null,
             'minutos_presente' => $atributosExtra['minutos_presente'] ?? null,
         ]);
 
+        $esContabilizable = in_array($estado, RegistroAsistencia::ESTADOS_CONTABILIZADOS, true);
         $inscripcion->update([
             'sesiones_asistidas' => $this->recalcular($inscripcion),
-            'estado' => $inscripcion->estado === EstadoInscripcion::Inscrito->value
+            'estado' => ($esContabilizable && $inscripcion->estado === EstadoInscripcion::Inscrito->value)
                 ? EstadoInscripcion::EnCurso->value
                 : $inscripcion->estado,
         ]);

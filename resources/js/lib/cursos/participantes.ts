@@ -94,6 +94,8 @@ export function resumirInscripciones<T extends ParticipanteResumible>(
         }
     }
 
+    const inscritosActivos = totalInscritos - cantidadCancelados;
+
     return {
         totalInscritos,
         cantidadRegistrados,
@@ -101,7 +103,7 @@ export function resumirInscripciones<T extends ParticipanteResumible>(
         cantidadAprobados,
         cantidadReprobados,
         cantidadCancelados,
-        vacantesDisponibles: Math.max(0, capacidad - totalInscritos),
+        vacantesDisponibles: Math.max(0, capacidad - inscritosActivos),
         asistenciaPromedio:
             totalInscritos === 0
                 ? 0

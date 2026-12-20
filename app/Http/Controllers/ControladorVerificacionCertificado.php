@@ -49,7 +49,7 @@ class ControladorVerificacionCertificado extends Controller
         $codigo = trim((string) $solicitud->query('codigo', $solicitud->query('code', '')));
         $firmaQr = trim((string) $solicitud->query('sig', ''));
 
-        if (! empty($codigo) && empty($dni)) {
+        if (! empty($codigo)) {
             $unica = Inscripcion::with(['curso.docente:id,name,paterno,materno', 'curso.configuracionCertificado', 'curso.materiales'])
                 ->where('codigo_certificado', $codigo)
                 ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
@@ -87,19 +87,26 @@ class ControladorVerificacionCertificado extends Controller
             }
 
             $usuario = $solicitud->user();
-            $puedeVerSensibles = $usuario instanceof Usuario
-                && ($usuario->esAdmin() || $usuario->esDocente() || $usuario->dni === $unica->dni);
+            $esPersonalCurso = $usuario instanceof Usuario
+                && ($usuario->esAdmin() || ($usuario->esDocente() && $unica->curso->docente_id === $usuario->id));
+            $esDueno = $usuario instanceof Usuario && $unica->usuario_id === $usuario->id;
+            $puedeVerSensibles = $esPersonalCurso || $esDueno;
 
             $configuracion = $unica->curso->configuracionCertificado;
             $mostrarDniConfigurado = $configuracion ? $configuracion->mostrar_dni_alumno : true;
             $ocultarDni = ! $puedeVerSensibles || ! $mostrarDniConfigurado;
+
+            $datosCertificado = ServicioCertificado::obtenerDatosCertificado($unica, $puedeVerSensibles, $ocultarDni);
+            if (! $puedeVerSensibles) {
+                $datosCertificado['firma_qr'] = '';
+            }
 
             return response()->json([
                 'exito' => true,
                 'dni' => $ocultarDni ? ServicioCertificado::enmascararDni($unica->dni) : $unica->dni,
                 'firma_qr_valida' => $firmaQrValida,
                 'nombre_estudiante' => $unica->nombre_completo,
-                'registros' => [ServicioCertificado::obtenerDatosCertificado($unica, true, $ocultarDni)],
+                'registros' => [$datosCertificado],
             ]);
         }
 
@@ -134,16 +141,24 @@ class ControladorVerificacionCertificado extends Controller
         }
 
         $usuario = $solicitud->user();
-        $puedeVerNotas = $usuario instanceof Usuario
-            && ($usuario->esAdmin() || $usuario->esDocente() || $usuario->dni === $dni);
 
         return response()->json([
             'exito' => true,
             'dni' => $dni,
             'nombre_estudiante' => $inscripciones->first()?->nombre_completo,
-            'registros' => $inscripciones->map(
-                fn (Inscripcion $inscripcion): array => ServicioCertificado::obtenerDatosCertificado($inscripcion, $puedeVerNotas),
-            ),
+            'registros' => $inscripciones->map(function (Inscripcion $inscripcion) use ($usuario): array {
+                $puedeVerSensibles = $usuario instanceof Usuario && (
+                    $usuario->esAdmin()
+                    || ($usuario->esDocente() && $inscripcion->curso->docente_id === $usuario->id)
+                    || $inscripcion->usuario_id === $usuario->id
+                );
+                $datos = ServicioCertificado::obtenerDatosCertificado($inscripcion, $puedeVerSensibles);
+                if (! $puedeVerSensibles) {
+                    $datos['firma_qr'] = '';
+                }
+
+                return $datos;
+            }),
         ]);
     }
 
@@ -190,8 +205,10 @@ class ControladorVerificacionCertificado extends Controller
             'firma_valida' => $firmaValida,
             'hash_coincide' => $hashCoincide,
             'codigo_certificado' => $inscripcion->codigo_certificado,
+            'codigo_curso' => $inscripcion->curso->codigo,
             'nombre_estudiante' => $inscripcion->nombre_completo,
             'titulo_curso' => $inscripcion->curso->titulo,
+            'issued_at' => $inscripcion->certificado_emitido_en?->format('d/m/Y'),
             'mensaje' => $verificado
                 ? 'La autenticidad e integridad criptográfica HMAC-SHA-256 del certificado fueron verificadas con éxito.'
                 : 'Advertencia: la huella criptográfica no coincide con el registro oficial del servidor.',

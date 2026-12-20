@@ -23,7 +23,7 @@ Route::get('/', ControladorInicio::class)->name('inicio');
 
 // Catálogo y consulta de capacitaciones (rutas públicas e internas en español)
 Route::get('cursos', [ControladorCurso::class, 'indice'])->name('cursos.indice');
-Route::get('cursos/crear', [ControladorCurso::class, 'crear'])->name('cursos.crear');
+Route::get('cursos/crear', [ControladorCurso::class, 'crear'])->name('cursos.crear')->middleware(['auth', 'verified']);
 Route::post('cursos', [ControladorCurso::class, 'guardar'])->name('cursos.guardar')->middleware(['auth', 'verified']);
 Route::get('cursos/{curso}', [ControladorCurso::class, 'mostrar'])->name('cursos.mostrar');
 Route::get('cursos/{curso}/editar', [ControladorCurso::class, 'editar'])->name('cursos.editar')->middleware(['auth', 'verified']);
@@ -71,8 +71,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('inscripciones/{inscripcion}/certificado', [ControladorInscripcion::class, 'generarCertificado'])->name('inscripciones.certificado');
 
     // Módulo Académico: Asistencia por Sesión, QR Firmado y Permanencia
-    Route::post('cursos/{curso}/sesiones/{sesion}/asistencia', [ControladorAcademicoCurso::class, 'registrarAsistenciaSesion'])->name('cursos.sesiones.asistencia');
-    Route::get('cursos/{curso}/sesiones/{sesion}/qr', [ControladorAcademicoCurso::class, 'qrSesion'])->name('cursos.sesiones.qr');
+    Route::post('cursos/{curso}/sesiones/{sesion}/asistencia', [ControladorAcademicoCurso::class, 'registrarAsistenciaSesion'])->whereNumber('sesion')->name('cursos.sesiones.asistencia');
+    Route::get('cursos/{curso}/sesiones/{sesion}/qr', [ControladorAcademicoCurso::class, 'qrSesion'])->whereNumber('sesion')->name('cursos.sesiones.qr');
     Route::post('cursos/{curso}/asistencia/sincronizar', [ControladorAcademicoCurso::class, 'sincronizarAsistenciaOffline'])->name('cursos.asistencia.sincronizar');
     Route::post('cursos/{curso}/asistencia/por-credencial', [ControladorAcademicoCurso::class, 'registrarPorCredencial'])->name('cursos.asistencia.por-credencial');
     Route::post('cursos/{curso}/asistencia/permanencia', [ControladorAcademicoCurso::class, 'registrarPermanenciaAuditorio'])->name('cursos.asistencia.permanencia');
@@ -86,9 +86,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('cursos/{curso}/sesiones/{sesion}/justificar/{inscripcion}', [ControladorKioscoAsistencia::class, 'justificar'])->whereNumber('sesion')->name('cursos.sesiones.justificar');
 
     Route::get('asistencia/escanear/{curso}/{sesion}', [ControladorEscaneoAsistencia::class, 'mostrar'])
+        ->whereNumber('sesion')
         ->middleware('signed')
         ->name('asistencia.escanear');
     Route::post('asistencia/escanear/{curso}/{sesion}', [ControladorEscaneoAsistencia::class, 'guardar'])
+        ->whereNumber('sesion')
         ->middleware('signed')
         ->name('asistencia.escanear.guardar');
 

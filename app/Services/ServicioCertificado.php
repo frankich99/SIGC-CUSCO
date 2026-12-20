@@ -7,6 +7,7 @@ use App\Models\Inscripcion;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
+use RuntimeException;
 
 class ServicioCertificado
 {
@@ -137,7 +138,7 @@ class ServicioCertificado
             throw new InvalidArgumentException('No se puede firmar un certificado sin calificación vigesimal registrada.');
         }
 
-        return hash_hmac('sha256', self::mensajeCanonicoFirma($inscripcion), (string) config('services.sigc.signing_key'));
+        return hash_hmac('sha256', self::mensajeCanonicoFirma($inscripcion), self::obtenerClaveFirma());
     }
 
     /**
@@ -156,7 +157,17 @@ class ServicioCertificado
             (string) $inscripcion->curso_id,
         ]);
 
-        return substr(hash_hmac('sha256', $mensaje, (string) config('services.sigc.signing_key')), 0, 32);
+        return substr(hash_hmac('sha256', $mensaje, self::obtenerClaveFirma()), 0, 32);
+    }
+
+    private static function obtenerClaveFirma(): string
+    {
+        $clave = (string) config('services.sigc.signing_key');
+        if ($clave === '') {
+            throw new RuntimeException('La clave de firma criptográfica (SIGC_SIGNING_KEY / APP_KEY) no está configurada.');
+        }
+
+        return $clave;
     }
 
     /**
@@ -216,12 +227,21 @@ class ServicioCertificado
         $inicioFormateado = Carbon::parse($curso->fecha_inicio)->format('d/m/Y');
         $finFormateado = Carbon::parse($curso->fecha_fin)->format('d/m/Y');
 
+        $esEmitido = ! empty($inscripcion->codigo_certificado) && ! empty($inscripcion->hash_certificado);
         $codigoCertificado = $inscripcion->codigo_certificado ?: self::generarCodigoCertificado($inscripcion);
         $tieneNota = $inscripcion->nota_final !== null;
-        $hashCertificado = $inscripcion->hash_certificado ?: ($tieneNota ? self::firmar($inscripcion) : null);
-        $firmaValida = ! empty($inscripcion->codigo_certificado) && ! empty($inscripcion->hash_certificado)
-            ? self::verificarFirma($inscripcion)
-            : false;
+
+        if ($esEmitido) {
+            $hashCertificado = (string) $inscripcion->hash_certificado;
+            $firmaValida = self::verificarFirma($inscripcion);
+        } else {
+            // Vista previa sin emitir: firmar sobre un clon con el código generado para no dejar un hash inválido.
+            $copiaVistaPrevia = clone $inscripcion;
+            $copiaVistaPrevia->setRelation('curso', $curso);
+            $copiaVistaPrevia->codigo_certificado = $codigoCertificado;
+            $hashCertificado = $tieneNota ? self::firmar($copiaVistaPrevia) : null;
+            $firmaValida = false;
+        }
 
         $fechaBaseEmision = ! empty($configuracion['fecha_emision_manual'])
             ? Carbon::parse((string) $configuracion['fecha_emision_manual'])

@@ -104,10 +104,85 @@ OWASP A02 -- Cryptographic Failures & Bcrypt, 2FA cifrado, HMAC-SHA-256 y compar
 OWASP A03 -- Injection / XSS & Consultas parametrizadas Eloquent y filtro \texttt{safeHttpUrl()}. & Cumple & \path{sanitize.ts}, \path{sanitize.test.ts} \\
 \addlinespace
 OWASP A04 / A07 -- Rate Limiting & Throttling en login, 2FA, inscripción pública, DNI y APIs. & Cumple & \path{AppServiceProvider.php}, \path{routes/web.php} \\
+\addlinespace
+OWASP A05 -- Security Misconfiguration & Cabeceras CSP con \emph{nonce}, Anti-Clickjacking, \texttt{nosniff}, SRI SHA-384 y ocultamiento de \texttt{X-Powered-By}. & Cumple & \path{AgregarCabecerasSeguridad.php}, \path{public/.htaccess}, \path{vite.config.ts} \\
+\addlinespace
+OWASP A06 -- Vulnerable Components & Escaneo DAST con OWASP ZAP 2.17.1, auditoría \texttt{composer/npm audit} y plan de parcheo de PHP 8.3. & En plan & \path{SeguridadCabecerasYEndurecimientoTest.php}, \cref{sec:anexo-owasp-zap} \\
 \bottomrule
 \end{tabularx}
 \caption{Checklist de cumplimiento legal (protección de datos personales) y ciberseguridad (OWASP).}
 \label{tab:checklist-legal-seguridad}
+\end{table}
+
+\subsection{Análisis de vulnerabilidades con OWASP ZAP y plan de mitigación}\label{sec:anexo-owasp-zap}
+
+Con el propósito de validar dinámicamente la postura de ciberseguridad del sistema (pruebas \emph{DAST -- Dynamic Application Security Testing}), se ejecutó un escaneo con \textbf{OWASP ZAP 2.17.1} (proxy en \texttt{localhost:8081}) contra la instancia local de \textbf{SIGC-CUSCO} (\texttt{http://localhost:8000}), evaluando rutas públicas y respuestas de error (\path{/}, \path{/cursos}, \path{/horarios}, \path{/certificados} y \path{/sitemap.xml}). El diagnóstico inicial reportó \textbf{9 alertas} distribuidas en \textcolor{unsaacGranate}{\textbf{1 de riesgo alto}}, \textcolor{sigcAmbar}{\textbf{3 de riesgo medio}}, \textcolor{sigcAzul}{\textbf{4 de riesgo bajo}} y \textbf{1 informativa} (\cref{fig:owasp-zap-antes}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{captura_owasp_zap_antes.png}
+    \caption{Evidencia del escaneo inicial con OWASP ZAP 2.17.1 sobre \texttt{http://localhost:8000}: 9 alertas detectadas (1 Alto, 3 Medio, 4 Bajo, 1 Informativo), destacando el hallazgo crítico CWE-1395 sobre PHP 8.3.29.}
+    \label{fig:owasp-zap-antes}
+\end{figure}
+
+\paragraph{Plan de mitigación, endurecimiento adicional y verificación.}
+A partir de las 9 alertas DAST (\cref{tab:zap-hallazgos}) y de una auditoría estática paralela del código fuente y dependencias, se ejecutó un plan de remediación en tres ejes:
+
+\begin{description}
+    \item[Remediación prioritaria de infraestructura (CWE-1395 y OWASP A06)] Suprimir \texttt{X-Powered-By} bloquea el reconocimiento pasivo, pero eliminar definitivamente las vulnerabilidades de \texttt{PHP 8.3.29} exige actualizar el binario PHP del entorno local (Laragon) y servidor productivo a la última versión parcheada de la rama 8.3/8.4, fijar \texttt{expose\_php = Off} y \texttt{APP\_DEBUG=false} en producción, activar \texttt{SESSION\_SECURE\_COOKIE=true} sobre TLS y programar revisiones continuas con \texttt{composer audit} y \texttt{npm audit}.
+    \item[Endurecimiento de código detectado en paralelo] Se incorporó el middleware \texttt{['auth', 'verified']} a la ruta \texttt{GET /cursos/crear} (\texttt{routes/web.php}), se neutralizó la inyección de fórmulas CSV (\texttt{CWE-1236}) al exportar actas y asistencias (\texttt{ControladorReporteCurso.php}), se restringió la exposición de métricas presupuestales PDP al rol \texttt{participante} en \texttt{ControladorPanel.php} (\texttt{CWE-200}), se corrigió la agrupación lógica \texttt{OR} por DNI en \texttt{ControladorCurso.php} y se aplicó lista blanca estricta a la cookie \texttt{appearance} (\texttt{HandleAppearance.php}) y al color hexadecimal institucional en \texttt{app.blade.php}.
+    \item[Validación automatizada y resultado comparativo] Todos los controles quedaron respaldados por la suite \path{SeguridadCabecerasYEndurecimientoTest.php} (17 casos Pest aprobados dentro de las 58 pruebas backend vigentes con 325 aserciones, 0 errores en PHPStan nivel 7 y 12/12 en Vitest) y verificados en vivo sobre \texttt{http://127.0.0.1:8000/}, \texttt{/sitemap.xml}, \texttt{/robots.txt} y \texttt{/build/assets/*}. La \cref{tab:zap-comparativo} resume la reducción efectiva de riesgo alcanzada.
+\end{description}
+
+La \cref{tab:zap-hallazgos} sintetiza cada hallazgo detectado por OWASP ZAP, su identificador \textbf{CWE}, el riesgo técnico que representa y la corrección o mitigación implementada en el proyecto.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{P{1.45cm} P{3.35cm} P{4.05cm} Y}
+\toprule
+\textbf{CWE / Riesgo} & \textbf{Alerta OWASP ZAP} & \textbf{Descripción del error e impacto} & \textbf{Mitigación y corrección aplicada} \\
+\midrule
+\texttt{CWE-1395} \textcolor{unsaacGranate}{\textbf{Alto}} & PHP Version with Known Vulnerabilities (\texttt{PHP/8.3.29}) & Expone la versión exacta de PHP en \texttt{X-Powered-By} (\path{/sitemap.xml}, WASC-13), asociada a 28 CVEs conocidos (2 críticos, 7 altos, 16 medios, 3 bajos) que facilitan ataques dirigidos. & \textbf{Mitigación inmediata:} supresión de \texttt{X-Powered-By} con \texttt{header\_remove()} en \path{AgregarCabecerasSeguridad.php} y \path{public/.htaccess}. \textbf{Plan de parcheo:} fijar \texttt{expose\_php = Off} en \path{php.ini} y actualizar PHP a la última versión parcheada (8.3.x/8.4.x). \\
+\addlinespace
+\texttt{CWE-693} \textcolor{sigcAmbar}{\textbf{Medio}} & Cabecera Content Security Policy (CSP) no configurada & Sin política CSP, el navegador acepta scripts o recursos arbitrarios, ampliando el impacto de posibles ataques XSS. & Middleware global \path{AgregarCabecerasSeguridad.php} con \texttt{script-src} y \texttt{style-src} estrictos con \emph{nonce} (\texttt{Vite::useCspNonce()} + \texttt{createInertiaApp(\{ nonce \})} + \path{plantillaCertificado.ts}) y \texttt{style-src-attr 'unsafe-inline'} (CSP3). \\
+\addlinespace
+\texttt{CWE-353} \textcolor{sigcAmbar}{\textbf{Medio}} & Falta atributo de integridad de recursos secundarios (SRI) & Sin \texttt{integrity}, un recurso alterado en tránsito o servido desde otro origen podría ejecutarse sin validación criptográfica. & Plugin SRI en \path{vite.config.ts} que genera hashes \texttt{sha384} en \path{public/build/manifest.json} (consumidos nativamente por Laravel Vite) y despliegue compilado sin \path{public/hot}. \\
+\addlinespace
+\texttt{CWE-1021} \textcolor{sigcAmbar}{\textbf{Medio}} & Falta de cabecera Anti-Clickjacking & Permite incrustar la aplicación dentro de \texttt{<iframe>} externos para inducir clics fraudulentos sobre sesiones activas. & Incorporación global de \texttt{X-Frame-Options: SAMEORIGIN} y directiva CSP \texttt{frame-ancestors 'self'} en middleware y \path{public/.htaccess}. \\
+\addlinespace
+\texttt{CWE-1004} \textcolor{sigcAzul}{\textbf{Bajo}} & Cookie sin flag \texttt{HttpOnly} & Una cookie accesible por JavaScript podría ser leída ante un fallo XSS. La cookie de sesión ya posee \texttt{HttpOnly=true}; la alerta recaía en \texttt{XSRF-TOKEN}. & Se reemplazó \texttt{XSRF-TOKEN} por envío exclusivo vía cabecera \texttt{X-CSRF-TOKEN} (\path{ValidarTokenCsrfSinCookie.php} + sincronización en \path{HandleInertiaRequests.php} y \path{resources/js/app.ts}), dejando 100\,\% de cookies del servidor con \texttt{HttpOnly=true} y \texttt{SameSite=Lax}. \\
+\addlinespace
+\texttt{CWE-497} \textcolor{sigcAzul}{\textbf{Bajo}} & Divulgación de información vía \texttt{X-Powered-By} & Facilita el reconocimiento pasivo (\emph{fingerprinting}) del lenguaje y versión exacta del servidor web. & Eliminación de \texttt{X-Powered-By} y \texttt{Server} en \path{AgregarCabecerasSeguridad.php} y \texttt{Header always unset X-Powered-By} en \path{public/.htaccess}. \\
+\addlinespace
+\texttt{CWE-693} \textcolor{sigcAzul}{\textbf{Bajo}} & Falta encabezado \texttt{X-Content-Type-\allowbreak Options} & Permite que navegadores reinterpreten respuestas por \emph{MIME sniffing} y ejecuten contenido no esperado (incluidos activos estáticos). & Inyección global de \texttt{X-Content-Type-Options: nosniff}, \texttt{Referrer-Policy}, \texttt{Permissions-Policy} y \texttt{COOP} en rutas dinámicas (\path{AgregarCabecerasSeguridad.php}) y estáticos (\path{server.php} y \path{public/.htaccess}). \\
+\addlinespace
+\texttt{CWE-829} \textcolor{sigcAzul}{\textbf{Bajo}} & Inclusión de archivos JS entre dominios & El modo desarrollo (\path{public/hot}) cargaba scripts desde \texttt{http://[::1]:5173} (origen distinto al puerto \texttt{8000}). & Compilación de producción (\texttt{npm run build}) con activos y fuentes autoalojados bajo \texttt{'self'} (\path{public/build/}), eliminando dependencias JS externas. \\
+\addlinespace
+\texttt{CWE-200} \textbf{Info} & Respuesta de Gestión de Sesión Identificada (7) & Alerta puramente informativa que confirma el uso de cookies de sesión con estado en el servidor. & Sin impacto de vulnerabilidad; verificado \texttt{SESSION\_HTTP\_ONLY=true}, \texttt{SameSite=Lax} y \texttt{Strict-Transport-Security} automático bajo HTTPS. \\
+\bottomrule
+\end{tabularx}
+\caption{Diagnóstico detallado de las 9 alertas OWASP ZAP 2.17.1, clasificación CWE y mitigaciones aplicadas.}
+\label{tab:zap-hallazgos}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{P{2.8cm} C{1.9cm} C{2.6cm} Y}
+\toprule
+\textbf{Nivel de riesgo} & \textbf{Antes (ZAP)} & \textbf{Después (Mitigado)} & \textbf{Observación técnica de verificación} \\
+\midrule
+\textcolor{unsaacGranate}{\textbf{Alto}} & 1 & \textbf{0} & Divulgación de versión PHP eliminada en respuestas 200 y 404; parche de binario PHP 8.3.x planificado para producción. \\
+\textcolor{sigcAmbar}{\textbf{Medio}} & 3 & \textbf{0} & CSP3 estricta (\texttt{script-src}/\texttt{style-src} con \emph{nonce}), \texttt{X-Frame-Options}/\texttt{frame-ancestors} y SRI SHA-384 activos. \\
+\textcolor{sigcAzul}{\textbf{Bajo}} & 4 & \textbf{0} & Eliminados \texttt{X-Powered-By}, \texttt{nosniff} en dinámicos y estáticos (\path{server.php}/\path{.htaccess}), JS entre dominios y cookie \texttt{XSRF-TOKEN} sin \texttt{HttpOnly}. \\
+\textbf{Informativo} & 1 & \textbf{2} & Detección informativa de SPA moderna y gestión de sesión Laravel (sin riesgo de vulnerabilidad). \\
+\midrule
+\textbf{Total de alertas} & \textbf{9} & \textbf{2 (0 vulnerab.)} & \textbf{Reducción del 100\,\% en alertas de riesgo Alto, Medio y Bajo.} \\
+\bottomrule
+\end{tabularx}
+\caption{Resumen comparativo de alertas de seguridad antes y después del endurecimiento en SIGC-CUSCO.}
+\label{tab:zap-comparativo}
 \end{table}
 
 \subsection{Cronograma real versus planificado}\label{sec:anexo-cronograma}
@@ -144,7 +219,7 @@ Para facilitar la evaluación docente del atributo del graduado \textbf{AG-C01} 
 \midrule
 \textbf{AG-C01.01} & Desarrollo sostenible (ODS 4, 8, 9, 12, 16), impacto social ciudadano, ahorro económico administrativo y política ambiental Cero Papel. & \Cref{sec:problema,sec:justificacion,sec:beneficiarios,sec:product-backlog,sec:sprint1,sec:sprint2,sec:sprint3,sec:sprint4,sec:evaluacion-impacto}. \\
 \addlinespace
-\textbf{AG-C01.02} & Privacidad de datos personales, autenticación 2FA/Passkeys, RBAC, firmas HMAC-SHA-256, resiliencia cibernética, ergonomía y seguridad en auditorios. & \Cref{sec:requisitos,sec:criterios-aceptacion,sec:dod,sec:sprint1,sec:sprint2,sec:sprint3,sec:sprint4,sec:seguridad-privacidad,sec:evaluacion-impacto,sec:dificultades-riesgos,sec:anexo-riesgos,sec:anexo-checklist}. \\
+\textbf{AG-C01.02} & Privacidad de datos personales, autenticación 2FA/Passkeys, RBAC, firmas HMAC-SHA-256, pruebas DAST OWASP ZAP, resiliencia cibernética, ergonomía y seguridad en auditorios. & \Cref{sec:requisitos,sec:criterios-aceptacion,sec:dod,sec:sprint1,sec:sprint2,sec:sprint3,sec:sprint4,sec:seguridad-privacidad,sec:evaluacion-impacto,sec:dificultades-riesgos,sec:anexo-riesgos,sec:anexo-checklist,sec:anexo-owasp-zap}. \\
 \addlinespace
 \textbf{AG-C01.03} & Cumplimiento legal (Ley N.° 29733, D.L. 1412, Ley N.° 27269, SERVIR PDP), gobierno corporativo/auditoría de actas y viabilidad como emprendimiento SaaS B2B/B2G. & \Cref{sec:justificacion,sec:alcance,sec:criterios-aceptacion,sec:sprint1,sec:sprint2,sec:sprint3,sec:sprint4,sec:evaluacion-impacto,sec:dificultades-riesgos,sec:anexo-checklist}. \\
 \bottomrule

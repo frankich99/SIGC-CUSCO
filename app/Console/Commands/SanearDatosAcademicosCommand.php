@@ -29,27 +29,29 @@ class SanearDatosAcademicosCommand extends Command
             $curso->update(['estado' => 'concluido']);
         }
 
-        $inscripcionesConSesiones = Inscripcion::where('sesiones_asistidas', '>', 0)->get();
-        foreach ($inscripcionesConSesiones as $inscripcion) {
-            for ($sesion = 1; $sesion <= $inscripcion->sesiones_asistidas; $sesion++) {
-                RegistroAsistencia::firstOrCreate(
-                    [
-                        'curso_id' => $inscripcion->curso_id,
-                        'inscripcion_id' => $inscripcion->id,
-                        'numero_sesion' => $sesion,
-                    ],
-                    [
-                        'estado' => 'presente',
-                        'metodo' => 'qr_proyeccion',
-                        'registrado_en' => now(),
-                    ],
-                );
+        $inscripcionesActivas = Inscripcion::query()
+            ->with(['curso', 'registrosAsistencia'])
+            ->where('estado', '!=', 'cancelado')
+            ->get();
+
+        // Reconcilia sesiones_asistidas únicamente a partir de registros reales (nunca fabrica asistencias).
+        foreach ($inscripcionesActivas as $inscripcion) {
+            $maxSesiones = max(1, (int) ($inscripcion->curso->total_sesiones ?: 4));
+            $conteoReal = $inscripcion->registrosAsistencia
+                ->filter(fn (RegistroAsistencia $registro): bool => $registro->numero_sesion >= 1
+                    && $registro->numero_sesion <= $maxSesiones
+                    && in_array($registro->estado, RegistroAsistencia::ESTADOS_CONTABILIZADOS, true))
+                ->count();
+
+            if ((int) $inscripcion->sesiones_asistidas !== $conteoReal) {
+                $inscripcion->update(['sesiones_asistidas' => $conteoReal]);
             }
         }
 
         $aprobadas = Inscripcion::with('curso')
             ->where('estado', 'aprobado')
             ->whereNotNull('nota_final')
+            ->whereHas('curso', fn ($consulta) => $consulta->whereNotNull('acta_cerrada_en'))
             ->get();
 
         foreach ($aprobadas as $inscripcion) {

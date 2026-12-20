@@ -13,17 +13,26 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules, ProfileValidationRules;
 
     /**
-     * @param  array<string, string|null>  $input
+     * @param  array<string, mixed>  $input
      */
     public function create(array $input): Usuario
     {
         if (array_key_exists('dni', $input)) {
-            $dniLimpio = trim((string) $input['dni']);
-            $input['dni'] = $dniLimpio !== '' ? $dniLimpio : null;
+            $dniCrudo = $input['dni'];
+            if (is_string($dniCrudo)) {
+                $dniLimpio = trim($dniCrudo);
+                $input['dni'] = $dniLimpio !== '' ? $dniLimpio : null;
+            }
+        }
+
+        if (isset($input['email']) && is_string($input['email'])) {
+            $input['email'] = mb_strtolower(trim($input['email']));
         }
 
         Validator::make($input, [
             ...$this->profileRules(),
+            'paterno' => ['nullable', 'string', 'max:100'],
+            'materno' => ['nullable', 'string', 'max:100'],
             'password' => $this->passwordRules(),
         ], [
             'dni.regex' => 'El DNI debe contener exactamente 8 dígitos numéricos.',
@@ -31,16 +40,15 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         $usuario = Usuario::create([
-            'name' => (string) $input['name'],
-            'paterno' => $input['paterno'] ?? null,
-            'materno' => $input['materno'] ?? null,
+            'name' => trim((string) $input['name']),
+            'paterno' => isset($input['paterno']) && is_string($input['paterno']) ? trim($input['paterno']) : null,
+            'materno' => isset($input['materno']) && is_string($input['materno']) ? trim($input['materno']) : null,
             'email' => (string) $input['email'],
-            'dni' => $input['dni'] ?? null,
+            'dni' => isset($input['dni']) && is_string($input['dni']) ? $input['dni'] : null,
             'password' => (string) $input['password'],
         ]);
 
-        $usuario->vincularInscripcionesPorDni();
-
+        // No se vinculan inscripciones aquí: el correo aún no está verificado (CWE-639 / hijacking).
         return $usuario;
     }
 }

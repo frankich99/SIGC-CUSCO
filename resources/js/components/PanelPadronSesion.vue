@@ -210,6 +210,12 @@ async function closeSession(): Promise<void> {
         notify.success('Sesión cerrada', data.mensaje, 3000);
         isCloseDialogOpen.value = false;
         await refresh();
+    } catch {
+        notify.error(
+            'Error de conexión',
+            'No se pudo comunicar con el servidor para cerrar la sesión.',
+            3500,
+        );
     } finally {
         isClosing.value = false;
     }
@@ -247,6 +253,9 @@ async function submitJustify(): Promise<void> {
         notify.success('Justificación registrada', data.mensaje, 2500);
         justifyTarget.value = null;
         await refresh();
+    } catch {
+        justifyError.value =
+            'No se pudo comunicar con el servidor. Intente nuevamente.';
     } finally {
         isJustifying.value = false;
     }

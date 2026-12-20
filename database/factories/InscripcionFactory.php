@@ -33,4 +33,37 @@ class InscripcionFactory extends Factory
             'nota_final' => null,
         ];
     }
+
+    public function enCurso(int $sesiones = 1): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoInscripcion::EnCurso->value,
+            'sesiones_asistidas' => $sesiones,
+        ]);
+    }
+
+    public function aprobado(float $nota = 16.0, int $sesiones = 4): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoInscripcion::Aprobado->value,
+            'nota_final' => $nota,
+            'sesiones_asistidas' => $sesiones,
+        ]);
+    }
+
+    public function reprobado(float $nota = 9.0, int $sesiones = 1): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoInscripcion::Reprobado->value,
+            'nota_final' => $nota,
+            'sesiones_asistidas' => $sesiones,
+        ]);
+    }
+
+    public function cancelado(): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoInscripcion::Cancelado->value,
+        ]);
+    }
 }

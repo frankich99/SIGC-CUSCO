@@ -30,7 +30,7 @@ class ActualizarInscripcionRequest extends FormRequest
                 Rule::enum(EstadoInscripcion::class),
             ],
             'nota_final' => ['nullable', 'numeric', 'min:0', 'max:20'],
-            'correo' => ['nullable', 'email', 'max:255'],
+            'correo' => ['sometimes', 'required', 'email', 'max:255'],
             'telefono' => ['nullable', 'string', 'regex:/^9[0-9]{8}$/'],
             'unidad_organica' => ['nullable', 'string', 'max:100'],
             'cargo' => ['nullable', 'string', 'max:120'],

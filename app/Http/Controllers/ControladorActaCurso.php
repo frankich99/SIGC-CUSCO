@@ -124,8 +124,8 @@ class ControladorActaCurso extends Controller
     {
         Gate::authorize('gestionarAcademico', $curso);
 
-        /** @var Collection<int, Inscripcion> $emitidas */
-        $emitidas = DB::transaction(function () use ($curso): Collection {
+        /** @var Collection<int, Inscripcion> $emitidasNuevas */
+        $emitidasNuevas = DB::transaction(function () use ($curso): Collection {
             $cursoBloqueado = Curso::query()
                 ->whereKey($curso->getKey())
                 ->lockForUpdate()
@@ -143,6 +143,7 @@ class ControladorActaCurso extends Controller
                 ->lockForUpdate()
                 ->get();
 
+            $evaluaciones = [];
             foreach ($inscripcionesAprobadas as $inscripcion) {
                 $inscripcion->setRelation('curso', $cursoBloqueado);
                 $evaluacion = $this->servicioEvaluacion->evaluar($cursoBloqueado, $inscripcion);
@@ -152,25 +153,36 @@ class ControladorActaCurso extends Controller
                         'certificado' => "La inscripción de {$inscripcion->nombre_completo} no cumple los requisitos para certificación.",
                     ]);
                 }
+
+                $evaluaciones[$inscripcion->id] = $evaluacion;
             }
 
+            $recienEmitidas = new Collection;
             foreach ($inscripcionesAprobadas as $inscripcion) {
-                $evaluacion = $this->servicioEvaluacion->evaluar($cursoBloqueado, $inscripcion);
-                $inscripcion->sesiones_asistidas = $evaluacion['sesiones_asistidas'];
+                $esNuevo = empty($inscripcion->codigo_certificado);
+                $inscripcion->sesiones_asistidas = $evaluaciones[$inscripcion->id]['sesiones_asistidas'];
                 $inscripcion->codigo_certificado = $inscripcion->codigo_certificado ?: ServicioCertificado::generarCodigoCertificado($inscripcion);
                 $inscripcion->hash_certificado = ServicioCertificado::firmar($inscripcion);
                 $inscripcion->certificado_emitido_en = $inscripcion->certificado_emitido_en ?: Carbon::now();
                 $inscripcion->save();
+
+                if ($esNuevo) {
+                    $recienEmitidas->push($inscripcion);
+                }
             }
 
-            return $inscripcionesAprobadas;
+            return $recienEmitidas;
         });
 
-        foreach ($emitidas as $inscripcion) {
+        foreach ($emitidasNuevas as $inscripcion) {
             $servicioNotificacion->notificarCertificadoEmitido($curso, $inscripcion);
         }
 
-        $cantidadEmitidos = $emitidas->count();
+        $cantidadEmitidos = $emitidasNuevas->count();
+
+        if ($cantidadEmitidos === 0) {
+            return back()->with('info', 'No hay nuevos certificados pendientes de emisión; todos los aprobados ya contaban con certificado oficial.');
+        }
 
         return back()->with('success', "Se emitieron exitosamente {$cantidadEmitidos} certificados oficiales con sello HMAC-SHA-256.");
     }

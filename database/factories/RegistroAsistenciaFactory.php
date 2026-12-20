@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EstadoAsistencia;
 use App\Models\Curso;
 use App\Models\Inscripcion;
 use App\Models\RegistroAsistencia;
@@ -19,13 +20,68 @@ class RegistroAsistenciaFactory extends Factory
      */
     public function definition(): array
     {
+        $cursoFactory = Curso::factory();
+
         return [
-            'curso_id' => Curso::factory(),
-            'inscripcion_id' => Inscripcion::factory(),
+            'curso_id' => $cursoFactory,
+            'inscripcion_id' => Inscripcion::factory()->for($cursoFactory, 'curso'),
             'numero_sesion' => 1,
-            'estado' => 'presente',
+            'estado' => EstadoAsistencia::Presente->value,
             'metodo' => 'manual',
+            'hora_entrada' => now(),
+            'minutos_asistidos' => 120,
+            'minutos_presente' => 120,
             'registrado_en' => now(),
         ];
+    }
+
+    public function tardanza(): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoAsistencia::Tardanza->value,
+        ]);
+    }
+
+    public function falta(): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoAsistencia::Falta->value,
+            'hora_entrada' => null,
+            'minutos_asistidos' => 0,
+            'minutos_presente' => null,
+        ]);
+    }
+
+    public function parcial(int $minutos = 60): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoAsistencia::Parcial->value,
+            'minutos_asistidos' => $minutos,
+            'minutos_presente' => $minutos,
+        ]);
+    }
+
+    public function sinSalida(): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoAsistencia::SinSalida->value,
+            'hora_salida' => null,
+            'minutos_asistidos' => 0,
+            'minutos_presente' => 0,
+        ]);
+    }
+
+    public function porQr(): static
+    {
+        return $this->state(fn (): array => [
+            'metodo' => 'qr_proyeccion',
+        ]);
+    }
+
+    public function porLectorDni(): static
+    {
+        return $this->state(fn (): array => [
+            'metodo' => 'dni_lector',
+        ]);
     }
 }

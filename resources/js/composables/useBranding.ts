@@ -115,8 +115,18 @@ const isInitialized = ref(false);
  * Adjust hex color brightness (positive percent = lighten, negative = darken)
  */
 export function adjustHex(hex: string, percent: number): string {
-    const cleanHex = hex.replace('#', '');
-    let num = parseInt(cleanHex, 16);
+    let cleanHex = hex.trim().replace('#', '');
+    if (/^[0-9a-fA-F]{3}$/.test(cleanHex)) {
+        cleanHex = cleanHex
+            .split('')
+            .map((c) => c + c)
+            .join('');
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(cleanHex)) {
+        return hex;
+    }
+
+    const num = parseInt(cleanHex, 16);
     if (isNaN(num)) return hex;
 
     let r = (num >> 16) + Math.round(255 * (percent / 100));
@@ -232,7 +242,14 @@ export function loadBranding() {
             if (parsed.systemSubtitle)
                 systemSubtitle.value = parsed.systemSubtitle;
             if (parsed.logoUrl) logoUrl.value = parsed.logoUrl;
-            if (parsed.primaryColor) primaryColor.value = parsed.primaryColor;
+            if (
+                typeof parsed.primaryColor === 'string' &&
+                /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(
+                    parsed.primaryColor.trim(),
+                )
+            ) {
+                primaryColor.value = parsed.primaryColor.trim();
+            }
             if (parsed.presetKey) presetKey.value = parsed.presetKey;
         }
     } catch {

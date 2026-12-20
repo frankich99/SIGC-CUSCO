@@ -1,22 +1,13 @@
 /**
  * Small JSON helpers for endpoints that answer with JSON instead of an Inertia page
- * (kiosk marks, live roster). Laravel validates the XSRF-TOKEN cookie sent back as a header.
+ * (kiosk marks, live roster). Laravel validates the X-CSRF-TOKEN header synced from
+ * the <meta name="csrf-token"> tag (no readable XSRF-TOKEN cookie is emitted).
  */
 
 export interface JsonResult<T> {
     ok: boolean;
     status: number;
     data: T;
-}
-
-function xsrfToken(): string {
-    if (typeof document === 'undefined') return '';
-
-    const match = document.cookie
-        .split('; ')
-        .find((row) => row.startsWith('XSRF-TOKEN='));
-
-    return match ? decodeURIComponent(match.split('=')[1]) : '';
 }
 
 export interface RequestOptions {
@@ -53,9 +44,7 @@ async function requestJson<T>(
 ): Promise<JsonResult<T>> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-        'X-XSRF-TOKEN': xsrfToken(),
     };
     const metaCsrf = csrfToken();
     if (metaCsrf) {
@@ -69,6 +58,7 @@ async function requestJson<T>(
     };
 
     if (method !== 'GET' && body !== undefined) {
+        headers['Content-Type'] = 'application/json';
         init.body = JSON.stringify(body);
     }
 
@@ -131,11 +121,14 @@ export function firstErrorMessage(data: unknown, fallback: string): string {
             message?: string;
             errors?: Record<string, string[]>;
         };
-        const firstError = payload.errors
-            ? Object.values(payload.errors)[0]?.[0]
-            : undefined;
+        const primerError =
+            payload.errors && typeof payload.errors === 'object'
+                ? Object.values(payload.errors).find(
+                      (lista) => Array.isArray(lista) && lista.length > 0,
+                  )?.[0]
+                : undefined;
 
-        return firstError || payload.mensaje || payload.message || fallback;
+        return primerError || payload.mensaje || payload.message || fallback;
     }
 
     return fallback;

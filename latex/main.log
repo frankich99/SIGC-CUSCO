@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.9.18)  14 DEC 2026 07:11
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.9.18)  18 DEC 2026 11:04
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1104,7 +1104,7 @@ Package babel Info: Main language set to 'spanish'.
 Package hyperref Info: Option `pageanchor' set `false' on input line 13.
 
 (secciones/00_portada.tex
-<imagenes/escudo.png, id=358, 555.07375pt x 714.67pt>
+<imagenes/escudo.png, id=362, 555.07375pt x 714.67pt>
 File: imagenes/escudo.png Graphic file (type png)
 <use imagenes/escudo.png>
 Package pdftex.def Info: imagenes/escudo.png  used on input line 9.
@@ -1209,18 +1209,18 @@ urseScheduleService \T1/ptm/m/n/10.95 (+20) con de-tec-ción de so-la-pa-mien-to
  []
 
 [15]
-<imagenes/captura_login.png, id=579, 1284.8pt x 853.1875pt>
+<imagenes/captura_login.png, id=584, 1284.8pt x 853.1875pt>
 File: imagenes/captura_login.png Graphic file (type png)
 <use imagenes/captura_login.png>
 Package pdftex.def Info: imagenes/captura_login.png  used on input line 39.
 (pdftex.def)             Requested size: 387.1837pt x 257.11688pt.
-<imagenes/captura_catalogo.png, id=580, 1284.8pt x 853.1875pt>
+<imagenes/captura_catalogo.png, id=585, 1284.8pt x 853.1875pt>
 File: imagenes/captura_catalogo.png Graphic file (type png)
 <use imagenes/captura_catalogo.png>
 Package pdftex.def Info: imagenes/captura_catalogo.png  used on input line 46.
 (pdftex.def)             Requested size: 387.1837pt x 257.11688pt.
  [16 <./imagenes/captura_login.png (PNG copy)>]
-<imagenes/captura-verificacion-correo.png, id=587, 576.1525pt x 531.9875pt>
+<imagenes/captura-verificacion-correo.png, id=592, 576.1525pt x 531.9875pt>
 File: imagenes/captura-verificacion-correo.png Graphic file (type png)
 <use imagenes/captura-verificacion-correo.png>
 Package pdftex.def Info: imagenes/captura-verificacion-correo.png  used on inpu
@@ -1260,7 +1260,7 @@ el
  []
 
 [19]
-<imagenes/captura_curso_detalle.png, id=606, 1284.8pt x 853.1875pt>
+<imagenes/captura_curso_detalle.png, id=611, 1284.8pt x 853.1875pt>
 File: imagenes/captura_curso_detalle.png Graphic file (type png)
 <use imagenes/captura_curso_detalle.png>
 Package pdftex.def Info: imagenes/captura_curso_detalle.png  used on input line
@@ -1274,26 +1274,26 @@ LaTeX Font Info:    Font shape `T1/phv/m/n' will be
 (Font)              scaled to size 7.19995pt on input line 191.
  [20 <./imagenes/captura_curso_detalle.png (PNG copy)>] [21] [22] [23]
 [24]
-<imagenes/captura_nomina_acta.png, id=637, 1384.42218pt x 237.13594pt>
+<imagenes/captura_nomina_acta.png, id=642, 1384.42218pt x 237.13594pt>
 File: imagenes/captura_nomina_acta.png Graphic file (type png)
 <use imagenes/captura_nomina_acta.png>
 Package pdftex.def Info: imagenes/captura_nomina_acta.png  used on input line 3
 13.
 (pdftex.def)             Requested size: 387.1837pt x 66.318pt.
-<imagenes/captura_acta_oficial.png, id=639, 1284.8pt x 853.1875pt>
+<imagenes/captura_acta_oficial.png, id=644, 1284.8pt x 853.1875pt>
 File: imagenes/captura_acta_oficial.png Graphic file (type png)
 <use imagenes/captura_acta_oficial.png>
 Package pdftex.def Info: imagenes/captura_acta_oficial.png  used on input line 
 320.
 (pdftex.def)             Requested size: 387.1837pt x 257.11688pt.
  [25 <./imagenes/captura_nomina_acta.png>]
-<imagenes/captura_certificados.png, id=646, 1284.8pt x 853.1875pt>
+<imagenes/captura_certificados.png, id=651, 1284.8pt x 853.1875pt>
 File: imagenes/captura_certificados.png Graphic file (type png)
 <use imagenes/captura_certificados.png>
 Package pdftex.def Info: imagenes/captura_certificados.png  used on input line 
 327.
 (pdftex.def)             Requested size: 387.1837pt x 257.11688pt.
-<imagenes/captura_matriz_calidad.png, id=647, 512.66531pt x 266.49562pt>
+<imagenes/captura_matriz_calidad.png, id=652, 512.66531pt x 266.49562pt>
 File: imagenes/captura_matriz_calidad.png Graphic file (type png)
 <use imagenes/captura_matriz_calidad.png>
 Package pdftex.def Info: imagenes/captura_matriz_calidad.png  used on input lin
@@ -1364,6 +1364,19 @@ Underfull \hbox (badness 1496) in paragraph at lines 16--17
  HMAC-SHA-256 (100$ $%): \T1/ptm/m/n/10.95 (+20) Mo-tor úni-co
  []
 
+
+Overfull \hbox (3.6609pt too wide) in paragraph at lines 26--27
+[]\T1/ptm/b/n/10.95 (-20) Seguridad di-ná-mi-ca (DAST -- OWASP ZAP 2.17.1): \T1
+/ptm/m/n/10.95 (-20) Au-di-to-ría eje-cu-ta-da so-bre \T1/pcr/m/n/10.95 localho
+st:8000
+ []
+
+
+Underfull \hbox (badness 1365) in paragraph at lines 26--27
+\T1/ptm/m/n/10.95 (+20) vul-ne-ra-bi-li-da-des ac-ti-vas), res-pal-da-da por 17
+ prue-bas au-to-ma-ti-za-das de en-du-re-ci-mien-to en
+ []
+
 [34] [35] [36] [37]) [38] (secciones/cap06_manual_usuario.tex [39] [40])
 [41] (secciones/cap07_anexos.tex
 Underfull \hbox (badness 10000) in paragraph at lines 11--12
@@ -1387,7 +1400,25 @@ Overfull \hbox (9.58737pt too wide) in paragraph at lines 11--12
 ase/migrations
  []
 
-[42] [43] [44] [45]) [46] (main.aux
+[42] [43] [44]
+<imagenes/captura_owasp_zap_antes.png, id=799, 1441.63594pt x 351.56343pt>
+File: imagenes/captura_owasp_zap_antes.png Graphic file (type png)
+<use imagenes/captura_owasp_zap_antes.png>
+Package pdftex.def Info: imagenes/captura_owasp_zap_antes.png  used on input li
+ne 123.
+(pdftex.def)             Requested size: 451.71432pt x 110.15297pt.
+ [45]
+Underfull \hbox (badness 1701) in paragraph at lines 133--134
+\T1/ptm/m/n/10.95 (+20) Se in-cor-po-ró el midd-le-wa-re \T1/pcr/m/n/10.95 ['au
+th', 'verified'] \T1/ptm/m/n/10.95 (+20) a la ru-ta \T1/pcr/m/n/10.95 GET /curs
+os/crear
+ []
+
+[46 <./imagenes/captura_owasp_zap_antes.png>]
+Overfull \vbox (6.72919pt too high) has occurred while \output is active []
+
+
+[47]) [48] [49] (main.aux
 LaTeX Info: Redefining \. on input line 11.
 LaTeX Info: Redefining \% on input line 11.
 Package cleveref Info: loaded `spanish' language definitions on input line 11.
@@ -1397,16 +1428,16 @@ LaTeX2e <2026-06-01>
 L3 programming layer <2026-08-10>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 4C322DC6A26DE1EE9FC61B64BF7023E5;21633.
+(rerunfilecheck)             Checksum: 247516E83FE132F1AB90EFDB97138B8E;22039.
  ) 
 Here is how much of TeX's memory you used:
- 33186 strings out of 467441
- 635570 string characters out of 5407591
- 1096731 words of memory out of 5000000
- 60996 multiletter control sequences out of 15000+600000
- 787902 words of font info for 624 fonts, out of 8000000 for 9000
+ 33293 strings out of 467441
+ 637024 string characters out of 5407591
+ 1096481 words of memory out of 5000000
+ 61025 multiletter control sequences out of 15000+600000
+ 798186 words of font info for 670 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 97i,14n,97p,1158b,1218s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 97i,14n,97p,1291b,1218s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/madar/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/
 cmmi10.pfb><C:/Users/madar/AppData/Local/Programs/MiKTeX/fonts/type1/public/ams
 fonts/cm/cmsy10.pfb><C:/Users/madar/AppData/Local/Programs/MiKTeX/fonts/type1/u
@@ -1419,9 +1450,9 @@ ts/type1/urw/helvetic/uhvro8a.pfb><C:/Users/madar/AppData/Local/Programs/MiKTeX
 /fonts/type1/urw/times/utmbi8a.pfb><C:/Users/madar/AppData/Local/Programs/MiKTe
 X/fonts/type1/urw/times/utmr8a.pfb><C:/Users/madar/AppData/Local/Programs/MiKTe
 X/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (50 pages, 1253580 bytes).
+Output written on main.pdf (53 pages, 1326844 bytes).
 PDF statistics:
- 972 PDF objects out of 1000 (max. 8388607)
- 218 named destinations out of 1000 (max. 500000)
- 177914 words of extra memory for PDF output out of 184870 (max. 10000000)
+ 1007 PDF objects out of 1200 (max. 8388607)
+ 227 named destinations out of 1000 (max. 500000)
+ 190215 words of extra memory for PDF output out of 221844 (max. 10000000)
 
