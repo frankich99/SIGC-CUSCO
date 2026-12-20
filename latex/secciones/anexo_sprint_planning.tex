@@ -1,0 +1,268 @@
+% ==============================================================================
+% ANEXO 7.10: SPRINT PLANNING, CALIBRACIÓN DE CAPACIDAD Y EJECUCIÓN INICIAL
+% Fuente viva: Jira Software Cloud (proyecto SC, tablero 136) y repositorio GitHub
+% ==============================================================================
+
+\subsection{Sprint Planning, calibración de capacidad y ejecución inicial (Jira SC)}\label{sec:sprint-planning-jira}
+
+Esta subsección documenta formalmente el \emph{Sprint Planning} y la ejecución inicial de \textbf{SIGC-CUSCO} tomando como referencia metodológica la guía de laboratorio del curso (\emph{Sprint Planning y ejecución inicial}) y la regla de calibración empírica de capacidad/velocidad expuesta en clase, pero alineando cada cifra, clave, archivo y evidencia con el \textbf{tablero real de Jira Software Cloud} (\url{https://unsaac-team-grupois.atlassian.net/jira/software/projects/SC/boards/136}) y el estado verificado del repositorio en \texttt{main} (commit \texttt{74b0de3}, 20 de diciembre de 2026).
+
+\subsubsection{Auditoría de consistencia: guía previa, Jira SC y repositorio real}\label{sec:sp-auditoria}
+
+Al contrastar el borrador previo de laboratorio con la exportación en vivo de la API de Jira (\texttt{53} incidencias, \texttt{4} sprints y \texttt{17} elementos en \emph{Backlog}) y el código fuente fusionado en \texttt{main}, se identificaron seis discrepancias relevantes que se corrigen o transparentan en \cref{tab:sp-auditoria}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{P{2.8cm} P{3.6cm} P{3.8cm} Y}
+\toprule
+\textbf{Dimensión} & \textbf{Borrador guía (Lab 07)} & \textbf{Estado real (Jira SC / Repo)} & \textbf{Acción correctiva documentada} \\
+\midrule
+Stack tecnológico & Laravel 11, React 19, PostgreSQL 16 y clases en inglés (\path{UserController}, \path{CertificateService.php}). & \textbf{Laravel 13}, PHP 8.3, \textbf{Vue 3 + Inertia v3 + TypeScript}, \textbf{MySQL 8.x} y clases en español (\path{ControladorUsuario.php}, \path{ServicioCertificado.php}). & Se actualiza toda la descomposición técnica (WBS) a los módulos reales del repositorio. \\
+\addlinespace
+Cómputo de SP en \texttt{SC Sprint 4} & Indicaba \texttt{48 SP} comprometidos; Jira registra \texttt{125 SP} brutos. & \texttt{SC-14}, \texttt{SC-20} y \texttt{SC-22} (\texttt{13 SP} cada una) conviven con sus hijas (\texttt{SC-28}, \texttt{SC-31..33}, \texttt{SC-34..36}), duplicando \textbf{39 SP}. Total real hoja: \textbf{86 SP}. & Se reportan exclusivamente \textbf{SP hoja} (\texttt{86 SP} en S4 + \texttt{18 SP} offline + \texttt{10 SP} pospuestos = \textbf{114 SP}). \\
+\addlinespace
+Escala de Planning Poker & Todos los ítems supuestamente en Fibonacci. & \texttt{SC-41} y \texttt{SC-42} registran \textbf{4 SP}, valor ajeno a la serie de Fibonacci ($1,2,3,5,8,13,21$). & Se conserva el dato fiel de Jira y se recomienda recalibrar ambas a \texttt{5 SP} en el próximo refinamiento. \\
+\addlinespace
+Sprint Goal y fechas en Jira & Mostraba un \emph{Sprint Goal} explícito y calendario vigente. & \texttt{SC Sprint 4} tenía el campo \texttt{goal} vacío; \texttt{SC Sprint 2--4} solapan fechas (\texttt{26/10--09/11/2026}). & \textbf{Aplicado en vivo en Jira (20/12/2026):} se guardó el \emph{Sprint Goal} oficial en \texttt{SC Sprint 4} (ID \texttt{283}). \\
+\addlinespace
+Sincronización offline (\texttt{SC-27}) & No reflejaba el estado real tras los merges. & \texttt{SC-27} (\texttt{21 SP} padre), \texttt{SC-37..40} (\texttt{18 SP}) y subtareas \texttt{SC-49/53/55/56} figuraban \emph{En curso} en Backlog pese a estar en \texttt{main}. & \textbf{Unificado en vivo en Jira:} las 9 incidencias pasaron a \emph{Listo} con comentarios de cierre y evidencia CI (ver \cref{fig:sp-tablero-jira} y \cref{fig:sp-burndown}). \\
+\addlinespace
+Numeración \texttt{HU-*} y pruebas & Mezclaba esquemas y reportaba cifras iniciales (\texttt{115} o \texttt{299} pruebas). & En Jira \texttt{HU-11} es modo offline (\texttt{SC-27}) y en \cref{tab:backlog-inicial} es notificaciones; suite real verificada en CI: \textbf{287 Pest + 163 Vitest = 450 pruebas}. & Se priorizan las claves \texttt{SC-*} de Jira como identificador único de trazabilidad y se actualizan los conteos de CI. \\
+\bottomrule
+\end{tabularx}
+\caption{Auditoría de consistencia entre el borrador guía de laboratorio, Jira Software Cloud (\texttt{SC}) y el repositorio real.}
+\label{tab:sp-auditoria}
+\end{table}
+
+\subsubsection{Calibración empírica de capacidad y velocidad (regla de tres de pizarra)}\label{sec:sp-capacidad}
+
+En clase se estableció un método directo y auditable para evitar sobrecompromisos entre iteraciones consecutivas: medir primero los \textbf{Puntos de Historia (PH/SP) realmente terminados} en el Sprint 1 frente a la capacidad efectiva en horas/hombre, y escalar proporcionalmente el compromiso del Sprint 2 redondeando hacia abajo de forma conservadora.
+
+\begin{description}
+    \item[Ejemplo base de referencia (pizarra del docente)] En un Sprint 1 con capacidad de $240\text{ h/h}$ se comprometieron $21\text{ PH}$ ($A=8$, $B=5$, $C=8$). Al finalizar solo se completaron $A$ y $B$, obteniendo una velocidad empírica de $PH_{S1}=13\text{ PH}$, mientras $C=8\text{ PH}$ retornó al \emph{Backlog} (\emph{carry-over}). Para un Sprint 2 con disponibilidad reducida de $160\text{ h/h}$, la capacidad en puntos se determina por regla de tres:
+    \begin{equation}
+        x = \left\lfloor \frac{C_{S2}}{C_{S1}} \times PH_{S1} \right\rfloor = \left\lfloor \frac{160}{240} \times 13 \right\rfloor = \lfloor 8.67 \rfloor = \mathbf{8\text{ PH}}.
+        \label{eq:regla-tres-velocidad}
+    \end{equation}
+    \item[Aplicación al equipo real de SIGC-CUSCO ($N=3$)] Para iteraciones de $2$ semanas ($10$ días laborables) con dedicación promedio de $4.8\text{ h/día}$ por integrante y factor de enfoque del 70\,\% (\emph{Focus Factor} que descuenta ceremonias, bloqueos, revisión de PRs y clases), la capacidad neta estándar es:
+    \begin{equation}
+        C_{\text{neta}} = 3 \times 10 \times 4.8 \times 0.70 = 100.8 \approx \mathbf{100\text{ h/h netas}}.
+        \label{eq:capacidad-neta}
+    \end{equation}
+    \item[Proyección calibrada ante reducción de disponibilidad] Si en una iteración con exámenes parciales o carga académica externa la capacidad cae a $67\text{ h/h netas}$ (proporción $160/240 = 2/3$), la fórmula \cref{eq:regla-tres-velocidad} obliga a reducir el compromiso al 66.7\,\% de la velocidad empírica previa y redondear siempre hacia abajo, priorizando las historias \emph{Must Have} antes de asumir elementos \emph{Should/Could Have}.
+\end{description}
+
+La \cref{tab:sp-resumen-jira} resume los cuatro Sprints registrados en el tablero \texttt{136} de Jira (\texttt{SC}), diferenciando explícitamente los SP brutos devueltos por la API frente a los SP hoja reales (sin duplicar historias padre ya divididas). La \cref{fig:sp-calibracion} visualiza tanto la regla de tres de pizarra como la depuración del doble conteo y la carga real por integrante.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{P{1.9cm} C{1.15cm} P{2.45cm} C{0.9cm} C{1.1cm} C{1.15cm} Y}
+\toprule
+\textbf{Sprint Jira (ID)} & \textbf{Estado} & \textbf{Periodo en Jira} & \textbf{Ítems} & \textbf{SP bruto} & \textbf{SP hoja*} & \textbf{Observación de auditoría} \\
+\midrule
+\texttt{SC Sprint 1} (280) & \texttt{closed} & 14/09 -- 28/09/2026 & 8 & 23 & 23 & Incluye \texttt{SC-2..6} (sin SP) y \texttt{SC-13/14/16} (\texttt{5+13+5}). \texttt{goal} vacío. \\
+\addlinespace
+\texttt{SC Sprint 2} (281) & \texttt{closed} & 26/10 -- 31/10/2026 & 3 & 23 & 23 & Reasignación de \texttt{SC-13/14/16} (arrastre desde S1). \texttt{goal} vacío. \\
+\addlinespace
+\texttt{SC Sprint 3} (282) & \texttt{closed} & 26/10 -- 09/11/2026 & 28 & 125 & 86 & Agrega \texttt{SC-2..6} + historias refinadas y padres \texttt{SC-14/20/22}. \\
+\addlinespace
+\texttt{SC Sprint 4} (283) & \texttt{active} & 26/10 -- 09/11/2026 & 23 & 125 & \textbf{86} & 20 ítems hoja \emph{Listo} (\texttt{86 SP}) + 3 padres de ref. (\texttt{39 SP}). \texttt{goal} vacío. \\
+\addlinespace
+\emph{Backlog} & \texttt{backlog} & -- & 17 & 49 & \textbf{28} & 6 épicas, padre \texttt{SC-27} (\emph{Listo}), \texttt{SC-37..40} (\texttt{18 SP}, \emph{Listo}), 4 subtareas (\emph{Listo}) y \texttt{SC-29/30} (\texttt{10 SP}, \emph{Por hacer}/pospuestas). \\
+\bottomrule
+\end{tabularx}
+\caption{Inventario real de Sprints en Jira Software Cloud (\texttt{SC}, tablero \texttt{136}). *SP hoja excluye los padres de referencia \texttt{SC-14}, \texttt{SC-20}, \texttt{SC-22} y \texttt{SC-27} para evitar doble contabilidad.}
+\label{tab:sp-resumen-jira}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_sp_calibracion_capacidad.png}
+    \caption{Calibración de velocidad mediante la regla de tres de pizarra (\emph{izquierda}) y auditoría de doble conteo y carga real por integrante en Jira \texttt{SC} (\emph{derecha}).}
+    \label{fig:sp-calibracion}
+\end{figure}
+
+\subsubsection{Sprint Goal propuesto, Planning Poker y Sprint Backlog real}\label{sec:sp-backlog}
+
+Dado que el campo \texttt{goal} figuraba vacío en Jira para \texttt{SC Sprint 4}, se registró y publicó vía API el siguiente objetivo oficial alineado con el repositorio actual y las actas validadas con la OTI de la MDSJ:
+
+\begin{quote}
+\textbf{\color{sigcAzul}Sprint Goal oficial guardado en Jira (SC Sprint 4, ID 283):}
+\enquote{Consolidar el núcleo PDP (SERVIR), control de permanencia con lector DNI y QR dinámico, emisión de certificados con firma HMAC-SHA-256 e interoperabilidad SGD, modo offline idempotente en kiosco, hardening OWASP ZAP y CI paralelo con 287 Pest + 163 Vitest.}
+\end{quote}
+
+Los votos de \textbf{Planning Poker} conservados en los comentarios reales de Jira (\texttt{19/10/2026}, registrados por Aldo Yaranga Achahui) evidencian el proceso de consenso del equipo:
+\begin{description}
+    \item[\texttt{SC-13} (\texttt{HU-10}: Usuarios y roles)] Votos Franklin/Aldo/Carolay en ronda 1: \texttt{5 / 8 / 5} $\rightarrow$ consenso \textbf{5 SP} (\emph{Media}); se simplificó usando políticas y middleware nativos de Laravel con roles fijos.
+    \item[\texttt{SC-14} (\texttt{HU-07}: Institución con logo)] Ronda 1: \texttt{13 / 21 / 8}; ronda 2: \texttt{13 / 13 / 13} $\rightarrow$ consenso \textbf{13 SP} (\emph{Compleja}), refinada en \texttt{SC-28} (3), \texttt{SC-29} (5) y \texttt{SC-30} (5). Tras la entrevista con OTI--MDSJ del \texttt{20/10/2026}, \texttt{SC-29/30} pasaron a prioridad baja (pospuestas).
+    \item[\texttt{SC-18} (\texttt{HU-13}: Login con DNI)] Ronda 1: \texttt{3 / 3 / 5} $\rightarrow$ consenso \textbf{3 SP} (\emph{Corta}), aprovechando Laravel Fortify y adaptando la autenticación por DNI.
+    \item[Refinamientos sin votación adicional registrada] \texttt{SC-20} (13 SP) se dividió en \texttt{SC-31/32/33} (\texttt{5+5+3=13 SP}); \texttt{SC-22} (13 SP) en \texttt{SC-34/35/36} (\texttt{3+5+5=13 SP}); y \texttt{SC-27} (21 SP) bajó a \textbf{18 SP} al dividirse en \texttt{SC-37} (spike 2 SP), \texttt{SC-38} (5 SP), \texttt{SC-39} (8 SP) y \texttt{SC-40} (3 SP) por reducción de incertidumbre técnica.
+\end{description}
+
+La \cref{tab:sp-backlog-completo} consolida las \textbf{26 historias/tareas hoja reales} del proyecto (\texttt{86 SP} en \texttt{SC Sprint 4} + \texttt{18 SP} offline + \texttt{10 SP} pospuestos = \textbf{114 SP}), mientras que la \cref{fig:sp-tablero-jira} reconstruye visualmente el tablero \texttt{136} resaltando la brecha administrativa de cierre en \texttt{SC-37..40}.
+
+{\scriptsize
+\begin{longtable}{P{0.95cm} P{4.00cm} P{1.45cm} C{0.62cm} P{1.45cm} P{1.50cm} P{2.80cm}}
+\caption{Sprint Backlog y Backlog real de incidencias hoja en Jira \texttt{SC} (sin doble conteo de padres \texttt{SC-14/20/22/27}).}\label{tab:sp-backlog-completo} \\
+\toprule
+\textbf{Clave} & \textbf{Historia / Tarea (resumen Jira)} & \textbf{Responsable} & \textbf{SP} & \textbf{Estado Jira} & \textbf{Estado repo} & \textbf{Evidencia en \texttt{main}} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Clave} & \textbf{Historia / Tarea (resumen Jira)} & \textbf{Responsable} & \textbf{SP} & \textbf{Estado Jira} & \textbf{Estado repo} & \textbf{Evidencia en \texttt{main}} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{7}{r}{\emph{Continúa en la página siguiente}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{SC-13} & HU-10: Gestionar usuarios y roles & Carolay & 5 & Listo & Integrado & \path{ControladorUsuario.php} \\
+\texttt{SC-18} & HU-13: Iniciar sesión con DNI & Carolay & 3 & Listo & Integrado & \path{FortifyServiceProvider.php} \\
+\texttt{SC-24} & HU-09: Tablero PDP e indicadores & Carolay & 5 & Listo & Integrado & \path{ControladorPanel.php} \\
+\texttt{SC-28} & HU-07.1: Registrar institución y logo & Carolay & 3 & Listo & Integrado & \path{useBranding.ts} \\
+\texttt{SC-41} & HU-14: Registrar PDP anual y cursos & Carolay & 4* & Listo & Integrado & \path{Curso.php}, \path{Crear.vue} \\
+\texttt{SC-42} & HU-15: Servidores por unidad orgánica & Carolay & 4* & Listo & Integrado & \path{UnidadMunicipal}, \path{Indice.vue} \\
+\midrule
+\texttt{SC-31} & HU-03.1: QR dinámico por sesión & Aldo & 5 & Listo & Integrado & \path{ServicioQrAsistencia.php} \\
+\texttt{SC-32} & HU-03.2: Permanencia con lector DNI & Aldo & 5 & Listo & Integrado & \path{Kiosco.vue}, PR \#3 \\
+\texttt{SC-33} & HU-03.3: Antiduplicados y lista viva & Aldo & 3 & Listo & Integrado & \path{PanelPadronSesion.vue} \\
+\midrule
+\texttt{SC-16} & HU-06: Crear capacitación & Franki & 5 & Listo & Integrado & \path{ControladorCurso.php} \\
+\texttt{SC-19} & HU-01: Inscribirse usando DNI & Franki & 8 & Listo & Integrado & \path{ControladorInscripcion.php} \\
+\texttt{SC-21} & HU-04: Notas y aprobación automática & Franki & 5 & Listo & Integrado & \path{ServicioEvaluacionAcademica} \\
+\texttt{SC-23} & HU-08: Verificar certificado con QR & Franki & 3 & Listo & Integrado & \path{ControladorVerificacionCert.} \\
+\texttt{SC-25} & HU-02: Correo de confirmación & Franki & 2 & Listo & Integrado & \path{ServicioNotificacionCurso.php} \\
+\texttt{SC-26} & HU-12: Catálogo público de cursos & Franki & 3 & Listo & Integrado & \path{Bienvenida.vue} \\
+\texttt{SC-34} & HU-05.1: Validar aptitud por umbral & Franki & 3 & Listo & Integrado & \path{ControladorActaCurso.php} \\
+\texttt{SC-35} & HU-05.2: Firma digital, QR y SGD & Franki & 5 & Listo & Integrado & \path{ServicioCertificado.php}, SGD \\
+\texttt{SC-36} & HU-05.3: Emisión en lote por curso & Franki & 5 & Listo & Integrado & \path{emitirEnLote()} \\
+\texttt{SC-43} & HU-16: Cursos virtuales y materiales & Franki & 5 & Listo & Integrado & \path{ControladorMaterialCurso.php} \\
+\texttt{SC-44} & Spike: API RENIEC (MDSJ) & Franki & 5 & Listo & Integrado & \path{ServicioDniPeruDevs.php} \\
+\midrule
+\multicolumn{7}{l}{\textbf{Subtotal Sprint 4 hoja (\texttt{20} ítems): 86 SP} \quad (Carolay: 24 SP, Aldo: 13 SP, Franki: 49 SP).} \\
+\midrule
+\texttt{SC-37} & HU-11.1: Spike IndexedDB (\texttt{idb}) & Aldo & 2 & Listo & Integrado & \path{docs/spikes/SC-37-...md} \\
+\texttt{SC-38} & HU-11.2: Guardar marcas sin red & Aldo & 5 & Listo & Integrado & \path{colaMarcas.ts} (atómica) \\
+\texttt{SC-39} & HU-11.3: Sync por lote \texttt{client\_uuid} & Aldo & 8 & Listo & Integrado & \path{sincronizarMarcas.ts} \\
+\texttt{SC-40} & HU-11.4: Indicador y rechazadas & Aldo & 3 & Listo & Integrado & \path{estadoSincronizacion.ts} \\
+\texttt{SC-29} & HU-07.2: Asociar a institución & Carolay & 5 & Por hacer & Pospuesto & Decisión OTI--MDSJ 20/10 \\
+\texttt{SC-30} & HU-07.3: Aislar datos multi-entidad & Carolay & 5 & Por hacer & Pospuesto & Decisión OTI--MDSJ 20/10 \\
+\midrule
+\multicolumn{7}{l}{\textbf{Total general hoja del proyecto (\texttt{26} ítems): 114 SP} \quad (104 SP implementados en \texttt{main}, 10 SP pospuestos).} \\
+\multicolumn{7}{l}{\emph{*Nota: \texttt{SC-41} y \texttt{SC-42} figuran con \texttt{4 SP} en Jira (fuera de la secuencia Fibonacci estándar).}} \\
+\end{longtable}
+}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.99\textwidth]{fig_sp_tablero_jira_real.png}
+    \caption{Reconstrucción fiel del tablero Scrum real de Jira (\texttt{SC}, board \texttt{136}) tras la unificación del 20/12/2026: \texttt{104 SP} hoja en \emph{Listo}, \texttt{0} ítems \emph{En curso} y \texttt{10 SP} pospuestos tras la reunión OTI--MDSJ.}
+    \label{fig:sp-tablero-jira}
+\end{figure}
+
+\subsubsection{Descomposición técnica (WBS) real por integrante y capa}\label{sec:sp-wbs}
+
+A diferencia del borrador previo con nombres en inglés, la ejecución real en \texttt{main} se descompuso en los módulos españoles del repositorio actual:
+
+\begin{description}
+    \item[Gestión Institucional, PDP y QA (Carolay Ccama -- \texttt{ramaCAROL})] Esquema PDP en \path{app/Models/Curso.php} y \path{app/Enums/UnidadMunicipal.php}; administración de cuentas y protección del último administrador en \path{app/Http/Controllers/ControladorUsuario.php}; métricas PDP por docente/admin en \path{ControladorPanel.php}; vistas Vue 3 \path{resources/js/pages/usuarios/Indice.vue}, \path{Panel.vue}, \path{LoginModal.vue} (con \texttt{v-model} corregido para Reka UI), \path{RegisterModal.vue} y utilidades \path{useBranding.ts}, \path{sanitizar.ts} y \path{notify.ts} (eventos \texttt{success}/\texttt{navigate} de Inertia v3).
+    \item[Asistencia QR, Lector DNI y Modo Offline (Aldo Yaranga -- \texttt{ramaALDO})] Servicios \path{ServicioAsistencia.php}, \path{ServicioQrAsistencia.php}, \path{ServicioPermanenciaAsistencia.php} y \path{GeneradorQrSvg.php}; controladores \path{ControladorKioscoAsistencia.php} y \path{ControladorEscaneoAsistencia.php}; vistas \path{Kiosco.vue} y \path{PanelPadronSesion.vue}; arquitectura offline con \texttt{idb}, \path{colaMarcas.ts} (\texttt{encolarMarcaAtomica()}), \path{encolarMarcaSinConexion.ts}, \path{sincronizarMarcas.ts}, \path{estadoSincronizacion.ts} y \path{useOnlineStatus.ts}, respaldada por \path{docs/adr/0001-modo-offline-kiosco.md} y \path{docs/spikes/SC-37-almacenamiento-offline.md}.
+    \item[Certificación Criptográfica, Seguridad, Notificaciones y CI (Noe Franklin Choquenaira -- \texttt{ramaFRANKI})] \path{ServicioCertificado.php} (HMAC-SHA-256 \emph{fail-closed}), \path{ControladorInscripcion.php} (\texttt{codigo\_certificado} asignado antes de firmar y \texttt{lockForUpdate()}), \path{ControladorActaCurso.php}, \path{ControladorVerificacionCertificado.php} (ocultamiento de notas/\texttt{firma\_qr} a terceros), \path{ControladorSgd.php}, \path{ServicioNotificacionCurso.php} (orden determinístico en MySQL 8.4 tras PR \#7), \path{Usuario.php} (\texttt{getForeignKey()} alineado a \texttt{user\_id} para Passkeys), \path{ProfileController.php} (\texttt{logoutCurrentDevice()}), endurecimiento OWASP ZAP (\path{AgregarCabecerasSeguridad.php}, \path{ValidarTokenCsrfSinCookie.php}, \path{server.php}, \path{public/.htaccess}) y pipeline paralelo \path{.github/workflows/tests.yml}.
+\end{description}
+
+\subsubsection{Ejecución inicial, estrategia Git protegida, CI/CD y Burndown}\label{sec:sp-git-ci}
+
+La ejecución en GitHub (\url{https://github.com/frankich99/SIGC-CUSCO}) aplica protección real de la rama principal mediante el \textbf{Ruleset \texttt{26886729}} (\emph{Proteccion-Rama-Principal-main}, estado \texttt{active}, con \path{.github/CODEOWNERS} asignando \texttt{@frankich99}), exigiendo Pull Request y aprobación del control obligatorio \texttt{Pruebas Unitarias, Integración y Calidad (PHP 8.3 + MySQL 8.4 + Vue 3)}. Los commits de cierre se integraron mediante \textbf{PR \#6} (\texttt{6871a8b}) y \textbf{PR \#7} (\texttt{74b0de3}), este último originado al detectar el CI de \texttt{main} un fallo no determinístico real en \path{ServicioNotificacionCurso.php} bajo MySQL 8.4. La \cref{fig:sp-git-ci} resume el flujo de ramas y el pipeline paralelo, y la \cref{fig:sp-burndown} contrasta la quema real en código contra el estado aún abierto en Jira.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig_sp_git_ci_flujo.png}
+    \caption{Flujo real de ramificación Git, Pull Requests protegidos y resultados en vivo de GitHub Actions (\emph{run} \texttt{50634717441}).}
+    \label{fig:sp-git-ci}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{fig_sp_burndown_real.png}
+    \caption{Burndown Chart real de SIGC-CUSCO (\texttt{114 SP} hoja): convergencia total entre el remanente en \texttt{main} (\texttt{10 SP} pospuestos) y Jira \texttt{SC} tras cerrar \texttt{SC-37..40}.}
+    \label{fig:sp-burndown}
+\end{figure}
+
+\subsubsection{Guía de comentarios estructurados para trazabilidad en Jira (SC)}\label{sec:sp-comentarios}
+
+En la inspección inicial de Jira se constató que \texttt{16} incidencias ya contaban con comentarios de Planning Poker, refinamiento o avance técnico escritos por Aldo Yaranga Achahui, mientras que \textbf{14 historias/tareas activas} carecían de comentarios (\texttt{SC-16, 19, 21, 23--26, 34--36, 41--44}). El 20 de diciembre de 2026 se publicaron vía API REST v3 (de forma idempotente y sin duplicados) los \textbf{14 comentarios estructurados} junto con los \textbf{5 comentarios de cierre} de \texttt{SC-27} y \texttt{SC-37..40}, bajo el siguiente formato estándar:
+
+\begin{quote}
+\scriptsize\ttfamily
+Alineación Repo/CI (DD/MM/AAAA) --- Estimación: X SP (votos / consenso). \\
+Implementación: [archivos reales en main] | Criterios verificados: [CA1..CAn]. \\
+Pruebas y PR: [suite Pest/Vitest, PR \#N, commit SHA]. \\
+Pendiente / Riesgo: [ninguno | detalle concreto].
+\end{quote}
+
+La \cref{tab:sp-comentarios-jira} resume los comentarios publicados y verificados en vivo en Jira para las 14 tarjetas previamente vacías, así como las notas de cierre del bloque offline (\texttt{SC-27}, \texttt{SC-37..40} y subtareas \texttt{SC-49/53/55/56}).
+
+{\scriptsize
+\begin{longtable}{P{1.35cm} P{2.35cm} P{11.0cm}}
+\caption{Registro de comentarios estructurados publicados y verificados en Jira \texttt{SC} el 20/12/2026.}\label{tab:sp-comentarios-jira} \\
+\toprule
+\textbf{Clave} & \textbf{Estado / SP} & \textbf{Comentario estructurado recomendado para Jira} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Clave} & \textbf{Estado / SP} & \textbf{Comentario estructurado recomendado para Jira} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\emph{Continúa en la página siguiente}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{SC-16} & Sin cmt / 5 SP & Implementado en \path{ControladorCurso.php}, \path{ReglasValidacionCurso.php}, \path{Crear.vue} y \path{Editar.vue}. Validación de cruces horarios, bloqueo de \texttt{codigo}/\texttt{horas} tras cierre de acta y filtro de \texttt{docente\_id}. Verificado en \texttt{main} (\texttt{74b0de3}). \\
+\texttt{SC-19} & Sin cmt / 8 SP & \path{ControladorInscripcion.php} con \texttt{DB::transaction()} y \texttt{lockForUpdate()}, índice único \texttt{(curso\_id, dni)} y \emph{rate limit} \texttt{inscripcion-publica}. Pruebas en \path{CursosInscripcionesYCertificadosTest.php}. \\
+\texttt{SC-21} & Sin cmt / 5 SP & \path{ServicioEvaluacionAcademica.php} y \path{ControladorActaCurso.php} (escala 0--20, umbral $\ge 11.00$). \path{FormateadorAcademicoEspanol.php} evita redondear notas \texttt{10.50--10.99} a texto aprobatorio. \\
+\texttt{SC-23} & Sin cmt / 3 SP & \path{ControladorVerificacionCertificado.php} y \path{certificados/Indice.vue}. Prioriza búsqueda por código, oculta notas/\texttt{firma\_qr} a terceros (Ley N.° 29733) y devuelve \texttt{codigo\_curso}/\texttt{issued\_at}. \\
+\texttt{SC-24} & Sin cmt / 5 SP & \path{ControladorPanel.php} y \path{Panel.vue}. Métricas PDP 2026 acotadas por \texttt{docente\_id} para docentes y vista global para administradores, con horas acreditables y desglose por unidad orgánica. \\
+\texttt{SC-25} & Sin cmt / 2 SP & \path{ServicioNotificacionCurso.php}. Envío separado \texttt{database}/\texttt{mail} ante fallos SMTP y orden determinístico \texttt{CASE WHEN usuario\_id IS NULL THEN 1 ELSE 0 END, id} (PR \#7, \texttt{396da80}). \\
+\texttt{SC-26} & Sin cmt / 3 SP & \path{ControladorInicio.php}, \path{Bienvenida.vue} y \path{cursos/Indice.vue}. Catálogo público responsivo; descuento de vacantes excluyendo inscripciones canceladas (\path{participantes.ts}). \\
+\texttt{SC-34} & Sin cmt / 3 SP & Hija de \texttt{SC-22}. Validación de aptitud con \texttt{porcentaje\_asistencia\_minima} configurable por capacitación en \path{ServicioEvaluacionAcademica.php} y \path{ControladorActaCurso.php}. \\
+\texttt{SC-35} & Sin cmt / 5 SP & Hija de \texttt{SC-22}. \texttt{codigo\_certificado} asignado antes de \path{ServicioCertificado::firmar()} (HMAC-SHA-256 \emph{fail-closed}) e interoperabilidad SGD acotada por rol/token en \path{ControladorSgd.php}. \\
+\texttt{SC-36} & Sin cmt / 5 SP & Hija de \texttt{SC-22}. \path{ControladorActaCurso::emitirEnLote()} evalúa en una sola pasada y notifica únicamente los certificados recién emitidos. \\
+\texttt{SC-41} & Sin cmt / 4 SP* & Campos PDP (\texttt{codigo\_pdp}, \texttt{anio\_pdp}, \texttt{categoria\_pdp}, presupuesto) en \path{Curso.php}. *Nota: \texttt{4 SP} fuera de Fibonacci; sugerido recalibrar a \texttt{5 SP}. \\
+\texttt{SC-42} & Sin cmt / 4 SP* & \path{UnidadMunicipal}, \texttt{cargo} y \texttt{regimen\_laboral} en \path{Usuario.php}, \path{Inscripcion.php} y \path{usuarios/Indice.vue}. *Nota: \texttt{4 SP} fuera de Fibonacci; sugerido \texttt{5 SP}. \\
+\texttt{SC-43} & Sin cmt / 5 SP & Modalidades presencial/virtual/híbrida con \texttt{enlace\_reunion\_virtual}, materiales y grabaciones en \path{ControladorMaterialCurso.php} y \path{ServicioHorarioCurso.php}. \\
+\texttt{SC-44} & Sin cmt / 5 SP & Spike implementado vía \path{ServicioDniPeruDevs.php} y \path{ControladorDni.php}: timeout configurable, caché mínima de 5 campos, redacción de \texttt{?key=} en logs y sin reintento \texttt{/dni/simple} ante HTTP 403. \\
+\midrule
+\texttt{SC-27}, \texttt{37--40} & Listo / 18 SP & \textbf{Cierre aplicado en Jira:} código completo, cola offline atómica (\texttt{encolarMarcaAtomica()}) y \texttt{client\_uuid} único fusionados en \texttt{main} (PR \#4, \#6 y \#7). Subtareas \texttt{SC-49/53/55/56} también pasadas a \emph{Listo}. \\
+\end{longtable}
+}
+
+\subsubsection{Verificación de Definition of Done (DoD) y conclusiones}\label{sec:sp-dod-conclusiones}
+
+La \cref{tab:sp-dod} contrasta los ocho criterios de la \emph{Definition of Done} definida en \cref{sec:dod} con las evidencias automatizadas vigentes en el \emph{run} \texttt{50634717441} de \texttt{main}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{P{2.8cm} P{2.8cm} Y C{1.2cm}}
+\toprule
+\textbf{Criterio DoD} & \textbf{Herramienta / Control} & \textbf{Evidencia verificada en SIGC-CUSCO (\texttt{main 74b0de3})} & \textbf{Estado} \\
+\midrule
+Revisión de código & GitHub PR + Ruleset & PR \#6 (\texttt{6871a8b}) y PR \#7 (\texttt{74b0de3}) con Ruleset \texttt{26886729} activo y \texttt{CODEOWNERS}. & \textbf{100\,\%} \\
+Pruebas backend & Pest PHP + MySQL 8.4 & \textbf{287/287 pruebas aprobadas (1642 aserciones)} en CI (\texttt{54 s}). & \textbf{100\,\%} \\
+Pruebas frontend & Vitest + \texttt{fake-indexeddb} & \textbf{14/14 archivos, 163/163 pruebas aprobadas} (cola offline, HTTP, XSS, branding). & \textbf{100\,\%} \\
+Análisis estático y estilo & PHPStan N7, Pint, \texttt{vp check}, \texttt{vue-tsc} & \texttt{0} errores PHPStan nivel 7 (incluye \path{server.php}), \texttt{0} errores TS/lint/formato. & \textbf{100\,\%} \\
+Integridad de BD & Migraciones + \texttt{db:seed} & FKs, índices únicos (\texttt{client\_uuid}, \texttt{curso\_id+dni}) y \texttt{getForeignKey() -> user\_id}. & \textbf{100\,\%} \\
+Seguridad y privacidad & OWASP ZAP 2.17.1 + CI & \texttt{0} alertas Alto/Medio/Bajo; CSP3 \emph{nonce}, SRI SHA-384, sin \texttt{XSRF-TOKEN}, Ley N.° 29733. & \textbf{100\,\%} \\
+Auditoría de dependencias & \texttt{composer/npm audit} & Informativo en CI: \textbf{114 avisos} Composer (18 paquetes) y \textbf{2 avisos} npm (\texttt{vite}, \texttt{ws}). & \textbf{Pend.*} \\
+Sincronización Jira & Tablero \texttt{SC} (\texttt{136}) & \textbf{104 SP hoja en \emph{Listo}} (\texttt{23/25} ítems, \texttt{SC-29/30} pospuestas), \emph{Sprint Goal} guardado y 100\,\% de historias activas comentadas. & \textbf{100\,\%} \\
+\bottomrule
+\end{tabularx}
+\caption{Matriz de verificación de \emph{Definition of Done} (DoD) al cierre del Sprint Planning y ejecución consolidada. *Pendiente de actualización de dependencias en PR independiente.}
+\label{tab:sp-dod}
+\end{table}
+
+Como conclusiones operativas del \emph{Sprint Planning} y su contraste real: (1) la regla de tres de pizarra protege al equipo contra compromisos irreales cuando la disponibilidad horaria disminuye; (2) auditar la API de Jira evitó reportar \texttt{125 SP} inflados por doble conteo de padres/hijos (\texttt{86 SP} hoja reales en \texttt{SC Sprint 4}); (3) el pipeline paralelo de GitHub Actions sobre \texttt{main} detectó un fallo real no determinístico en \path{ServicioNotificacionCurso.php} antes del cierre del informe; y (4) tras publicar el \emph{Sprint Goal}, los 19 comentarios nuevos/de cierre y la transición de \texttt{SC-27/37..40} y \texttt{SC-49/53/55/56} a \emph{Listo}, el tablero Jira \texttt{SC} y el repositorio \texttt{main} quedaron unificados al 100\,\%.
