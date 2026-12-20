@@ -8,9 +8,6 @@ on:
       - ramaALDO
       - ramaCAROL
   pull_request:
-    branches:
-      - main
-      - ramaFRANKI
   workflow_dispatch:
 
 concurrency:
@@ -21,9 +18,111 @@ permissions:
   contents: read
 
 jobs:
-  pruebas-y-calidad:
-    name: Pruebas Unitarias, Integración y Calidad (PHP 8.3 + MySQL 8.4 + Vue 3)
+  calidad-backend:
+    name: Calidad Backend (Composer, Pint, PHPStan nivel 7)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar PHP 8.3 y Composer
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, xml, dom, iconv, fileinfo, openssl, ctype, xmlwriter, simplexml, tokenizer, curl, zip
+          ini-values: memory_limit=512M
+          tools: composer:v2
+          coverage: none
+
+      - name: Cachear descargas de Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.3-
+
+      - name: Validar composer.json e instalar dependencias
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Verificar estilo de código (Laravel Pint)
+        run: composer lint:check
+
+      - name: Ejecutar análisis estático (PHPStan / Larastan nivel 7)
+        run: composer types:check
+
+  frontend-y-build:
+    name: Frontend (Lint, Tipos, Vitest y Build SRI SHA-384)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar PHP 8.3 y Composer (requerido por Wayfinder)
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, xml, dom, iconv, fileinfo, openssl, ctype, xmlwriter, simplexml, tokenizer, curl, zip
+          ini-values: memory_limit=512M
+          tools: composer:v2
+          coverage: none
+
+      - name: Cachear descargas de Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.3-
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Preparar entorno e instalar dependencias
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          [ -f .env ] || cp .env.example .env
+          php artisan key:generate --force
+          npm ci
+
+      - name: Verificar formato y lint Frontend (vp check)
+        run: npm run check
+
+      - name: Compilar activos de producción con hashes SRI SHA-384
+        run: npm run build
+
+      - name: Verificar tipos TypeScript y Vue (vue-tsc)
+        run: npm run types:check
+
+      - name: Ejecutar pruebas unitarias Frontend (Vitest)
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: '1'
+        run: npm test -- --run
+
+      - name: Publicar artefacto public/build para pruebas Backend
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-build
+          path: public/build
+          retention-days: 1
+
+  pruebas-backend:
+    name: Pruebas Unitarias e Integración Backend (Pest + MySQL 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - frontend-y-build
 
     services:
       mysql:
@@ -34,7 +133,7 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
+          --health-cmd="mysql --protocol=TCP -h 127.0.0.1 -uroot -e 'SELECT 1'"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
@@ -45,62 +144,104 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verificar estado de integración de los módulos del equipo
-        id: estado_modulos
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.ref_name }}" = "main" ] || [ "${{ github.ref_name }}" = "ramaFRANKI" ]; then
-            echo "completo=true" >> "$GITHUB_OUTPUT"
-            echo "Rama protegida/principal o Pull Request: ejecución obligatoria de toda la suite."
-          elif [ -f "app/Models/Curso.php" ] && [ -f "app/Services/ServicioPermanenciaAsistencia.php" ] && [ -f "resources/js/pages/Bienvenida.vue" ]; then
-            echo "completo=true" >> "$GITHUB_OUTPUT"
-            echo "Todos los módulos del equipo están integrados. Ejecutando suite completa."
-          else
-            echo "completo=false" >> "$GITHUB_OUTPUT"
-            echo "Integración parcial de rama detectada; esperando unión de los 3 módulos para ejecutar la suite completa."
-          fi
-
       - name: Configurar PHP 8.3 y Composer
-        if: steps.estado_modulos.outputs.completo == 'true'
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.3'
-          extensions: pdo_mysql, mbstring, xml, dom, iconv, fileinfo, openssl, ctype
+          extensions: pdo_mysql, mbstring, xml, dom, iconv, fileinfo, openssl, ctype, xmlwriter, simplexml, tokenizer, curl, zip
           ini-values: memory_limit=512M
           tools: composer:v2
           coverage: none
 
-      - name: Configurar Node.js 22
-        if: steps.estado_modulos.outputs.completo == 'true'
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Cachear descargas de Composer
+        uses: actions/cache@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.3-
 
-      - name: Crear base de datos aislada de pruebas (SIGC_testing)
-        if: steps.estado_modulos.outputs.completo == 'true'
+      - name: Descargar activos compilados public/build
+        uses: actions/download-artifact@v4
+        with:
+          name: public-build
+          path: public/build
+
+      - name: Instalar dependencias y preparar entorno
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          [ -f .env ] || cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Crear base de datos aislada de pruebas (SIGC_testing) y verificar migraciones
         run: |
           php -r '
             $pdo = new PDO("mysql:host=127.0.0.1;port=3306", "root", "");
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $pdo->exec("CREATE DATABASE IF NOT EXISTS `SIGC_testing` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
           '
-
-      - name: Instalar dependencias, migrar y compilar activos con SRI
-        if: steps.estado_modulos.outputs.completo == 'true'
-        run: |
-          composer install --no-interaction --prefer-dist --no-progress
-          cp -n .env.example .env || true
-          php artisan key:generate --force
           php artisan migrate --force
-          npm ci
-          npm run build
+          php artisan db:seed --force
 
-      - name: Ejecutar pruebas unitarias Frontend (Vitest)
-        if: steps.estado_modulos.outputs.completo == 'true'
+      - name: Ejecutar pruebas unitarias Backend (Pest Unit)
+        run: php artisan test --testsuite=Unit --compact
+
+      - name: Ejecutar pruebas de integración y seguridad Backend (Pest Feature + MySQL 8.4)
+        run: php artisan test --testsuite=Feature --compact
+
+  auditoria-seguridad:
+    name: Auditoría de Dependencias (Composer + npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar PHP 8.3 y Composer
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Ejecutar composer audit (informativo)
+        run: composer audit --no-interaction --abandoned=report
+
+      - name: Ejecutar npm audit (informativo, producción)
+        run: npm audit --omit=dev --audit-level=high
+
+  # Gate obligatorio que conserva exactamente el context name exigido por el Ruleset 26886729 en main.
+  pruebas-y-calidad:
+    name: Pruebas Unitarias, Integración y Calidad (PHP 8.3 + MySQL 8.4 + Vue 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - calidad-backend
+      - frontend-y-build
+      - pruebas-backend
+
+    steps:
+      - name: Consolidar resultado de todos los controles obligatorios
         env:
-          LARAVEL_BYPASS_ENV_CHECK: '1'
-        run: npm test -- --run
-
-      - name: Ejecutar verificación integral CI (Linter, Tipos, PHPStan, Pruebas Unitarias e Integración)
-        if: steps.estado_modulos.outputs.completo == 'true'
-        run: composer ci:check
+          CALIDAD_BACKEND: ${{ needs.calidad-backend.result }}
+          FRONTEND_BUILD: ${{ needs.frontend-y-build.result }}
+          PRUEBAS_BACKEND: ${{ needs.pruebas-backend.result }}
+        run: |
+          echo "### Resumen CI SIGC-CUSCO" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Calidad Backend (Pint + PHPStan nivel 7): **${CALIDAD_BACKEND}**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frontend (vp check + vue-tsc + Vitest + Build SRI): **${FRONTEND_BUILD}**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Pruebas Backend (Pest Unit + Feature MySQL 8.4): **${PRUEBAS_BACKEND}**" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CALIDAD_BACKEND" != "success" ] || [ "$FRONTEND_BUILD" != "success" ] || [ "$PRUEBAS_BACKEND" != "success" ]; then
+            echo "Uno o más controles obligatorios fallaron."
+            exit 1
+          fi
+          echo "Todos los controles obligatorios aprobaron correctamente."

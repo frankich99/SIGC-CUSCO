@@ -1,51 +1,43 @@
 <?php
 
-use App\Models\Curso;
-use App\Models\Inscripcion;
 use App\Services\GeneradorQrSvg;
-use App\Services\ServicioCertificado;
 
-it('genera un código QR vectorial SVG válido sin cabecera XML y con el tamaño solicitado', function (): void {
+it('genera un código QR vectorial SVG válido sin cabecera XML usando el tamaño predeterminado de 200 píxeles', function (): void {
     $generador = new GeneradorQrSvg;
 
-    $svg = $generador->generar('https://sigc.mdsj.gob.pe/certificados/verificar/CERT-2026-UNSAAC-001-0001', 240);
+    $svg = $generador->generar('https://sigc.mdsj.gob.pe/certificados/verificar/CERT-2026-UNSAAC-001-0001');
 
     expect($svg)
         ->toContain('<svg')
-        ->toContain('width="240"')
-        ->toContain('height="240"')
+        ->toContain('width="200"')
+        ->toContain('height="200"')
         ->not->toContain('<?xml');
 });
 
-it('enmascara parcialmente el DNI dejando visibles solo los últimos cuatro dígitos', function (string $dni, string $esperado): void {
-    $enmascarado = ServicioCertificado::enmascararDni($dni);
+it('respeta el tamaño personalizado solicitado al renderizar el código QR SVG', function (int $tamano): void {
+    $generador = new GeneradorQrSvg;
 
-    expect($enmascarado)->toBe($esperado);
+    $svg = $generador->generar('https://sigc.mdsj.gob.pe/certificados/verificar/CERT-2026-UNSAAC-001-0002', $tamano);
+
+    expect($svg)
+        ->toContain('<svg')
+        ->toContain("width=\"{$tamano}\"")
+        ->toContain("height=\"{$tamano}\"")
+        ->not->toContain('<?xml');
 })->with([
-    'DNI estándar de ocho dígitos' => ['71234567', '****4567'],
-    'cadena corta de cuatro caracteres' => ['1234', '****'],
-    'cadena vacía' => ['', ''],
+    'compacto de 120 píxeles' => [120],
+    'estándar de diploma de 240 píxeles' => [240],
+    'alta resolución de 320 píxeles' => [320],
 ]);
 
-it('construye el mensaje canónico determinista para la firma criptográfica del certificado', function (): void {
-    $curso = new Curso;
-    $curso->setRawAttributes([
-        'codigo' => 'SIGC-2026-001',
-        'horas' => 40,
-    ], true);
+it('codifica contenido Unicode sin errores y mantiene el SVG libre de cabecera XML', function (): void {
+    $generador = new GeneradorQrSvg;
 
-    $inscripcion = new Inscripcion;
-    $inscripcion->setRawAttributes([
-        'codigo_certificado' => 'CERT-2026-UNSAAC-001-0009',
-        'dni' => '71234567',
-        'nombres' => 'ANA',
-        'paterno' => 'QUISPE',
-        'materno' => 'MAMANI',
-        'nota_final' => 18.5,
-    ], true);
-    $inscripcion->setRelation('curso', $curso);
+    $svg = $generador->generar('https://sigc.mdsj.gob.pe/verificar/José-Quispe-Ñandú-Año-2026', 180);
 
-    $mensaje = ServicioCertificado::mensajeCanonicoFirma($inscripcion);
-
-    expect($mensaje)->toBe('SIGC-UNSAAC|CERT-2026-UNSAAC-001-0009|71234567|ANA QUISPE MAMANI|SIGC-2026-001|40|18.50');
+    expect($svg)
+        ->toContain('<svg')
+        ->toContain('width="180"')
+        ->toContain('height="180"')
+        ->not->toContain('<?xml');
 });

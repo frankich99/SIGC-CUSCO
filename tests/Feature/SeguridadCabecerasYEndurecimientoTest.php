@@ -6,7 +6,12 @@ use App\Http\Middleware\ValidarTokenCsrfSinCookie;
 use App\Models\Curso;
 use App\Models\Inscripcion;
 use App\Models\Usuario;
+use App\Notifications\NotificacionParticipanteCurso;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\Str;
 
 it('aplica cabeceras de seguridad HTTP y elimina X-Powered-By en rutas públicas y respuestas 404', function (string $ruta, int $estadoEsperado): void {
     $respuesta = $this->get($ruta);
@@ -17,6 +22,7 @@ it('aplica cabeceras de seguridad HTTP y elimina X-Powered-By en rutas públicas
     $respuesta->assertHeader('X-Content-Type-Options', 'nosniff');
     $respuesta->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     $respuesta->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    $respuesta->assertHeader('Cross-Origin-Resource-Policy', 'same-origin');
 
     $csp = (string) $respuesta->headers->get('Content-Security-Policy');
     expect($csp)
@@ -80,18 +86,48 @@ it('emite todas las cookies del servidor con flag HttpOnly y omite la cookie XSR
     'certificados' => ['/certificados'],
 ]);
 
-it('protege mutaciones mediante cabecera X-CSRF-TOKEN sincronizada en props de Inertia', function (): void {
+it('rechaza mutaciones POST sin token CSRF válido y acepta X-CSRF-TOKEN sin emitir cookie XSRF-TOKEN', function (): void {
     $respuestaInicial = $this->get('/');
     $respuestaInicial->assertOk();
     $respuestaInicial->assertInertia(fn ($pagina) => $pagina
         ->has('csrf_token'),
     );
 
-    $tokenCsrf = (string) session()->token();
+    $middlewareCsrf = new class(app(), app('encrypter')) extends ValidarTokenCsrfSinCookie
+    {
+        protected function runningUnitTests(): bool
+        {
+            return false;
+        }
+    };
+    expect($middlewareCsrf->shouldAddXsrfTokenCookie())->toBeFalse();
+
+    $sesion = app('session')->driver();
+    $sesion->start();
+    $tokenCsrf = (string) $sesion->token();
     expect($tokenCsrf)->not->toBe('');
 
-    $middlewareCsrf = app(ValidarTokenCsrfSinCookie::class);
-    expect($middlewareCsrf->shouldAddXsrfTokenCookie())->toBeFalse();
+    $solicitudSinToken = Request::create('/cursos', 'POST');
+    $solicitudSinToken->setLaravelSession($sesion);
+
+    expect(fn () => $middlewareCsrf->handle(
+        $solicitudSinToken,
+        fn (): Response => new Response('ok', 200),
+    ))->toThrow(TokenMismatchException::class);
+
+    $solicitudConToken = Request::create('/cursos', 'POST');
+    $solicitudConToken->setLaravelSession($sesion);
+    $solicitudConToken->headers->set('X-CSRF-TOKEN', $tokenCsrf);
+
+    $respuestaValida = $middlewareCsrf->handle(
+        $solicitudConToken,
+        fn (): Response => new Response('ok', 200),
+    );
+
+    expect($respuestaValida->getStatusCode())->toBe(200);
+    foreach ($respuestaValida->headers->getCookies() as $cookie) {
+        expect($cookie->getName())->not->toBe('XSRF-TOKEN');
+    }
 });
 
 it('envía Strict-Transport-Security únicamente en peticiones HTTPS seguras', function (): void {
@@ -114,12 +150,27 @@ it('sanitiza la cookie appearance contra valores arbitrarios o intentos de inyec
         ->not->toContain('alert(1)');
 });
 
+it('acepta los valores permitidos light y dark en la cookie appearance', function (string $tema, bool $esperaClaseOscura): void {
+    $respuesta = $this->withUnencryptedCookie('appearance', $tema)->get('/');
+    $respuesta->assertOk();
+
+    $html = (string) $respuesta->getContent();
+    expect($html)->toContain("const appearance = stored || '{$tema}';");
+
+    if ($esperaClaseOscura) {
+        expect($html)->toContain('class="dark"');
+    } else {
+        expect($html)->not->toContain('class="dark"');
+    }
+})->with([
+    'tema claro' => ['light', false],
+    'tema oscuro' => ['dark', true],
+]);
+
 it('exige autenticación y correo verificado para acceder al formulario de creación de cursos', function (): void {
     $this->get(route('cursos.crear'))->assertRedirect(route('login'));
 
-    $docenteSinVerificar = Usuario::factory()->docente()->create([
-        'email_verified_at' => null,
-    ]);
+    $docenteSinVerificar = Usuario::factory()->docente()->sinVerificar()->create();
 
     $this->actingAs($docenteSinVerificar)
         ->get(route('cursos.crear'))
@@ -132,7 +183,7 @@ it('exige autenticación y correo verificado para acceder al formulario de creac
         ->assertOk();
 });
 
-it('neutraliza inyección de fórmulas CSV (CWE-1236) al exportar asistencia y actas', function (): void {
+it('neutraliza inyección de fórmulas CSV (CWE-1236) al exportar asistencia y actas incluyendo espacio inicial', function (): void {
     $docente = Usuario::factory()->docente()->create();
     $curso = Curso::factory()->for($docente, 'docente')->create([
         'codigo' => 'SIGC-SEC-01',
@@ -149,6 +200,17 @@ it('neutraliza inyección de fórmulas CSV (CWE-1236) al exportar asistencia y a
         'estado' => EstadoInscripcion::Inscrito,
     ]);
 
+    Inscripcion::factory()->for($curso, 'curso')->create([
+        'dni' => '70445566',
+        'nombres' => 'ANA',
+        'paterno' => 'QUISPE',
+        'materno' => 'CONDORI',
+        'correo' => ' =SUM(1,2)',
+        'telefono' => ' +51999111222',
+        'codigo_certificado' => ' =HYPERLINK("https://evil.example")',
+        'estado' => EstadoInscripcion::Inscrito,
+    ]);
+
     $respuestaAsistencia = $this->actingAs($docente)
         ->get(route('cursos.reportes.asistencia-csv', $curso));
 
@@ -157,7 +219,9 @@ it('neutraliza inyección de fórmulas CSV (CWE-1236) al exportar asistencia y a
     expect($contenidoAsistencia)
         ->toContain("\"'=CMD|' /C calc'!A0 +SUM(1,2) NORMAL\"")
         ->toContain("'@malicioso@example.com")
-        ->toContain("'-999888777");
+        ->toContain("'-999888777")
+        ->toContain("' =SUM(1,2)")
+        ->toContain("' +51999111222");
 
     $respuestaActa = $this->actingAs($docente)
         ->get(route('cursos.reportes.acta-csv', $curso));
@@ -166,17 +230,25 @@ it('neutraliza inyección de fórmulas CSV (CWE-1236) al exportar asistencia y a
     $contenidoActa = (string) $respuestaActa->getContent();
     expect($contenidoActa)
         ->toContain("\"'=CMD|' /C calc'!A0 +SUM(1,2) NORMAL\"")
-        ->toContain("'@malicioso@example.com");
+        ->toContain("'@malicioso@example.com")
+        ->toContain("' =SUM(1,2)")
+        ->toContain("' =HYPERLINK(\"\"https://evil.example\"\")");
 });
 
-it('oculta métricas presupuestales institucionales al rol participante en el panel principal', function (): void {
+it('oculta métricas presupuestales institucionales al rol participante y acota las del docente en el panel', function (): void {
     $docente = Usuario::factory()->docente()->create();
+    $otroDocente = Usuario::factory()->docente()->create();
     $participante = Usuario::factory()->create();
 
     Curso::factory()->for($docente, 'docente')->create([
         'codigo_pdp' => 'PDP-2026-01',
         'presupuesto_asignado' => 25000,
         'presupuesto_ejecutado' => 12000,
+    ]);
+    Curso::factory()->for($otroDocente, 'docente')->create([
+        'codigo_pdp' => 'PDP-2026-02',
+        'presupuesto_asignado' => 99999,
+        'presupuesto_ejecutado' => 45000,
     ]);
 
     $respuestaParticipante = $this->actingAs($participante)
@@ -195,6 +267,7 @@ it('oculta métricas presupuestales institucionales al rol participante en el pa
     $respuestaDocente->assertOk();
     $respuestaDocente->assertInertia(fn ($pagina) => $pagina
         ->where('metricas_pdp.presupuesto_asignado', 25000)
+        ->where('metricas_pdp.presupuesto_ejecutado', 12000)
         ->where('metricas_reporte.total_participantes', 0),
     );
 });
@@ -220,6 +293,44 @@ it('excluye inscripciones canceladas asociadas por DNI al listar el catálogo de
     );
 });
 
+it('comparte en Inertia el conteo total de notificaciones no leídas y limita la lista reciente a 8 elementos', function (): void {
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($pagina) => $pagina
+            ->where('notificaciones.no_leidas', 0)
+            ->where('notificaciones.elementos', []),
+        );
+
+    $usuario = Usuario::factory()->create();
+
+    for ($indice = 1; $indice <= 10; $indice++) {
+        $usuario->notifications()->create([
+            'id' => (string) Str::uuid(),
+            'type' => NotificacionParticipanteCurso::class,
+            'data' => [
+                'categoria' => 'aviso',
+                'titulo' => "Aviso {$indice}",
+                'mensaje' => "Mensaje {$indice}",
+                'codigo_curso' => 'SIGC-01',
+                'titulo_curso' => 'Curso Demo',
+                'url_accion' => '/panel',
+            ],
+            'read_at' => $indice <= 3 ? now()->subMinutes(10 - $indice) : null,
+            'created_at' => now()->subMinutes(20 - $indice),
+            'updated_at' => now()->subMinutes(20 - $indice),
+        ]);
+    }
+
+    $this->actingAs($usuario)
+        ->get(route('panel'))
+        ->assertOk()
+        ->assertInertia(fn ($pagina) => $pagina
+            ->where('notificaciones.no_leidas', 7)
+            ->has('notificaciones.elementos', 8)
+            ->where('notificaciones.elementos.0.titulo', 'Aviso 10'),
+        );
+});
+
 it('configura la clave integrity por defecto en Vite para Subresource Integrity (SRI)', function (): void {
     $manifest = public_path('build/manifest.json');
     expect(is_file($manifest))->toBeTrue();
@@ -233,5 +344,23 @@ it('configura la clave integrity por defecto en Vite para Subresource Integrity 
     expect($entradas['resources/css/app.css']['integrity'] ?? null)
         ->toBeString()
         ->toStartWith('sha384-');
+});
+
+it('mantiene nulo el nonce CSP de Vite fuera del ciclo de una petición HTTP', function (): void {
     expect(Vite::cspNonce())->toBeNull();
+});
+
+it('ancla server.php al directorio public y bloquea dotfiles, archivos .env y traversal', function (): void {
+    $archivoServidor = base_path('server.php');
+    expect(is_file($archivoServidor))->toBeTrue();
+
+    $codigo = (string) file_get_contents($archivoServidor);
+    expect($codigo)
+        ->toContain("realpath(__DIR__.'/public')")
+        ->toContain("str_starts_with(\$nombreBase, '.')")
+        ->toContain("strtolower(\$nombreBase) === 'hot'")
+        ->toContain('env|ini|sql|log')
+        ->toContain('if ($dentroDePublic && is_file($archivoCandidato))')
+        ->toContain("header('Cross-Origin-Resource-Policy: same-origin')")
+        ->toContain("require_once \$rutaPublicaReal.DIRECTORY_SEPARATOR.'index.php';");
 });
