@@ -29,6 +29,8 @@ class ServicioNotificacionCurso
         $inscripciones = $curso->inscripciones()
             ->with('usuario')
             ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
+            ->orderByRaw('CASE WHEN usuario_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('id')
             ->get();
 
         $urlAccion = route('cursos.mostrar', $curso);
@@ -57,7 +59,7 @@ class ServicioNotificacionCurso
                 $this->despacharSeguro($usuarioDestino, $notificacion);
                 $usuariosNotificados[] = $usuarioDestino->id;
                 if (! empty($usuarioDestino->email)) {
-                    $correosNotificados[] = mb_strtolower($usuarioDestino->email);
+                    $correosNotificados[] = mb_strtolower(trim($usuarioDestino->email));
                 }
                 $cantidadNotificados++;
 

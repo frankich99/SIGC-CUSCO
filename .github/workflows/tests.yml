@@ -213,6 +213,7 @@ jobs:
           node-version: '22'
 
       - name: Ejecutar composer audit (informativo)
+        continue-on-error: true
         run: composer audit --no-interaction --abandoned=report
 
       - name: Ejecutar npm audit (informativo, producción)
