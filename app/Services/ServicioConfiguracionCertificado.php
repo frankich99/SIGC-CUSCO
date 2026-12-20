@@ -266,32 +266,57 @@ class ServicioConfiguracionCertificado
             }
 
             $disco = Storage::disk(self::DISCO_ALMACENAMIENTO);
+            $rutasAEliminarTrasCommit = [];
+            $nuevasRutasGuardadas = [];
 
-            foreach (self::CAMPOS_IMAGEN as $claveEntrada => $metadatos) {
-                $columna = $metadatos['columna'];
-                $claveLimpiar = $metadatos['limpiar'];
-                $rutaAnterior = $configuracion->getAttribute($columna);
+            try {
+                foreach (self::CAMPOS_IMAGEN as $claveEntrada => $metadatos) {
+                    $columna = $metadatos['columna'];
+                    $claveLimpiar = $metadatos['limpiar'];
+                    $rutaAnterior = $configuracion->getAttribute($columna);
 
-                $archivo = $archivos[$claveEntrada] ?? null;
-                if ($archivo instanceof UploadedFile) {
-                    $nuevaRuta = $archivo->store("certificados/cursos/{$curso->id}/{$metadatos['subcarpeta']}", self::DISCO_ALMACENAMIENTO);
-                    if (is_string($rutaAnterior) && $rutaAnterior !== '' && $disco->exists($rutaAnterior)) {
-                        $disco->delete($rutaAnterior);
+                    $archivo = $archivos[$claveEntrada] ?? null;
+                    if ($archivo instanceof UploadedFile) {
+                        $nuevaRuta = $archivo->store("certificados/cursos/{$curso->id}/{$metadatos['subcarpeta']}", self::DISCO_ALMACENAMIENTO);
+                        if (is_string($nuevaRuta) && $nuevaRuta !== '') {
+                            $nuevasRutasGuardadas[] = $nuevaRuta;
+                        }
+                        if (is_string($rutaAnterior) && $rutaAnterior !== '') {
+                            $rutasAEliminarTrasCommit[] = $rutaAnterior;
+                        }
+                        $configuracion->setAttribute($columna, $nuevaRuta);
+
+                        continue;
                     }
-                    $configuracion->setAttribute($columna, $nuevaRuta);
 
-                    continue;
+                    if (! empty($datosValidados[$claveLimpiar])) {
+                        if (is_string($rutaAnterior) && $rutaAnterior !== '') {
+                            $rutasAEliminarTrasCommit[] = $rutaAnterior;
+                        }
+                        $configuracion->setAttribute($columna, null);
+                    }
                 }
 
-                if (! empty($datosValidados[$claveLimpiar])) {
-                    if (is_string($rutaAnterior) && $rutaAnterior !== '' && $disco->exists($rutaAnterior)) {
-                        $disco->delete($rutaAnterior);
+                $configuracion->save();
+            } catch (\Throwable $excepcion) {
+                foreach ($nuevasRutasGuardadas as $rutaNueva) {
+                    if ($disco->exists($rutaNueva)) {
+                        $disco->delete($rutaNueva);
                     }
-                    $configuracion->setAttribute($columna, null);
                 }
+
+                throw $excepcion;
             }
 
-            $configuracion->save();
+            if ($rutasAEliminarTrasCommit !== []) {
+                DB::afterCommit(static function () use ($disco, $rutasAEliminarTrasCommit): void {
+                    foreach ($rutasAEliminarTrasCommit as $rutaAnterior) {
+                        if ($disco->exists($rutaAnterior)) {
+                            $disco->delete($rutaAnterior);
+                        }
+                    }
+                });
+            }
 
             return $configuracion->fresh() ?? $configuracion;
         });

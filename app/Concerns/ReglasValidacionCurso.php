@@ -34,7 +34,11 @@ trait ReglasValidacionCurso
             'titulo' => ['required', 'string', 'max:255'],
             'institucion' => ['nullable', 'string', 'max:150'],
             'descripcion' => ['nullable', 'string'],
-            'docente_id' => ['nullable', 'integer', 'exists:users,id'],
+            'docente_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->whereIn('rol', ['admin', 'docente']),
+            ],
             'nombre_docente' => ['required', 'string', 'max:200'],
             'fecha_inicio' => ['required', 'date'],
             'fecha_fin' => ['required', 'date', 'after_or_equal:fecha_inicio'],

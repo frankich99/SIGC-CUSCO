@@ -17,12 +17,13 @@ class ControladorSgd extends Controller
     public function legajoServidor(Request $solicitud, string $dni): JsonResponse
     {
         $usuario = $solicitud->user();
-        $esPersonal = $usuario instanceof Usuario && ($usuario->esAdmin() || $usuario->esDocente());
+        $esAdmin = $usuario instanceof Usuario && $usuario->esAdmin();
+        $esDocente = $usuario instanceof Usuario && $usuario->esDocente();
         $tokenConfigurado = (string) config('services.sigc.sgd_token', '');
         $tokenRecibido = (string) ($solicitud->bearerToken() ?: $solicitud->header('X-SGD-Token', ''));
         $tieneTokenValido = $tokenConfigurado !== '' && $tokenRecibido !== '' && hash_equals($tokenConfigurado, $tokenRecibido);
 
-        if (! $esPersonal && ! $tieneTokenValido) {
+        if (! $esAdmin && ! $esDocente && ! $tieneTokenValido) {
             return response()->json([
                 'exito' => false,
                 'mensaje' => 'No autorizado para consultar el legajo SGD del servidor.',
@@ -37,11 +38,17 @@ class ControladorSgd extends Controller
             ], 422);
         }
 
+        $soloCursosDocente = $esDocente && ! $esAdmin && ! $tieneTokenValido;
+
         $inscripciones = Inscripcion::with(['curso.docente:id,name,paterno,materno'])
             ->where('dni', $dniLimpio)
             ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
             ->whereNotNull('codigo_certificado')
             ->whereNotNull('hash_certificado')
+            ->when($soloCursosDocente, fn ($consulta) => $consulta->whereHas(
+                'curso',
+                fn ($subconsulta) => $subconsulta->where('docente_id', $usuario->id),
+            ))
             ->latest('id')
             ->get()
             ->filter(fn (Inscripcion $inscripcion): bool => ServicioCertificado::verificarFirma($inscripcion))

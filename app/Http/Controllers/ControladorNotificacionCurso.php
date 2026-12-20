@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class ControladorNotificacionCurso extends Controller
 {
@@ -62,9 +63,11 @@ class ControladorNotificacionCurso extends Controller
         /** @var Usuario $usuario */
         $usuario = $solicitud->user();
 
-        $notificacion = $usuario->notifications()->whereKey($notificacionId)->first();
-        if ($notificacion && $notificacion->read_at === null) {
-            $notificacion->markAsRead();
+        if (Str::isUuid($notificacionId)) {
+            $notificacion = $usuario->notifications()->whereKey($notificacionId)->first();
+            if ($notificacion && $notificacion->read_at === null) {
+                $notificacion->markAsRead();
+            }
         }
 
         if ($solicitud->wantsJson()) {
@@ -82,7 +85,7 @@ class ControladorNotificacionCurso extends Controller
         /** @var Usuario $usuario */
         $usuario = $solicitud->user();
 
-        $usuario->unreadNotifications->markAsRead();
+        $usuario->unreadNotifications()->update(['read_at' => now()]);
 
         if ($solicitud->wantsJson()) {
             return response()->json(['exito' => true]);

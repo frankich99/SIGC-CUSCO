@@ -15,6 +15,7 @@ use App\Services\ServicioAsistencia;
 use App\Services\ServicioQrAsistencia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -137,6 +138,18 @@ class ControladorAcademicoCurso extends Controller
                 continue;
             }
 
+            $instanteRegistro = now();
+            if (! empty($elemento['registrado_en'])) {
+                try {
+                    $parseado = Carbon::parse((string) $elemento['registrado_en'])->setTimezone($instanteRegistro->getTimezone());
+                    if ($parseado->lessThanOrEqualTo($instanteRegistro->copy()->addMinutes(2)) && $parseado->greaterThanOrEqualTo($instanteRegistro->copy()->subDays(7))) {
+                        $instanteRegistro = $parseado;
+                    }
+                } catch (\Throwable) {
+                    // Conserva la hora del servidor si la marca local no es parseable.
+                }
+            }
+
             $registro = $servicioAsistencia->registrar(
                 $curso,
                 $inscripcion,
@@ -144,7 +157,7 @@ class ControladorAcademicoCurso extends Controller
                 $elemento['estado'] ?? EstadoAsistencia::Presente->value,
                 'offline_sync',
                 Auth::id(),
-                now(),
+                $instanteRegistro,
             );
 
             if ($registro === null) {
@@ -264,12 +277,18 @@ class ControladorAcademicoCurso extends Controller
         $inscripcion->refresh();
         /** @var RegistroAsistencia $registro */
         $registro = $resultado['registro'];
-        $textoAccion = $resultado['accion_realizada'] === 'entrada' ? 'ENTRADA' : 'SALIDA';
+        $accionRealizada = $resultado['accion_realizada'];
+        $mensaje = match ($accionRealizada) {
+            'entrada' => "¡Marcación de ENTRADA registrada para {$inscripcion->nombre_completo}!",
+            'salida' => "¡Marcación de SALIDA registrada para {$inscripcion->nombre_completo}!",
+            'duplicada' => "Marcación duplicada: {$inscripcion->nombre_completo} ya cuenta con este registro en la sesión.",
+            default => "Marcación procesada para {$inscripcion->nombre_completo}.",
+        };
 
         return response()->json([
-            'exito' => true,
-            'accion_realizada' => $resultado['accion_realizada'],
-            'mensaje' => "¡Marcación de {$textoAccion} registrada para {$inscripcion->nombre_completo}!",
+            'exito' => $accionRealizada !== 'duplicada',
+            'accion_realizada' => $accionRealizada,
+            'mensaje' => $mensaje,
             'participante' => [
                 'id' => $inscripcion->id,
                 'nombre_completo' => $inscripcion->nombre_completo,

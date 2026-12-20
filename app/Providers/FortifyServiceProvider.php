@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\Curso;
 use App\Models\Usuario;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -96,7 +97,8 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $solicitud) {
-            $clave = Str::transliterate(Str::lower($solicitud->input(Fortify::username())).'|'.$solicitud->ip());
+            $identificador = trim((string) $solicitud->input(Fortify::username(), ''));
+            $clave = Str::transliterate(Str::lower($identificador).'|'.$solicitud->ip());
 
             return Limit::perMinute(5)->by($clave);
         });
@@ -108,8 +110,11 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('inscripcion-publica', function (Request $solicitud) {
+            $cursoParam = $solicitud->route('curso');
+            $cursoClave = $cursoParam instanceof Curso ? (string) $cursoParam->getKey() : (string) $cursoParam;
+
             return Limit::perMinute(10)->by(
-                $solicitud->ip().'|'.(string) $solicitud->route('curso'),
+                $solicitud->ip().'|'.$cursoClave,
             );
         });
 

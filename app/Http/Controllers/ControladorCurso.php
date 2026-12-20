@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -62,13 +63,7 @@ class ControladorCurso extends Controller
         $idsCursosInscritos = [];
         if ($usuario instanceof Usuario) {
             $idsCursosInscritos = Inscripcion::query()
-                ->where(function ($consulta) use ($usuario): void {
-                    $consulta->where('usuario_id', $usuario->id);
-
-                    if ($usuario->dni) {
-                        $consulta->orWhere('dni', $usuario->dni);
-                    }
-                })
+                ->where('usuario_id', $usuario->id)
                 ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
                 ->pluck('curso_id')
                 ->all();
@@ -173,12 +168,8 @@ class ControladorCurso extends Controller
             if ($usuario instanceof Usuario) {
                 $modeloMiInscripcion = Inscripcion::with('registrosAsistencia')
                     ->where('curso_id', $curso->id)
-                    ->where(function ($consulta) use ($usuario): void {
-                        $consulta->where('usuario_id', $usuario->id);
-                        if ($usuario->dni) {
-                            $consulta->orWhere('dni', $usuario->dni);
-                        }
-                    })
+                    ->where('usuario_id', $usuario->id)
+                    ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
                     ->first();
 
                 if ($modeloMiInscripcion) {
@@ -226,7 +217,7 @@ class ControladorCurso extends Controller
         }
 
         $configuracionCertificado = $servicioConfiguracion->resolverParaRenderizar($curso);
-        $configuracionPorDefecto = $servicioConfiguracion->valoresPorDefecto($curso);
+        $configuracionPorDefecto = $esPersonalAutorizado ? $servicioConfiguracion->valoresPorDefecto($curso) : null;
 
         return Inertia::render('cursos/Mostrar', [
             'curso' => $curso,
@@ -234,7 +225,7 @@ class ControladorCurso extends Controller
             'mi_inscripcion' => $miInscripcion,
             'modulos' => $configuracionCertificado['modulos'],
             'configuracion_certificado' => $esPersonalAutorizado ? $configuracionCertificado : null,
-            'configuracion_certificado_defecto' => $esPersonalAutorizado ? $configuracionPorDefecto : null,
+            'configuracion_certificado_defecto' => $configuracionPorDefecto,
             'qr_ejemplo_svg' => $esPersonalAutorizado ? ServicioCertificado::generarQrSvg(route('certificados.indice'), 220) : null,
             'unidades_municipales' => UnidadMunicipal::opciones(),
             'permisos' => [
@@ -287,26 +278,33 @@ class ControladorCurso extends Controller
     {
         Gate::authorize('eliminar', $curso);
 
-        if ($curso->actaEstaCerrada()) {
-            throw ValidationException::withMessages([
-                'curso' => 'No se puede eliminar una capacitación con acta oficial cerrada.',
-            ]);
-        }
+        DB::transaction(function () use ($curso): void {
+            $cursoBloqueado = Curso::query()
+                ->whereKey($curso->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $tieneCertificadosEmitidos = $curso->inscripciones()
-            ->where(function ($consulta): void {
-                $consulta->whereNotNull('codigo_certificado')
-                    ->orWhereNotNull('certificado_emitido_en');
-            })
-            ->exists();
+            if ($cursoBloqueado->actaEstaCerrada()) {
+                throw ValidationException::withMessages([
+                    'curso' => 'No se puede eliminar una capacitación con acta oficial cerrada.',
+                ]);
+            }
 
-        if ($tieneCertificadosEmitidos) {
-            throw ValidationException::withMessages([
-                'curso' => 'No se puede eliminar una capacitación con certificados oficiales emitidos.',
-            ]);
-        }
+            $tieneCertificadosEmitidos = $cursoBloqueado->inscripciones()
+                ->where(function ($consulta): void {
+                    $consulta->whereNotNull('codigo_certificado')
+                        ->orWhereNotNull('certificado_emitido_en');
+                })
+                ->exists();
 
-        $curso->delete();
+            if ($tieneCertificadosEmitidos) {
+                throw ValidationException::withMessages([
+                    'curso' => 'No se puede eliminar una capacitación con certificados oficiales emitidos.',
+                ]);
+            }
+
+            $cursoBloqueado->delete();
+        });
 
         return redirect()->route('cursos.indice')->with('success', 'Capacitación eliminada exitosamente.');
     }

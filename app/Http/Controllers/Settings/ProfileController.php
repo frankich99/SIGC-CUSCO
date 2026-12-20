@@ -10,6 +10,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,7 +29,20 @@ class ProfileController extends Controller
     {
         /** @var Usuario $usuario */
         $usuario = $solicitud->user();
-        $usuario->fill($solicitud->validated());
+        $datosValidados = $solicitud->validated();
+
+        if (
+            array_key_exists('dni', $datosValidados)
+            && ! empty($usuario->dni)
+            && $datosValidados['dni'] !== $usuario->dni
+            && $usuario->inscripciones()->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'dni' => 'No puedes cambiar tu DNI porque ya tienes inscripciones académicas vinculadas. Solicita el cambio a Administración.',
+            ]);
+        }
+
+        $usuario->fill($datosValidados);
 
         if ($usuario->isDirty('email')) {
             $usuario->email_verified_at = null;
@@ -46,9 +61,31 @@ class ProfileController extends Controller
         /** @var Usuario $usuario */
         $usuario = $solicitud->user();
 
-        Auth::logout();
+        $puedeEliminar = DB::transaction(function () use ($usuario): bool {
+            if ($usuario->esAdmin()) {
+                $totalAdmins = Usuario::query()
+                    ->where('rol', 'admin')
+                    ->lockForUpdate()
+                    ->count();
 
-        $usuario->delete();
+                if ($totalAdmins <= 1) {
+                    return false;
+                }
+            }
+
+            $usuario->delete();
+
+            return true;
+        });
+
+        if (! $puedeEliminar) {
+            throw ValidationException::withMessages([
+                'password' => 'No puedes eliminar la única cuenta administradora del sistema. Asigna otro administrador primero.',
+            ]);
+        }
+
+        // Evita Auth::logout() tras delete(): cycleRememberToken() ejecuta $user->save() con exists=false y reinserta la fila.
+        Auth::logoutCurrentDevice();
 
         $solicitud->session()->invalidate();
         $solicitud->session()->regenerateToken();

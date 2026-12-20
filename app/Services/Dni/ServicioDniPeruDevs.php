@@ -94,7 +94,7 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
                 return [
                     'persona' => null,
                     'crudo' => null,
-                    'debeReintentar' => in_array($codigoHttp, [403, 404], true),
+                    'debeReintentar' => $codigoHttp === 404,
                 ];
             }
 
@@ -122,13 +122,21 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
 
             return [
                 'persona' => $persona,
-                'crudo' => $resultado,
+                'crudo' => [
+                    'id' => $persona->dni,
+                    'nombres' => $persona->nombres,
+                    'apellido_paterno' => $persona->apellidoPaterno,
+                    'apellido_materno' => $persona->apellidoMaterno,
+                    'nombre_completo' => $persona->nombreCompleto,
+                ],
                 'debeReintentar' => false,
             ];
         } catch (Throwable $excepcion) {
+            $mensajeSeguro = (string) preg_replace('/([?&]key=)[^&\s]+/i', '$1[REDACTED]', $excepcion->getMessage());
+
             Log::error('Excepción en servicio de consulta DNI PeruDevs.', [
                 'endpoint' => $rutaEndpoint,
-                'error' => $excepcion->getMessage(),
+                'error' => $mensajeSeguro,
             ]);
 
             return [

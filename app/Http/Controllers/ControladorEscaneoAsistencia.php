@@ -77,13 +77,7 @@ class ControladorEscaneoAsistencia extends Controller
         return Inscripcion::query()
             ->where('curso_id', $curso->id)
             ->where('estado', '!=', 'cancelado')
-            ->where(function ($consulta) use ($usuario): void {
-                $consulta->where('usuario_id', $usuario->id);
-
-                if ($usuario->dni) {
-                    $consulta->orWhere('dni', $usuario->dni);
-                }
-            })
+            ->where('usuario_id', $usuario->id)
             ->first();
     }
 

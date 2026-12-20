@@ -107,6 +107,35 @@ class FormateadorAcademicoEspanol
             return 'Acreditado por Participación';
         }
 
+        // Las notas desaprobatorias (10.50 - 10.99) nunca deben redondearse a texto aprobatorio.
+        if ($nota < 11.0) {
+            $entero = (int) floor($nota);
+            $textosDesaprobados = [
+                10 => 'Diez',
+                9 => 'Nueve',
+                8 => 'Ocho',
+                7 => 'Siete',
+                6 => 'Seis',
+                5 => 'Cinco',
+                4 => 'Cuatro',
+                3 => 'Tres',
+                2 => 'Dos',
+                1 => 'Uno',
+                0 => 'Cero',
+            ];
+
+            $etiqueta = $textosDesaprobados[$entero] ?? null;
+            if ($etiqueta === null) {
+                return number_format($nota, 2).' - Desaprobado';
+            }
+
+            $valorMostrado = abs($nota - floor($nota)) < 0.001
+                ? (string) $entero
+                : number_format($nota, 2);
+
+            return "{$etiqueta} ({$valorMostrado}) - Desaprobado";
+        }
+
         $redondeada = (int) round($nota);
 
         $textosCalificacion = [
@@ -120,7 +149,6 @@ class FormateadorAcademicoEspanol
             13 => 'Trece (13) - Regular',
             12 => 'Doce (12) - Regular',
             11 => 'Once (11) - Regular',
-            10 => 'Diez (10) - Desaprobado',
         ];
 
         return $textosCalificacion[$redondeada] ?? number_format($nota, 2);

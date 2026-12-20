@@ -15,10 +15,16 @@ class ProfileUpdateRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if ($this->has('dni')) {
-            $cleanDni = trim((string) $this->input('dni'));
+        if ($this->has('dni') && is_string($this->input('dni'))) {
+            $cleanDni = trim($this->input('dni'));
             $this->merge([
                 'dni' => $cleanDni !== '' ? $cleanDni : null,
+            ]);
+        }
+
+        if ($this->has('email') && is_string($this->input('email'))) {
+            $this->merge([
+                'email' => mb_strtolower(trim($this->input('email'))),
             ]);
         }
     }

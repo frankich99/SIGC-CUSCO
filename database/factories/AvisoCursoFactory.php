@@ -21,7 +21,7 @@ class AvisoCursoFactory extends Factory
     {
         return [
             'curso_id' => Curso::factory(),
-            'enviado_por' => Usuario::factory(),
+            'enviado_por' => Usuario::factory()->docente(),
             'tipo' => AvisoCurso::TIPO_RECORDATORIO,
             'titulo' => 'Recordatorio de sesión programada',
             'mensaje' => fake()->paragraph(),

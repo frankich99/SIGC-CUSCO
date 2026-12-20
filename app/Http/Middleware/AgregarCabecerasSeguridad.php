@@ -39,6 +39,7 @@ class AgregarCabecerasSeguridad
             'camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-write=(self)',
         );
         $respuesta->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+        $respuesta->headers->set('Cross-Origin-Resource-Policy', 'same-origin');
 
         if ($solicitud->isSecure()) {
             $respuesta->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

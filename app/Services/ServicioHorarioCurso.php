@@ -210,7 +210,7 @@ class ServicioHorarioCurso
         $horaFin = $horaInicio->copy()->addMinutes($minutosBloque);
 
         $ubicacion = $config['ubicacion_defecto'];
-        if ($modalidad === 'virtual' && ! empty($urlVirtual)) {
+        if (in_array($modalidad, ['virtual', 'hibrido'], true) && ! empty($urlVirtual)) {
             $ubicacion = $urlVirtual;
         }
 
@@ -329,6 +329,10 @@ class ServicioHorarioCurso
             return null;
         }
 
-        return Carbon::parse($limpia)->toDateString();
+        try {
+            return Carbon::parse($limpia)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

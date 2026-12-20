@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RolUsuario;
 use App\Http\Requests\ActualizarRolUsuarioRequest;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,11 +45,17 @@ class ControladorUsuario extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $conteosPorRol = Usuario::query()
+            ->toBase()
+            ->selectRaw('rol, count(*) as total')
+            ->groupBy('rol')
+            ->pluck('total', 'rol');
+
         $estadisticas = [
-            'total' => Usuario::count(),
-            'administradores' => Usuario::where('rol', 'admin')->count(),
-            'docentes' => Usuario::where('rol', 'docente')->count(),
-            'participantes' => Usuario::where('rol', 'participante')->count(),
+            'total' => (int) $conteosPorRol->sum(),
+            'administradores' => (int) ($conteosPorRol[RolUsuario::Admin->value] ?? 0),
+            'docentes' => (int) ($conteosPorRol[RolUsuario::Docente->value] ?? 0),
+            'participantes' => (int) ($conteosPorRol[RolUsuario::Participante->value] ?? 0),
         ];
 
         $matrizPermisos = [
@@ -120,23 +128,36 @@ class ControladorUsuario extends Controller
         $usuarioActual = $solicitud->user();
         $datosValidados = $solicitud->validated();
         $nuevoRol = (string) $datosValidados['rol'];
+        $rolEnum = RolUsuario::from($nuevoRol);
 
-        if ($usuario->id === $usuarioActual->id && $nuevoRol !== 'admin') {
-            $cantidadAdministradores = Usuario::where('rol', 'admin')->count();
-            if ($cantidadAdministradores <= 1) {
-                return back()->with('error', 'Operación denegada: eres el único administrador del sistema. Asigna primero otro administrador.');
+        $actualizado = DB::transaction(function () use ($usuario, $usuarioActual, $rolEnum): bool {
+            if ($usuario->id === $usuarioActual->id && $rolEnum !== RolUsuario::Admin) {
+                $cantidadAdministradores = Usuario::query()
+                    ->where('rol', RolUsuario::Admin->value)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($cantidadAdministradores <= 1) {
+                    return false;
+                }
             }
+
+            $usuarioBloqueado = Usuario::query()
+                ->whereKey($usuario->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $usuarioBloqueado->rol = $rolEnum;
+            $usuarioBloqueado->save();
+
+            return true;
+        });
+
+        if (! $actualizado) {
+            return back()->with('error', 'Operación denegada: eres el único administrador del sistema. Asigna primero otro administrador.');
         }
 
-        $usuario->rol = $nuevoRol;
-        $usuario->save();
-
-        $etiquetaRol = match ($nuevoRol) {
-            'admin' => 'Administrador',
-            'docente' => 'Docente / Instructor',
-            'participante' => 'Participante / Alumno',
-            default => $nuevoRol,
-        };
+        $etiquetaRol = $rolEnum->etiqueta();
 
         return back()->with('success', "El rol de {$usuario->name} fue actualizado exitosamente a '{$etiquetaRol}'.");
     }

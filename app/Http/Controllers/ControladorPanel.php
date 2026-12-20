@@ -37,13 +37,7 @@ class ControladorPanel extends Controller
         }
 
         $inscripcionesParticipante = Inscripcion::with(['curso.docente:id,name,paterno,materno'])
-            ->where(function ($consulta) use ($usuario): void {
-                $consulta->where('usuario_id', $usuario->id);
-
-                if ($usuario->dni) {
-                    $consulta->orWhere('dni', $usuario->dni);
-                }
-            })
+            ->where('usuario_id', $usuario->id)
             ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
             ->latest('id')
             ->get();
@@ -60,8 +54,13 @@ class ControladorPanel extends Controller
         $metricasReporte = null;
 
         if ($esGestorODocente) {
-            $pdpTotal = Curso::whereNotNull('codigo_pdp')->count();
-            $pdpConcluidos = Curso::whereNotNull('codigo_pdp')
+            $consultaAlcanceCursos = Curso::query()
+                ->when($usuario->esDocente(), fn ($consulta) => $consulta->where('docente_id', $usuario->id));
+
+            $idsCursosAlcance = (clone $consultaAlcanceCursos)->pluck('id');
+
+            $pdpTotal = (clone $consultaAlcanceCursos)->whereNotNull('codigo_pdp')->count();
+            $pdpConcluidos = (clone $consultaAlcanceCursos)->whereNotNull('codigo_pdp')
                 ->where('estado', EstadoCurso::Concluido->value)
                 ->count();
             $tasaEjecucionPdp = $pdpTotal > 0 ? round(($pdpConcluidos / $pdpTotal) * 100, 1) : 0.0;
@@ -70,10 +69,11 @@ class ControladorPanel extends Controller
                 'pdp_total' => $pdpTotal,
                 'pdp_concluidos' => $pdpConcluidos,
                 'tasa_ejecucion_pdp' => $tasaEjecucionPdp,
-                'presupuesto_asignado' => (float) Curso::sum('presupuesto_asignado'),
-                'presupuesto_ejecutado' => (float) Curso::sum('presupuesto_ejecutado'),
-                'horas_totales_formacion' => (int) Curso::sum('horas'),
-                'desglose_unidades' => Inscripcion::whereNotNull('unidad_organica')
+                'presupuesto_asignado' => (float) (clone $consultaAlcanceCursos)->sum('presupuesto_asignado'),
+                'presupuesto_ejecutado' => (float) (clone $consultaAlcanceCursos)->sum('presupuesto_ejecutado'),
+                'horas_totales_formacion' => (int) (clone $consultaAlcanceCursos)->sum('horas'),
+                'desglose_unidades' => Inscripcion::whereIn('curso_id', $idsCursosAlcance)
+                    ->whereNotNull('unidad_organica')
                     ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
                     ->toBase()
                     ->selectRaw('unidad_organica, count(*) as total')
@@ -81,17 +81,12 @@ class ControladorPanel extends Controller
                     ->orderByDesc('total')
                     ->take(6)
                     ->get(),
-                'desglose_modalidad' => Curso::query()
+                'desglose_modalidad' => (clone $consultaAlcanceCursos)
                     ->toBase()
                     ->selectRaw('modalidad, count(*) as total')
                     ->groupBy('modalidad')
                     ->get(),
             ];
-
-            $consultaAlcanceCursos = Curso::query()
-                ->when($usuario->esDocente(), fn ($consulta) => $consulta->where('docente_id', $usuario->id));
-
-            $idsCursosAlcance = (clone $consultaAlcanceCursos)->pluck('id');
 
             $consultaInscripcionesActivas = Inscripcion::query()
                 ->whereIn('curso_id', $idsCursosAlcance)

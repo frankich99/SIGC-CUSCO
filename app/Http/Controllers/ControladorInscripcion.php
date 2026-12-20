@@ -16,6 +16,7 @@ use App\Services\ServicioEvaluacionAcademica;
 use App\Services\ServicioNotificacionCurso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -86,9 +87,11 @@ class ControladorInscripcion extends Controller
 
             if ($usuario instanceof Usuario && $usuario->dni && $usuario->dni === $datosValidados['dni']) {
                 $usuarioId = $usuario->id;
-                $datosParticipante['nombres'] = $usuario->name;
-                $datosParticipante['paterno'] = $usuario->paterno ?? $datosValidados['paterno'];
-                $datosParticipante['materno'] = $usuario->materno ?? $datosValidados['materno'] ?? null;
+                if (! empty($usuario->paterno)) {
+                    $datosParticipante['nombres'] = $usuario->name;
+                    $datosParticipante['paterno'] = $usuario->paterno;
+                    $datosParticipante['materno'] = $usuario->materno ?? $datosValidados['materno'] ?? null;
+                }
                 $datosParticipante['correo'] = $usuario->email;
                 $datosParticipante['telefono'] = $usuario->telefono ?? $datosValidados['telefono'] ?? null;
                 $datosParticipante['unidad_organica'] = $datosValidados['unidad_organica'] ?? $usuario->unidad_organica ?? null;
@@ -98,8 +101,8 @@ class ControladorInscripcion extends Controller
                 if (! $usuario->unidad_organica && ! empty($datosParticipante['unidad_organica'])) {
                     $usuario->update([
                         'unidad_organica' => $datosParticipante['unidad_organica'],
-                        'cargo' => $datosParticipante['cargo'],
-                        'regimen_laboral' => $datosParticipante['regimen_laboral'],
+                        'cargo' => $usuario->cargo ?: $datosParticipante['cargo'],
+                        'regimen_laboral' => $usuario->regimen_laboral ?: $datosParticipante['regimen_laboral'],
                     ]);
                 }
             }
@@ -131,9 +134,19 @@ class ControladorInscripcion extends Controller
      */
     public function actualizar(ActualizarInscripcionRequest $solicitud, Inscripcion $inscripcion): RedirectResponse
     {
-        $this->verificarActaAbierta($inscripcion);
+        DB::transaction(function () use ($solicitud, $inscripcion): void {
+            $cursoBloqueado = Curso::query()->whereKey($inscripcion->curso_id)->lockForUpdate()->firstOrFail();
+            if ($cursoBloqueado->actaEstaCerrada()) {
+                throw ValidationException::withMessages([
+                    'curso' => 'El acta oficial está cerrada. Reabra el acta antes de modificar inscripciones o notas.',
+                ]);
+            }
 
-        $inscripcion->update($solicitud->validated());
+            $inscripcionBloqueada = Inscripcion::query()->whereKey($inscripcion->getKey())->lockForUpdate()->firstOrFail();
+            $inscripcionBloqueada->update($solicitud->validated());
+        });
+
+        $inscripcion->refresh();
 
         return back()->with('success', "Inscripción de {$inscripcion->nombre_completo} actualizada correctamente.");
     }
@@ -171,38 +184,60 @@ class ControladorInscripcion extends Controller
     ): RedirectResponse {
         Gate::authorize('gestionar', $inscripcion);
 
-        $curso = $inscripcion->curso;
-        if (! $curso->actaEstaCerrada()) {
-            throw ValidationException::withMessages([
-                'certificado' => 'El acta debe estar cerrada oficialmente antes de emitir certificados.',
-            ]);
+        /** @var array{curso: Curso, inscripcion: Inscripcion, es_nuevo: bool} $resultado */
+        $resultado = DB::transaction(function () use ($inscripcion, $servicioEvaluacion): array {
+            $cursoBloqueado = Curso::query()
+                ->whereKey($inscripcion->curso_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $cursoBloqueado->actaEstaCerrada()) {
+                throw ValidationException::withMessages([
+                    'certificado' => 'El acta debe estar cerrada oficialmente antes de emitir certificados.',
+                ]);
+            }
+
+            $inscripcionBloqueada = Inscripcion::query()
+                ->whereKey($inscripcion->getKey())
+                ->with('registrosAsistencia')
+                ->lockForUpdate()
+                ->firstOrFail();
+            $inscripcionBloqueada->setRelation('curso', $cursoBloqueado);
+
+            $evaluacion = $servicioEvaluacion->evaluar($cursoBloqueado, $inscripcionBloqueada);
+            $inscripcionBloqueada->sesiones_asistidas = $evaluacion['sesiones_asistidas'];
+
+            if (! $evaluacion['aprobado']) {
+                $inscripcionBloqueada->save();
+
+                throw ValidationException::withMessages([
+                    'certificado' => 'El participante no cumple los requisitos de asistencia y nota para recibir un certificado.',
+                ]);
+            }
+
+            $esNuevo = empty($inscripcionBloqueada->codigo_certificado);
+
+            // Asignar codigo_certificado ANTES de firmar HMAC-SHA-256 (bug crítico C2).
+            $inscripcionBloqueada->estado = EstadoInscripcion::Aprobado->value;
+            $inscripcionBloqueada->codigo_certificado = $inscripcionBloqueada->codigo_certificado
+                ?: ServicioCertificado::generarCodigoCertificado($inscripcionBloqueada);
+            $inscripcionBloqueada->hash_certificado = ServicioCertificado::firmar($inscripcionBloqueada);
+            $inscripcionBloqueada->certificado_emitido_en = $inscripcionBloqueada->certificado_emitido_en ?: Carbon::now();
+            $inscripcionBloqueada->save();
+
+            return [
+                'curso' => $cursoBloqueado,
+                'inscripcion' => $inscripcionBloqueada,
+                'es_nuevo' => $esNuevo,
+            ];
+        });
+
+        $inscripcionActualizada = $resultado['inscripcion'];
+        if ($resultado['es_nuevo']) {
+            $servicioNotificacion->notificarCertificadoEmitido($resultado['curso'], $inscripcionActualizada);
         }
 
-        $evaluacion = $servicioEvaluacion->evaluar($curso, $inscripcion);
-
-        $inscripcion->update([
-            'sesiones_asistidas' => $evaluacion['sesiones_asistidas'],
-        ]);
-        $inscripcion->refresh();
-
-        if (! $evaluacion['aprobado']) {
-            throw ValidationException::withMessages([
-                'certificado' => 'El participante no cumple los requisitos de asistencia y nota para recibir un certificado.',
-            ]);
-        }
-
-        $inscripcion->update([
-            'estado' => EstadoInscripcion::Aprobado->value,
-            'codigo_certificado' => $inscripcion->codigo_certificado ?: ServicioCertificado::generarCodigoCertificado($inscripcion),
-            'hash_certificado' => ServicioCertificado::firmar($inscripcion),
-            'certificado_emitido_en' => $inscripcion->certificado_emitido_en ?: now(),
-        ]);
-
-        $inscripcionActualizada = $inscripcion->refresh();
-        $datosDiploma = ServicioCertificado::obtenerDatosCertificado($inscripcionActualizada);
-        $servicioNotificacion->notificarCertificadoEmitido($curso, $inscripcionActualizada);
-
-        return back()->with('success', "Certificado emitido exitosamente con código {$datosDiploma['codigo_certificado']}.");
+        return back()->with('success', "Certificado emitido exitosamente con código {$inscripcionActualizada->codigo_certificado}.");
     }
 
     /**
@@ -226,26 +261,28 @@ class ControladorInscripcion extends Controller
     public function eliminar(Inscripcion $inscripcion): RedirectResponse
     {
         Gate::authorize('eliminar', $inscripcion);
-        $this->verificarActaAbierta($inscripcion);
 
-        if (! empty($inscripcion->codigo_certificado) || ! empty($inscripcion->certificado_emitido_en)) {
-            throw ValidationException::withMessages([
-                'inscripcion' => 'No se puede retirar una inscripción que ya cuenta con un certificado oficial emitido.',
-            ]);
-        }
+        $nombre = DB::transaction(function () use ($inscripcion): string {
+            $cursoBloqueado = Curso::query()->whereKey($inscripcion->curso_id)->lockForUpdate()->firstOrFail();
+            if ($cursoBloqueado->actaEstaCerrada()) {
+                throw ValidationException::withMessages([
+                    'curso' => 'El acta oficial está cerrada. Reabra el acta antes de modificar inscripciones o notas.',
+                ]);
+            }
 
-        $nombre = $inscripcion->nombre_completo;
-        $inscripcion->delete();
+            $inscripcionBloqueada = Inscripcion::query()->whereKey($inscripcion->getKey())->lockForUpdate()->firstOrFail();
+            if (! empty($inscripcionBloqueada->codigo_certificado) || ! empty($inscripcionBloqueada->certificado_emitido_en)) {
+                throw ValidationException::withMessages([
+                    'inscripcion' => 'No se puede retirar una inscripción que ya cuenta con un certificado oficial emitido.',
+                ]);
+            }
+
+            $nombreParticipante = $inscripcionBloqueada->nombre_completo;
+            $inscripcionBloqueada->delete();
+
+            return $nombreParticipante;
+        });
 
         return back()->with('success', "Participante {$nombre} retirado de la capacitación.");
-    }
-
-    private function verificarActaAbierta(Inscripcion $inscripcion): void
-    {
-        if ($inscripcion->curso->actaEstaCerrada()) {
-            throw ValidationException::withMessages([
-                'curso' => 'El acta oficial está cerrada. Reabra el acta antes de modificar inscripciones o notas.',
-            ]);
-        }
     }
 }
