@@ -291,7 +291,7 @@ Consolidar la evaluación académica en un servicio único, blindar el cierre de
 \begin{description}
     \item[Historias de usuario propuestas] \textbf{HU-09} (Evaluación vigesimal y cierre/reapertura auditada de actas -- 8 pts), \textbf{HU-10} (Personalización de certificados por evento, firma HMAC-SHA-256 y portal \texttt{/certificates} -- 8 pts), \textbf{HU-11} (Notificaciones automáticas y recordatorios con plantillas -- 5 pts) y \textbf{HU-12} (Estadísticas globales, reportes CSV, Acta A4 e interoperabilidad SGD -- 5 pts). Total: 26 puntos.
     \item[Historias de usuario completadas] \textbf{HU-09}, \textbf{HU-10}, \textbf{HU-11} y \textbf{HU-12} completadas al 100\,\% (26 de 26 puntos).
-    \item[Tareas realizadas] Creación de los servicios y controladores \path{AcademicEvaluationService}, \path{CourseActaController}, \path{CourseReportController}, \path{CourseCertificateConfigController}, \path{CertificateVerificationController}, \path{SgdController} y \path{CourseNotificationController}; implementación de \path{CourseCertificateSetting} con estilos visuales (clásico, diplomado, corporativo, vanguardia), firmas y módulos curriculares; construcción de \path{NotificationBell.vue}, \path{CourseNotificationsTab.vue} y panel \texttt{reportMetrics} en \path{Dashboard.vue}; ampliación de la suite a 228 pruebas Pest y 71 pruebas Vitest.
+    \item[Tareas realizadas] Creación de los servicios y controladores \path{AcademicEvaluationService}, \path{CourseActaController}, \path{CourseReportController}, \path{CourseCertificateConfigController}, \path{CertificateVerificationController}, \path{SgdController} y \path{CourseNotificationController}; implementación de \path{CourseCertificateSetting} con estilos visuales (clásico, diplomado, corporativo, vanguardia), firmas y módulos curriculares; construcción de \path{NotificationBell.vue}, \path{CourseNotificationsTab.vue} y panel \texttt{reportMetrics} en \path{Dashboard.vue}; ampliación de la suite final a 287 pruebas Pest y 163 pruebas Vitest (\cref{sec:sprint-planning-jira}).
 \end{description}
 
 \subsubsection{Desarrollo de las historias de usuario}
@@ -303,7 +303,7 @@ Consolidar la evaluación académica en un servicio único, blindar el cierre de
 \end{description}
 
 \subsubsection{Resultados y entregables del sprint}
-Sistema 100\,\% funcional con los nueve módulos de referencia operativos, refactorización SOLID completada y 299 pruebas automatizadas totales (backend + frontend) en verde.
+Sistema 100\,\% funcional con los nueve módulos de referencia operativos, refactorización SOLID completada y 450 pruebas automatizadas totales (287 Pest + 163 Vitest) en verde.
 
 \subsubsection{Capturas del sistema en la etapa desarrollada}
 Las \cref{fig:s4-nomina,fig:s4-acta,fig:s4-portal,fig:s4-calidad} documentan el cierre académico, el acta oficial A4, el portal público de verificación y la validación integral de calidad.
