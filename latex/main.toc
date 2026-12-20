@@ -95,3 +95,11 @@
 \contentsline {paragraph}{Plan de mitigación, endurecimiento adicional y verificación.}{46}{section*.38}%
 \contentsline {subsection}{\numberline {7.8}Cronograma real versus planificado}{48}{subsection.7.8}%
 \contentsline {subsection}{\numberline {7.9}Mapeo explícito Proyecto -- Rúbrica Analítica AG-C01}{48}{subsection.7.9}%
+\contentsline {subsection}{\numberline {7.10}Sprint Planning, calibración de capacidad y ejecución inicial (Jira SC)}{50}{subsection.7.10}%
+\contentsline {subsubsection}{\numberline {7.10.1}Auditoría de consistencia: guía previa, Jira SC y repositorio real}{50}{subsubsection.7.10.1}%
+\contentsline {subsubsection}{\numberline {7.10.2}Calibración empírica de capacidad y velocidad (regla de tres de pizarra)}{51}{subsubsection.7.10.2}%
+\contentsline {subsubsection}{\numberline {7.10.3}Sprint Goal propuesto, Planning Poker y Sprint Backlog real}{52}{subsubsection.7.10.3}%
+\contentsline {subsubsection}{\numberline {7.10.4}Descomposición técnica (WBS) real por integrante y capa}{55}{subsubsection.7.10.4}%
+\contentsline {subsubsection}{\numberline {7.10.5}Ejecución inicial, estrategia Git protegida, CI/CD y Burndown}{55}{subsubsection.7.10.5}%
+\contentsline {subsubsection}{\numberline {7.10.6}Guía de comentarios estructurados para trazabilidad en Jira (SC)}{56}{subsubsection.7.10.6}%
+\contentsline {subsubsection}{\numberline {7.10.7}Verificación de Definition of Done (DoD) y conclusiones}{57}{subsubsection.7.10.7}%
