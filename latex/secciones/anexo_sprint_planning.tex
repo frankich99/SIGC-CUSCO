@@ -22,11 +22,11 @@ Stack tecnológico & Laravel 11, React 19, PostgreSQL 16 y clases en inglés (\p
 \addlinespace
 Cómputo de SP en \texttt{SC Sprint 4} & Indicaba \texttt{48 SP} comprometidos; Jira registra \texttt{125 SP} brutos. & \texttt{SC-14}, \texttt{SC-20} y \texttt{SC-22} (\texttt{13 SP} cada una) conviven con sus hijas (\texttt{SC-28}, \texttt{SC-31..33}, \texttt{SC-34..36}), duplicando \textbf{39 SP}. Total real hoja: \textbf{86 SP}. & Se reportan exclusivamente \textbf{SP hoja} (\texttt{86 SP} en S4 + \texttt{18 SP} offline + \texttt{10 SP} pospuestos = \textbf{114 SP}). \\
 \addlinespace
-Escala de Planning Poker & Todos los ítems supuestamente en Fibonacci. & \texttt{SC-41} y \texttt{SC-42} registran \textbf{4 SP}, valor ajeno a la serie de Fibonacci ($1,2,3,5,8,13,21$). & Se conserva el dato fiel de Jira y se recomienda recalibrar ambas a \texttt{5 SP} en el próximo refinamiento. \\
+Escala de Planning Poker & Todos los ítems supuestamente en Fibonacci. & \texttt{SC-41} y \texttt{SC-42} registraban \textbf{4 SP}, valor ajeno a la serie de Fibonacci ($1,2,3,5,8,13,21$). & \textbf{Recalibrado en vivo en Jira (20/12/2026):} \texttt{SC-41 = 5 SP} y \texttt{SC-42 = 3 SP} (mismo total de \texttt{8 SP}, 100\,\% Fibonacci). \\
 \addlinespace
-Sprint Goal y fechas en Jira & Mostraba un \emph{Sprint Goal} explícito y calendario vigente. & \texttt{SC Sprint 4} tenía el campo \texttt{goal} vacío; \texttt{SC Sprint 2--4} solapan fechas (\texttt{26/10--09/11/2026}). & \textbf{Aplicado en vivo en Jira (20/12/2026):} se guardó el \emph{Sprint Goal} oficial en \texttt{SC Sprint 4} (ID \texttt{283}). \\
+Sprint Goal y fechas en Jira & Mostraba un \emph{Sprint Goal} explícito y calendario vigente. & \texttt{SC Sprint 1--4} tenían el campo \texttt{goal} vacío y \texttt{SC Sprint 4} seguía \texttt{active}. & \textbf{Aplicado en vivo en Jira:} \emph{Sprint Goals} cargados en los 4 sprints y \texttt{SC Sprint 4} (ID \texttt{283}) cerrado (\texttt{4/4 closed}). \\
 \addlinespace
-Sincronización offline (\texttt{SC-27}) & No reflejaba el estado real tras los merges. & \texttt{SC-27} (\texttt{21 SP} padre), \texttt{SC-37..40} (\texttt{18 SP}) y subtareas \texttt{SC-49/53/55/56} figuraban \emph{En curso} en Backlog pese a estar en \texttt{main}. & \textbf{Unificado en vivo en Jira:} las 9 incidencias pasaron a \emph{Listo} con comentarios de cierre y evidencia CI (ver \cref{fig:sp-tablero-jira} y \cref{fig:sp-burndown}). \\
+Sincronización offline (\texttt{SC-27}) & No reflejaba el estado real tras los merges. & \texttt{SC-27}, \texttt{SC-37..40}, subtareas y épicas \texttt{SC-8..12} seguían abiertas pese a estar en \texttt{main}. & \textbf{Unificado en vivo en Jira:} \textbf{50/53 ítems en \emph{Listo}} (épicas \texttt{SC-8..12} y bloque offline cerrados; solo \texttt{SC-17/29/30} \emph{Por hacer} justificados). \\
 \addlinespace
 Numeración \texttt{HU-*} y pruebas & Mezclaba esquemas y reportaba cifras iniciales (\texttt{115} o \texttt{299} pruebas). & En Jira \texttt{HU-11} es modo offline (\texttt{SC-27}) y en \cref{tab:backlog-inicial} es notificaciones; suite real verificada en CI: \textbf{287 Pest + 163 Vitest = 450 pruebas}. & Se priorizan las claves \texttt{SC-*} de Jira como identificador único de trazabilidad y se actualizan los conteos de CI. \\
 \bottomrule
@@ -68,9 +68,9 @@ La \cref{tab:sp-resumen-jira} resume los cuatro Sprints registrados en el tabler
 \addlinespace
 \texttt{SC Sprint 3} (282) & \texttt{closed} & 26/10 -- 09/11/2026 & 28 & 125 & 86 & Agrega \texttt{SC-2..6} + historias refinadas y padres \texttt{SC-14/20/22}. \\
 \addlinespace
-\texttt{SC Sprint 4} (283) & \texttt{active} & 26/10 -- 09/11/2026 & 23 & 125 & \textbf{86} & 20 ítems hoja \emph{Listo} (\texttt{86 SP}) + 3 padres de ref. (\texttt{39 SP}). \texttt{goal} vacío. \\
+\texttt{SC Sprint 4} (283) & \texttt{closed} & 26/10 -- 09/11/2026 & 23 & 125 & \textbf{86} & 20 ítems hoja \emph{Listo} (\texttt{86 SP}) + 3 padres de ref. (\texttt{39 SP}). \texttt{goal} oficial y sprint cerrado. \\
 \addlinespace
-\emph{Backlog} & \texttt{backlog} & -- & 17 & 49 & \textbf{28} & 6 épicas, padre \texttt{SC-27} (\emph{Listo}), \texttt{SC-37..40} (\texttt{18 SP}, \emph{Listo}), 4 subtareas (\emph{Listo}) y \texttt{SC-29/30} (\texttt{10 SP}, \emph{Por hacer}/pospuestas). \\
+\emph{Backlog} & \texttt{backlog} & -- & 17 & 49 & \textbf{28} & Épicas \texttt{SC-8..12} (\emph{Listo}), \texttt{SC-27/37..40} (\emph{Listo}), 4 subtareas (\emph{Listo}), \texttt{SC-17} (prueba vacía) y \texttt{SC-29/30} (\emph{Por hacer}/v2.0). \\
 \bottomrule
 \end{tabularx}
 \caption{Inventario real de Sprints en Jira Software Cloud (\texttt{SC}, tablero \texttt{136}). *SP hoja excluye los padres de referencia \texttt{SC-14}, \texttt{SC-20}, \texttt{SC-22} y \texttt{SC-27} para evitar doble contabilidad.}
@@ -123,8 +123,8 @@ La \cref{tab:sp-backlog-completo} consolida las \textbf{26 historias/tareas hoja
 \texttt{SC-18} & HU-13: Iniciar sesión con DNI & Carolay & 3 & Listo & Integrado & \path{FortifyServiceProvider.php} \\
 \texttt{SC-24} & HU-09: Tablero PDP e indicadores & Carolay & 5 & Listo & Integrado & \path{ControladorPanel.php} \\
 \texttt{SC-28} & HU-07.1: Registrar institución y logo & Carolay & 3 & Listo & Integrado & \path{useBranding.ts} \\
-\texttt{SC-41} & HU-14: Registrar PDP anual y cursos & Carolay & 4* & Listo & Integrado & \path{Curso.php}, \path{Crear.vue} \\
-\texttt{SC-42} & HU-15: Servidores por unidad orgánica & Carolay & 4* & Listo & Integrado & \path{UnidadMunicipal}, \path{Indice.vue} \\
+\texttt{SC-41} & HU-14: Registrar PDP anual y cursos & Carolay & 5 & Listo & Integrado & \path{Curso.php}, \path{Crear.vue} \\
+\texttt{SC-42} & HU-15: Servidores por unidad orgánica & Carolay & 3 & Listo & Integrado & \path{UnidadMunicipal}, \path{Indice.vue} \\
 \midrule
 \texttt{SC-31} & HU-03.1: QR dinámico por sesión & Aldo & 5 & Listo & Integrado & \path{ServicioQrAsistencia.php} \\
 \texttt{SC-32} & HU-03.2: Permanencia con lector DNI & Aldo & 5 & Listo & Integrado & \path{Kiosco.vue}, PR \#3 \\
@@ -152,14 +152,14 @@ La \cref{tab:sp-backlog-completo} consolida las \textbf{26 historias/tareas hoja
 \texttt{SC-30} & HU-07.3: Aislar datos multi-entidad & Carolay & 5 & Por hacer & Pospuesto & Decisión OTI--MDSJ 20/10 \\
 \midrule
 \multicolumn{7}{l}{\textbf{Total general hoja del proyecto (\texttt{26} ítems): 114 SP} \quad (104 SP implementados en \texttt{main}, 10 SP pospuestos).} \\
-\multicolumn{7}{l}{\emph{*Nota: \texttt{SC-41} y \texttt{SC-42} figuran con \texttt{4 SP} en Jira (fuera de la secuencia Fibonacci estándar).}} \\
+\multicolumn{7}{l}{\emph{*Escala 100\,\% Fibonacci tras calibrar \texttt{SC-41 = 5 SP} y \texttt{SC-42 = 3 SP} (total combinado intacto: \texttt{8 SP}).}} \\
 \end{longtable}
 }
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.99\textwidth]{fig_sp_tablero_jira_real.png}
-    \caption{Reconstrucción fiel del tablero Scrum real de Jira (\texttt{SC}, board \texttt{136}) tras la unificación del 20/12/2026: \texttt{104 SP} hoja en \emph{Listo}, \texttt{0} ítems \emph{En curso} y \texttt{10 SP} pospuestos tras la reunión OTI--MDSJ.}
+    \caption{Reconstrucción fiel del tablero Scrum real de Jira (\texttt{SC}, board \texttt{136}) tras el cierre final coherente del 20/12/2026: \textbf{50/53 ítems en \emph{Listo}}, \textbf{4/4 sprints cerrados}, épicas \texttt{SC-8..12} completadas y solo \texttt{SC-17/29/30} \emph{Por hacer} (fuera de alcance v1.0).}
     \label{fig:sp-tablero-jira}
 \end{figure}
 
@@ -231,8 +231,8 @@ La \cref{tab:sp-comentarios-jira} resume los comentarios publicados y verificado
 \texttt{SC-34} & Sin cmt / 3 SP & Hija de \texttt{SC-22}. Validación de aptitud con \texttt{porcentaje\_asistencia\_minima} configurable por capacitación en \path{ServicioEvaluacionAcademica.php} y \path{ControladorActaCurso.php}. \\
 \texttt{SC-35} & Sin cmt / 5 SP & Hija de \texttt{SC-22}. \texttt{codigo\_certificado} asignado antes de \path{ServicioCertificado::firmar()} (HMAC-SHA-256 \emph{fail-closed}) e interoperabilidad SGD acotada por rol/token en \path{ControladorSgd.php}. \\
 \texttt{SC-36} & Sin cmt / 5 SP & Hija de \texttt{SC-22}. \path{ControladorActaCurso::emitirEnLote()} evalúa en una sola pasada y notifica únicamente los certificados recién emitidos. \\
-\texttt{SC-41} & Sin cmt / 4 SP* & Campos PDP (\texttt{codigo\_pdp}, \texttt{anio\_pdp}, \texttt{categoria\_pdp}, presupuesto) en \path{Curso.php}. *Nota: \texttt{4 SP} fuera de Fibonacci; sugerido recalibrar a \texttt{5 SP}. \\
-\texttt{SC-42} & Sin cmt / 4 SP* & \path{UnidadMunicipal}, \texttt{cargo} y \texttt{regimen\_laboral} en \path{Usuario.php}, \path{Inscripcion.php} y \path{usuarios/Indice.vue}. *Nota: \texttt{4 SP} fuera de Fibonacci; sugerido \texttt{5 SP}. \\
+\texttt{SC-41} & Listo / 5 SP & Campos PDP (\texttt{codigo\_pdp}, \texttt{anio\_pdp}, \texttt{categoria\_pdp}, presupuesto) en \path{Curso.php}. Calibrada a escala Fibonacci (\texttt{5 SP}). \\
+\texttt{SC-42} & Listo / 3 SP & \path{UnidadMunicipal}, \texttt{cargo} y \texttt{regimen\_laboral} en \path{Usuario.php}, \path{Inscripcion.php} y \path{usuarios/Indice.vue}. Calibrada a escala Fibonacci (\texttt{3 SP}). \\
 \texttt{SC-43} & Sin cmt / 5 SP & Modalidades presencial/virtual/híbrida con \texttt{enlace\_reunion\_virtual}, materiales y grabaciones en \path{ControladorMaterialCurso.php} y \path{ServicioHorarioCurso.php}. \\
 \texttt{SC-44} & Sin cmt / 5 SP & Spike implementado vía \path{ServicioDniPeruDevs.php} y \path{ControladorDni.php}: timeout configurable, caché mínima de 5 campos, redacción de \texttt{?key=} en logs y sin reintento \texttt{/dni/simple} ante HTTP 403. \\
 \midrule
@@ -258,7 +258,7 @@ Análisis estático y estilo & PHPStan N7, Pint, \texttt{vp check}, \texttt{vue-
 Integridad de BD & Migraciones + \texttt{db:seed} & FKs, índices únicos (\texttt{client\_uuid}, \texttt{curso\_id+dni}) y \texttt{getForeignKey() -> user\_id}. & \textbf{100\,\%} \\
 Seguridad y privacidad & OWASP ZAP 2.17.1 + CI & \texttt{0} alertas Alto/Medio/Bajo; CSP3 \emph{nonce}, SRI SHA-384, sin \texttt{XSRF-TOKEN}, Ley N.° 29733. & \textbf{100\,\%} \\
 Auditoría de dependencias & \texttt{composer/npm audit} & Informativo en CI: \textbf{114 avisos} Composer (18 paquetes) y \textbf{2 avisos} npm (\texttt{vite}, \texttt{ws}). & \textbf{Pend.*} \\
-Sincronización Jira & Tablero \texttt{SC} (\texttt{136}) & \textbf{104 SP hoja en \emph{Listo}} (\texttt{23/25} ítems, \texttt{SC-29/30} pospuestas), \emph{Sprint Goal} guardado y 100\,\% de historias activas comentadas. & \textbf{100\,\%} \\
+Sincronización Jira & Tablero \texttt{SC} (\texttt{136}) & \textbf{50/53 ítems y 5/5 épicas activas en \emph{Listo}}, \textbf{4/4 sprints cerrados}, escala 100\,\% Fibonacci y \texttt{SC-17/29/30} justificados sin eliminar. & \textbf{100\,\%} \\
 \bottomrule
 \end{tabularx}
 \caption{Matriz de verificación de \emph{Definition of Done} (DoD) al cierre del Sprint Planning y ejecución consolidada. *Pendiente de actualización de dependencias en PR independiente.}

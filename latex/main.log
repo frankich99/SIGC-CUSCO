@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.9.18)  20 DEC 2026 16:35
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.9.18)  20 DEC 2026 17:05
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1424,7 +1424,7 @@ Overfull \hbox (0.87953pt too wide) in paragraph at lines 75--75
  []
 
 [51]
-<imagenes/fig_sp_calibracion_capacidad.png, id=981, 831.105pt x 354.123pt>
+<imagenes/fig_sp_calibracion_capacidad.png, id=973, 831.105pt x 354.123pt>
 File: imagenes/fig_sp_calibracion_capacidad.png Graphic file (type png)
 <use imagenes/fig_sp_calibracion_capacidad.png>
 Package pdftex.def Info: imagenes/fig_sp_calibracion_capacidad.png  used on inp
@@ -1443,7 +1443,7 @@ Overfull \hbox (0.56165pt too wide) in paragraph at lines 114--114
 LaTeX Font Info:    Font shape `T1/pcr/m/it' in size <8> not available
 (Font)              Font shape `T1/pcr/m/sl' tried instead on input line 155.
 [53]
-<imagenes/fig_sp_tablero_jira_real.png, id=994, 881.694pt x 448.074pt>
+<imagenes/fig_sp_tablero_jira_real.png, id=987, 881.694pt x 448.074pt>
 File: imagenes/fig_sp_tablero_jira_real.png Graphic file (type png)
 <use imagenes/fig_sp_tablero_jira_real.png>
 Package pdftex.def Info: imagenes/fig_sp_tablero_jira_real.png  used on input l
@@ -1483,14 +1483,14 @@ Underfull \hbox (badness 1546) in paragraph at lines 173--174
 re-ci-mien-to OWASP
  []
 
-<imagenes/fig_sp_git_ci_flujo.png, id=1004, 831.105pt x 317.988pt>
+<imagenes/fig_sp_git_ci_flujo.png, id=997, 831.105pt x 317.988pt>
 File: imagenes/fig_sp_git_ci_flujo.png Graphic file (type png)
 <use imagenes/fig_sp_git_ci_flujo.png>
 Package pdftex.def Info: imagenes/fig_sp_git_ci_flujo.png  used on input line 1
 82.
 (pdftex.def)             Requested size: 451.71432pt x 172.82693pt.
 [55]
-<imagenes/fig_sp_burndown_real.png, id=1009, 758.835pt x 332.442pt>
+<imagenes/fig_sp_burndown_real.png, id=1002, 758.835pt x 332.442pt>
 File: imagenes/fig_sp_burndown_real.png Graphic file (type png)
 <use imagenes/fig_sp_burndown_real.png>
 Package pdftex.def Info: imagenes/fig_sp_burndown_real.png  used on input line 
@@ -1510,11 +1510,11 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 16CD0D7B3B6851FC2DC7EE2D319FA1B3;25361.
  ) 
 Here is how much of TeX's memory you used:
- 33493 strings out of 467441
- 641070 string characters out of 5407591
- 1127121 words of memory out of 5000000
+ 33473 strings out of 467441
+ 640882 string characters out of 5407591
+ 1127175 words of memory out of 5000000
  61131 multiletter control sequences out of 15000+600000
- 808605 words of font info for 717 fonts, out of 8000000 for 9000
+ 807547 words of font info for 704 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  97i,14n,97p,1291b,1218s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/madar/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/
@@ -1532,9 +1532,9 @@ ocal/Programs/MiKTeX/fonts/type1/urw/times/utmb8a.pfb><C:/Users/madar/AppData/L
 ocal/Programs/MiKTeX/fonts/type1/urw/times/utmbi8a.pfb><C:/Users/madar/AppData/
 Local/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.pfb><C:/Users/madar/AppData/
 Local/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (62 pages, 2173129 bytes).
+Output written on main.pdf (62 pages, 2175815 bytes).
 PDF statistics:
- 1148 PDF objects out of 1200 (max. 8388607)
+ 1142 PDF objects out of 1200 (max. 8388607)
  255 named destinations out of 1000 (max. 500000)
  199515 words of extra memory for PDF output out of 221844 (max. 10000000)
 
