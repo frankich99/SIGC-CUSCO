@@ -4,13 +4,7 @@ Carpeta autónoma y **100 % offline** para la sustentación final de **IF614 —
 
 ## Contenido
 
-- `index.html` — Presentación interactiva de **12 diapositivas** (16:9), con temporizador descendente **10:00**, notas/guion por diapositiva, zoom de capturas, vista en cuadrícula, modo claro/oscuro y exportación directa a PDF (`Ctrl + P`).
-- `GUION_10_MINUTOS.md` — Guion hablado palabra por palabra, reparto del tiempo entre los 3 integrantes y respuestas rápidas de Q&A.
-- `assets/` — Capturas reales del sistema, OWASP ZAP 2.17.1 y gráficas unificadas de Jira `SC`, Burndown y GitHub Actions.
-
-## Uso rápido
-
-1. Abre `index.html` con doble clic en Chrome o Edge (no requiere Internet ni servidor).
-2. Presiona **`F`** para pantalla completa y **`P`** para iniciar el cronómetro de **10:00**.
-3. Usa **`←` / `→` / `Espacio`** para navegar, **`N`** para abrir el guion, **`T`** para cambiar tema claro/oscuro y **`G`** para ver el mapa de diapositivas.
-4. Para exportar a PDF 16:9: `Ctrl + P` → _Guardar como PDF_ → activar _Gráficos de fondo_ → _Márgenes: Ninguno_.
+- `index.html` — Presentación interactiva de **13 diapositivas** (16:9, **600 s = 10:00 exactos**): riesgos y contingencia (`R-01..06`), alineación ISO/OWASP/Legal, OWASP ZAP 2.17.1, Sprint Planning/Jira `SC`, 450 pruebas, cronómetro descendente, guion (`N`), vista en cuadrícula (`G`), tema claro/oscuro (`T`) y zoom de capturas.
+- `SIGC-CUSCO_Presentacion_10min.pdf` — Copia widescreen **16:9 en PDF (13 páginas)**.
+- `GUION_10_MINUTOS.md` — Guion ultracorto por diapositiva, reparto para 3 integrantes y Q&A.
+- `assets/` — 10 capturas y gráficas reales del proyecto.
