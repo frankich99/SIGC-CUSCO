@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SIGC-CUSCO — Presentación Final (10 min) · 20/12/2026</title>
+  <style>
+    :root {
+      --granate: #7a1f35;
+      --granate-brillo: #b43352;
+      --azul: #1a6b8a;
+      --azul-brillo: #38bdf8;
+      --verde: #10b981;
+      --verde-osc: #0f766e;
+      --ambar: #f59e0b;
+      --rojo: #ef4444;
+
+      --bg: #070d18;
+      --bg-grad: radial-gradient(circle at 12% 10%, rgba(26,107,138,.28), transparent 40%),
+                 radial-gradient(circle at 88% 85%, rgba(122,31,53,.24), transparent 42%),
+                 #070d18;
+      --surface: rgba(15, 23, 42, 0.86);
+      --surface-soft: rgba(30, 41, 59, 0.58);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --heading: #ffffff;
+      --code-bg: rgba(2, 6, 23, 0.72);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-grad: radial-gradient(circle at 10% 8%, rgba(26,107,138,.12), transparent 38%),
+                 radial-gradient(circle at 90% 90%, rgba(122,31,53,.10), transparent 40%),
+                 #f8fafc;
+      --surface: rgba(255, 255, 255, 0.94);
+      --surface-soft: rgba(241, 245, 249, 0.92);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #1e293b;
+      --muted: #475569;
+      --heading: #0f172a;
+      --code-bg: #e2e8f0;
+      --shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barra superior minimalista */
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: rgba(7, 13, 24, 0.55);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 40;
+      font-size: 13px;
+    }
+    html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.78); }
+
+    .brand-mini { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--heading); }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--azul-brillo), var(--granate-brillo));
+      box-shadow: 0 0 12px rgba(56,189,248,.65);
+    }
+    .brand-sub { color: var(--muted); font-weight: 500; }
+
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .timer-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums; font-weight: 700; color: var(--heading);
+      cursor: pointer; user-select: none;
+    }
+    .timer-pill.warn { border-color: var(--ambar); color: var(--ambar); }
+    .timer-pill.danger { border-color: var(--rojo); color: var(--rojo); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: .6; } }
+
+    .btn {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .btn:hover { border-color: var(--azul-brillo); color: var(--heading); }
+
+    /* Escenario principal */
+    .stage {
+      position: fixed;
+      inset: 52px 0 46px 0;
+      display: grid;
+      place-items: center;
+      padding: 18px 28px;
+    }
+
+    .slide {
+      display: none;
+      width: min(1320px, 100%);
+      height: min(742px, 100%);
+      padding: 34px 44px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slide.active { display: flex; animation: fadeUp .36s cubic-bezier(.16,1,.3,1); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--granate), var(--azul), var(--verde));
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--azul-brillo);
+      margin-bottom: 5px;
+    }
+    html[data-theme="light"] .eyebrow { color: var(--azul); }
+
+    h1 { font-size: clamp(28px, 3.6vw, 48px); line-height: 1.08; color: var(--heading); letter-spacing: -0.025em; }
+    h2 { font-size: clamp(22px, 2.5vw, 33px); line-height: 1.15; color: var(--heading); letter-spacing: -0.02em; }
+    h3 { font-size: 15.5px; color: var(--heading); margin-bottom: 6px; }
+    p, li { font-size: clamp(13px, 1.15vw, 15.5px); line-height: 1.48; color: var(--text); }
+    .muted { color: var(--muted); }
+
+    .time-badge {
+      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 700; color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .time-badge strong { color: var(--heading); }
+
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+    .grid-2-img { display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 22px; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0; flex: 1; }
+
+    .card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card.accent-granate { border-top: 3px solid var(--granate-brillo); }
+    .card.accent-azul { border-top: 3px solid var(--azul-brillo); }
+    .card.accent-verde { border-top: 3px solid var(--verde); }
+    .card.accent-ambar { border-top: 3px solid var(--ambar); }
+    .card.accent-rojo { border-top: 3px solid var(--rojo); }
+
+    .kpi {
+      font-size: clamp(28px, 3vw, 42px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--heading);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi.verde { color: var(--verde); }
+    .kpi.azul { color: var(--azul-brillo); }
+    .kpi.ambar { color: var(--ambar); }
+    .kpi.granate { color: #fb7185; }
+    html[data-theme="light"] .kpi.azul { color: var(--azul); }
+    html[data-theme="light"] .kpi.granate { color: var(--granate); }
+
+    .chip {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(56,189,248,.16);
+      color: var(--azul-brillo);
+      border: 1px solid rgba(56,189,248,.28);
+      margin-right: 4px;
+    }
+    html[data-theme="light"] .chip { color: var(--azul); background: rgba(26,107,138,.1); border-color: rgba(26,107,138,.25); }
+    .chip.ok { background: rgba(16,185,129,.16); color: var(--verde); border-color: rgba(16,185,129,.3); }
+    .chip.warn { background: rgba(245,158,11,.16); color: var(--ambar); border-color: rgba(245,158,11,.3); }
+    .chip.high { background: rgba(239,68,68,.16); color: var(--rojo); border-color: rgba(239,68,68,.3); }
+
+    code {
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--heading);
+    }
+
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    ul.clean li { position: relative; padding-left: 16px; }
+    ul.clean li::before {
+      content: "▸"; position: absolute; left: 0; color: var(--azul-brillo); font-weight: 800;
+    }
+    html[data-theme="light"] ul.clean li::before { color: var(--azul); }
+
+    .shot {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: zoom-in;
+      min-height: 0;
+    }
+    html[data-theme="light"] .shot { background: #ffffff; }
+    .shot img {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      object-fit: contain;
+      display: block;
+      background: #ffffff;
+    }
+    .shot.dark-shot img { background: #0d111a; }
+    .shot-cap {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-soft);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    table.mini {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.2px;
+    }
+    table.mini th, table.mini td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.mini th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--surface-soft);
+    }
+
+    /* Portada especial */
+    .hero-wrap {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 28px;
+      align-items: center;
+      height: 100%;
+    }
+    .escudo-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 20px;
+      text-align: center;
+    }
+    .escudo-box img {
+      width: 155px; height: auto;
+      background: #ffffff; padding: 10px; border-radius: 18px;
+      box-shadow: 0 12px 26px rgba(0,0,0,.35);
+    }
+
+    .formula-box {
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(26,107,138,.20), rgba(122,31,53,.16));
+      border: 1px solid rgba(56,189,248,.35);
+      text-align: center;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--heading);
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Barra inferior */
+    .bottombar {
+      position: fixed;
+      inset: auto 0 0 0;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: rgba(7, 13, 24, 0.58);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      z-index: 40;
+      font-size: 12px;
+    }
+    html[data-theme="light"] .bottombar { background: rgba(255, 255, 255, 0.85); }
+    .progress-track {
+      position: fixed;
+      inset: auto 0 45px 0;
+      height: 3px;
+      background: rgba(148,163,184,.18);
+      z-index: 45;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--granate-brillo), var(--azul-brillo), var(--verde));
+      transition: width .28s ease;
+    }
+
+    /* Panel de notas del orador */
+    .notes-drawer {
+      position: fixed;
+      right: 22px;
+      bottom: 58px;
+      width: min(560px, calc(100vw - 44px));
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(2, 6, 23, 0.94);
+      border: 1px solid var(--azul-brillo);
+      border-radius: 14px;
+      padding: 14px 18px;
+      z-index: 60;
+      box-shadow: 0 20px 50px rgba(0,0,0,.6);
+      display: none;
+      color: #f1f5f9;
+    }
+    .notes-drawer.open { display: block; }
+    .notes-drawer h4 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--azul-brillo); margin-bottom: 6px; }
+    .notes-drawer p { font-size: 13px; line-height: 1.5; color: #e2e8f0; }
+
+    /* Overview grid */
+    .overview {
+      position: fixed;
+      inset: 52px 0 46px 0;
+      background: rgba(2, 6, 23, 0.94);
+      backdrop-filter: blur(10px);
+      z-index: 55;
+      display: none;
+      padding: 28px;
+      overflow-y: auto;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      align-content: start;
+    }
+    .overview.open { display: grid; }
+    .ov-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      color: #f1f5f9;
+      transition: .16s ease;
+    }
+    .ov-card:hover, .ov-card.current { border-color: var(--azul-brillo); transform: translateY(-2px); }
+    .ov-num { font-size: 11px; color: var(--azul-brillo); font-weight: 800; }
+    .ov-title { font-size: 13.5px; font-weight: 700; margin: 4px 0; }
+    .ov-time { font-size: 11px; color: #94a3b8; }
+
+    /* Lightbox de capturas */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.94);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 10px; background: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.7); }
+
+    @media (max-width: 960px) {
+      .hero-wrap, .grid-2, .grid-2-img, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .slide { padding: 20px; overflow-y: auto; }
+      .overview { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { overflow: visible; background: #070d18 !important; }
+      .topbar, .bottombar, .progress-track, .notes-drawer, .overview, .lightbox { display: none !important; }
+      .stage { position: static; display: block; padding: 0; }
+      .slide {
+        display: flex !important;
+        width: 13.333in; height: 7.5in;
+        border-radius: 0; box-shadow: none;
+        page-break-after: always;
+        border: none;
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .grid-2 { grid-template-columns: 1fr 1fr !important; }
+      .grid-2-img { grid-template-columns: 0.96fr 1.04fr !important; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr) !important; }
+      .grid-4 { grid-template-columns: repeat(4, 1fr) !important; }
+      .hero-wrap { grid-template-columns: 1.25fr 0.75fr !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mini">
+      <span class="brand-dot"></span>
+      <span>SIGC-CUSCO</span>
+      <span class="brand-sub">· Sustentación Final IF614 · 20/12/2026</span>
+    </div>
+    <div class="controls">
+      <div class="timer-pill" id="timerPill" title="Clic para iniciar/pausar (tecla P)">
+        <span>⏱</span><span id="timerText">10:00</span>
+      </div>
+      <button class="btn" id="btnReset" title="Reiniciar reloj (R)">↺</button>
+      <button class="btn" id="btnNotes" title="Guion del orador (N)">Guion (N)</button>
+      <button class="btn" id="btnGrid" title="Mapa de diapositivas (G)">Vista (G)</button>
+      <button class="btn" id="btnTheme" title="Cambiar tema claro/oscuro (T)">Tema (T)</button>
+      <button class="btn" id="btnFull" title="Pantalla completa (F)">⛶</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- SLIDE 1: PORTADA (0:30) -->
+    <section class="slide active" data-title="Portada" data-sec="30" data-cum="0:30" data-speaker="Franki" data-note="Buenos días docentes. Presentamos SIGC-CUSCO, el Sistema Integral de Gestión de Capacitaciones desarrollado para la OTI de la Municipalidad Distrital de San Jerónimo bajo Scrum y AG-C01. En 10 minutos exactos mostraremos arquitectura, planificación calibrada en Jira, auditoría OWASP ZAP y calidad verificada.">
+      <div class="body">
+        <div class="hero-wrap">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <div class="eyebrow">UNSAAC · IF614 Ingeniería de Software I · Semestre 2026-2</div>
+              <h1>SIGC-CUSCO</h1>
+              <p style="font-size:clamp(16px,1.7vw,22px);font-weight:600;color:var(--azul-brillo);margin-top:8px;">
+                Sistema Integral de Gestión de Capacitaciones
+              </p>
+              <p class="muted" style="margin-top:6px;">
+                Municipalidad Distrital de San Jerónimo (MDSJ) · Enfoque PDP-SERVIR · Cero Papel
+              </p>
+            </div>
+            <div class="grid-3" style="margin-top:6px;">
+              <div class="card accent-azul" style="padding:11px 13px;">
+                <div style="font-size:12px;font-weight:800;color:var(--heading);">Noe Franklin Choquenaira</div>
+                <div class="muted" style="font-size:11px;">133962 · PO · Seguridad / CI</div>
+              </div>
+              <div class="card accent-verde" style="padding:11px 13px;">
+                <div style="font-size:12px;font-weight:800;color:var(--heading);">Aldo Yaranga Achahui</div>
+                <div class="muted" style="font-size:11px;">103179 · SM · QR / DNI / Offline</div>
+              </div>
+              <div class="card accent-ambar" style="padding:11px 13px;">
+                <div style="font-size:12px;font-weight:800;color:var(--heading);">Carolay Ccama Enriquez</div>
+                <div class="muted" style="font-size:11px;">210921 · Frontend / PDP / QA</div>
+              </div>
+            </div>
+            <div style="font-size:12.5px;color:var(--muted);line-height:1.6;">
+              <strong>Docentes:</strong> Jisbaj Gamarra Salas · Benjamín Espejo Álvarez · Lisha Sabah Diaz Caceres<br />
+              <strong>Evaluación:</strong> AG-C01 <em>El Profesional y el Mundo</em> &nbsp;|&nbsp; <strong>Fecha:</strong> 20 de diciembre de 2026
+            </div>
+          </div>
+          <div class="escudo-box">
+            <img src="assets/escudo.png" alt="Escudo UNSAAC" />
+            <div>
+              <span class="chip ok">10:00 min máx.</span>
+              <span class="chip">12 diapositivas</span>
+            </div>
+            <p class="muted" style="font-size:12px;">
+              <code>main</code> protegido · <strong>450 pruebas</strong><br />
+              Jira <code>SC</code>: <strong>50/53 Listo</strong> · <strong>4/4 Sprints</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Universidad Nacional de San Antonio Abad del Cusco</span>
+        <span>Diapositiva 1 / 12 · 0:30 (acum. 0:30)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 2: PROBLEMA Y OBJETIVOS (0:45) -->
+    <section class="slide" data-title="Problema y Objetivos" data-sec="45" data-cum="1:15" data-speaker="Franki" data-note="La gestión manual de capacitaciones causa sobrecupos, fraude por fotos de QR, pérdida de marcas sin Internet y diplomas falsificables. SIGC-CUSCO integra todo el ciclo PDP-SERVIR en una plataforma segura y sin papel.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">01 · Contexto Institucional (MDSJ)</div>
+          <h2>Cuatro problemas críticos resueltos de extremo a extremo</h2>
+        </div>
+        <span class="time-badge">Franki · <strong>0:45</strong> (1:15)</span>
+      </div>
+      <div class="body">
+        <div class="grid-4">
+          <div class="card accent-rojo">
+            <span class="chip high">Problema 1</span>
+            <h3>Sobrecupos y papel</h3>
+            <p class="muted">Inscripciones en hojas y formularios sin bloqueo de aforo generan duplicados y días de consolidación manual.</p>
+          </div>
+          <div class="card accent-ambar">
+            <span class="chip warn">Problema 2</span>
+            <h3>Fraude en asistencia</h3>
+            <p class="muted">Los códigos QR estáticos permiten reenviar capturas por mensajería y registrar asistencias desde fuera del aula.</p>
+          </div>
+          <div class="card accent-azul">
+            <span class="chip">Problema 3</span>
+            <h3>Cortes de red en sala</h3>
+            <p class="muted">Los auditorios con Internet intermitente bloquean el escaneo de DNI y provocan pérdida de marcas de ingreso/salida.</p>
+          </div>
+          <div class="card accent-granate">
+            <span class="chip high">Problema 4</span>
+            <h3>Certificados alterables</h3>
+            <p class="muted">Diplomas PDF sin sello criptográfico ni verificación pública facilitan suplantación y sobrecargan la mesa de partes.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card accent-verde">
+            <h3>Objetivo general alcanzado</h3>
+            <p>Centralizar la planificación <strong>PDP–SERVIR</strong>, inscripción DNI con control atómico, asistencia QR/DNI online y <strong>offline</strong>, evaluación vigesimal, actas inmutables, diplomas <strong>HMAC-SHA-256</strong>, avisos e interoperabilidad <strong>SGD</strong>.</p>
+          </div>
+          <div class="card accent-azul">
+            <h3>Pivote real con OTI–MDSJ (20/10/2026)</h3>
+            <p>Tras entrevistar al Director de OTI–MDSJ se priorizó la gestión uni-institucional por unidad orgánica (<code>SC-41/42</code>), posponiendo el aislamiento SaaS multi-entidad (<code>SC-29/30</code>) a la hoja de ruta v2.0.</p>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Alineado a Ley N.° 29733 · D.L. 1412 · Ley N.° 27269 · ODS 4, 8, 9, 12 y 16</span>
+        <span>Diapositiva 2 / 12 · 0:45 (acum. 1:15)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 3: ARQUITECTURA Y STACK REAL (0:45) -->
+    <section class="slide" data-title="Arquitectura y Stack Real" data-sec="45" data-cum="2:00" data-speaker="Carolay" data-note="Corregimos los datos antiguos de borradores previos: el sistema real corre en Laravel 13, PHP 8.3, Vue 3 con Inertia v3 y TypeScript, MySQL 8.x e IndexedDB con idb. Destacan Wayfinder, transacciones lockForUpdate, HMAC-SHA-256 fail-closed y cabeceras CSP3/SRI.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">02 · Arquitectura Verificada</div>
+          <h2>Stack real en producción y capas limpias</h2>
+        </div>
+        <span class="time-badge">Carolay · <strong>0:45</strong> (2:00)</span>
+      </div>
+      <div class="body">
+        <div class="grid-3">
+          <div class="card accent-granate">
+            <span class="chip">Backend Core</span>
+            <h3>Laravel 13 · PHP 8.3</h3>
+            <ul class="clean">
+              <li>18 controladores + 11 servicios en español</li>
+              <li>Fortify (2FA TOTP + Passkeys WebAuthn)</li>
+              <li>3 políticas RBAC (<code>admin</code>, <code>docente</code>, <code>participante</code>)</li>
+              <li><code>DB::transaction</code> + <code>lockForUpdate()</code></li>
+            </ul>
+          </div>
+          <div class="card accent-azul">
+            <span class="chip">Frontend & Offline</span>
+            <h3>Vue 3 · Inertia v3 · TS</h3>
+            <ul class="clean">
+              <li>22 páginas SPA + Tailwind CSS v4</li>
+              <li>Wayfinder (rutas tipadas sin URLs fijas)</li>
+              <li>IndexedDB (<code>idb</code> ~1.4 KB gzip)</li>
+              <li>Tema claro/oscuro y <code>useBranding.ts</code></li>
+            </ul>
+          </div>
+          <div class="card accent-verde">
+            <span class="chip ok">Datos & Seguridad</span>
+            <h3>MySQL 8.x · Cripto</h3>
+            <ul class="clean">
+              <li>9 modelos Eloquent e índices únicos</li>
+              <li>Firma <code>HMAC-SHA-256</code> <em>fail-closed</em></li>
+              <li>CSP3 con <em>nonce</em> + hashes SRI SHA-384</li>
+              <li>CSRF por cabecera sin cookie <code>XSRF-TOKEN</code></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div><strong>Alineación documental importante:</strong></div>
+          <div>
+            <span class="chip warn">Borrador Lab 07: Laravel 11 · React 19 · PostgreSQL 16</span>
+            <span>→</span>
+            <span class="chip ok">Repo real: Laravel 13 · Vue 3 · MySQL 8.x</span>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Módulos principales: Cursos · Inscripciones · QR/Kiosco · Actas · Certificados · SGD · Notificaciones · Reportes</span>
+        <span>Diapositiva 3 / 12 · 0:45 (acum. 2:00)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 4: MÓDULOS EN ACCIÓN (1:00) -->
+    <section class="slide" data-title="Módulos en Acción" data-sec="60" data-cum="3:00" data-speaker="Carolay" data-note="Cuatro capturas reales del sistema: catálogo público con vacantes efectivas, vista de aula con proyector QR y gestión de sesiones, acta oficial A4 imprimible tras cierre inmutable y portal público de verificación con privacidad.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">03 · Evidencia Funcional (clic para ampliar)</div>
+          <h2>Flujo académico completo en cuatro pantallas reales</h2>
+        </div>
+        <span class="time-badge">Carolay · <strong>1:00</strong> (3:00)</span>
+      </div>
+      <div class="body">
+        <div class="grid-2x2">
+          <figure class="shot dark-shot"><img src="assets/captura_catalogo.png" alt="Catálogo público" /><figcaption class="shot-cap">1. Catálogo público — vacantes reales descontando cancelados</figcaption></figure>
+          <figure class="shot dark-shot"><img src="assets/captura_curso_detalle.png" alt="Detalle curso" /><figcaption class="shot-cap">2. Aula del curso — sesiones, QR dinámico, padrón y reportes</figcaption></figure>
+          <figure class="shot"><img src="assets/captura_acta_oficial.png" alt="Acta Oficial A4" /><figcaption class="shot-cap">3. Acta oficial A4 — cierre inmutable con regla vigesimal ≥ 11.00</figcaption></figure>
+          <figure class="shot dark-shot"><img src="assets/captura_certificados.png" alt="Portal Certificados" /><figcaption class="shot-cap">4. Portal público — verificación HMAC-SHA-256 y privacidad</figcaption></figure>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Haz clic en cualquier captura para abrir el zoom a pantalla completa</span>
+        <span>Diapositiva 4 / 12 · 1:00 (acum. 3:00)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 5: RESILIENCIA OFFLINE (0:50) -->
+    <section class="slide" data-title="Resiliencia Offline y Asistencia" data-sec="50" data-cum="3:50" data-speaker="Aldo" data-note="Para auditorios sin señal implementamos QR dinámico firmado de 5 min autorrenovable y kiosco DNI con umbral del 80 % de permanencia y cola atómica en IndexedDB con client_uuid único y reintentos escalonados.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">04 · Hardware & Resiliencia (SC-31..40)</div>
+          <h2>Asistencia antifraude y operación continua sin Internet</h2>
+        </div>
+        <span class="time-badge">Aldo · <strong>0:50</strong> (3:50)</span>
+      </div>
+      <div class="body">
+        <div class="grid-2">
+          <div class="card accent-azul">
+            <span class="chip">SC-31 · SC-32 · SC-33</span>
+            <h3>QR Dinámico + Kiosco Lector DNI</h3>
+            <ul class="clean">
+              <li>URL firmada de <strong>5 min</strong> con autorrenovación 10 s antes de expirar</li>
+              <li>Escáner USB HID para ingreso/salida en auditorio (<code>Kiosco.vue</code>)</li>
+              <li>Regla de permanencia <strong>≥ 80 %</strong> → <em>Asistida</em>; menor → <em>Parcial</em></li>
+              <li>Padrón en vivo cada 5 s y registro de escaneos no inscritos</li>
+              <li>Aviso visible de minimización de datos (<strong>Ley N.° 29733</strong>)</li>
+            </ul>
+          </div>
+          <div class="card accent-verde">
+            <span class="chip ok">SC-37..40 · ADR 0001</span>
+            <h3>Cola Atómica IndexedDB + Sync Idempotente</h3>
+            <ul class="clean">
+              <li>Spike eligió <code>idb</code> (~1.4 KB gzip) frente a Dexie (~32.7 KB)</li>
+              <li><code>encolarMarcaAtomica()</code> en transacción <code>readwrite</code> (sin TOCTOU)</li>
+              <li><code>client_uuid</code> único en BD evita duplicados al reconectar</li>
+              <li>Ventana horaria validada (<code>−7 d, +2 min</code>) y lotes de hasta 50</li>
+              <li>Bandeja de rechazadas persistente e indicador en encabezado</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="card" style="text-align:center;"><div class="kpi azul">5 min</div><div class="muted" style="font-size:11.5px;">Vigencia QR firmado</div></div>
+          <div class="card" style="text-align:center;"><div class="kpi verde">80 %</div><div class="muted" style="font-size:11.5px;">Umbral permanencia</div></div>
+          <div class="card" style="text-align:center;"><div class="kpi ambar">50</div><div class="muted" style="font-size:11.5px;">Marcas por lote sync</div></div>
+          <div class="card" style="text-align:center;"><div class="kpi granate">0</div><div class="muted" style="font-size:11.5px;">Duplicados por UUID</div></div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Evidencia: docs/spikes/SC-37-almacenamiento-offline.md · docs/adr/0001-modo-offline-kiosco.md · PR #3 y PR #4</span>
+        <span>Diapositiva 5 / 12 · 0:50 (acum. 3:50)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 6: SPRINT PLANNING Y REGLA DE TRES (1:00) -->
+    <section class="slide" data-title="Sprint Planning y Capacidad" data-sec="60" data-cum="4:50" data-speaker="Aldo" data-note="Aplicamos exactamente la regla de tres de pizarra: S1 con 240 h/h logró 13 PH de 21 comprometidos; en S2 con 160 h/h calculamos (160/240)×13 = 8.67, redondeando hacia abajo a 8 PH. Además depuramos el doble conteo en Jira SC: 125 SP brutos menos 39 SP de padres = 86 SP hoja reales en Sprint 4.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">05 · Sprint Planning y Calibración</div>
+          <h2>Regla de tres de pizarra y auditoría real de Story Points</h2>
+        </div>
+        <span class="time-badge">Aldo · <strong>1:00</strong> (4:50)</span>
+      </div>
+      <div class="body">
+        <div class="formula-box">
+          Capacidad ajustada S2:&nbsp; <em>x</em> = ⌊ (160 / 240) × 13 ⌋ = ⌊ 8.67 ⌋ = <span style="color:#34d399;">8 PH</span>
+          &nbsp;&nbsp;|&nbsp;&nbsp; Equipo SIGC (N=3): 3 × 10 × 4.8 × 0.70 = <span style="color:#38bdf8;">100 h/h netas</span>
+        </div>
+        <figure class="shot" style="flex:1;"><img src="assets/fig_sp_calibracion_capacidad.png" alt="Calibración y auditoría SP" /><figcaption class="shot-cap">A. Regla de tres de pizarra (S1 → S2 conservador) &nbsp;·&nbsp; B. Depuración de doble conteo en Jira SC (−39 SP padres SC-14/20/22 → 86 SP hoja)</figcaption></figure>
+      </div>
+      <footer class="slide-footer">
+        <span>Planning Poker real documentado en Jira (SC-13: 5/8/5→5 · SC-14: 13/21/8→13 · SC-18: 3/3/5→3)</span>
+        <span>Diapositiva 6 / 12 · 1:00 (acum. 4:50)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 7: JIRA SC UNIFICADO Y BURNDOWN (1:00) -->
+    <section class="slide" data-title="Jira SC Unificado y Burndown" data-sec="60" data-cum="5:50" data-speaker="Aldo" data-note="Jira SC (board 136) quedó 100 % unificado con el repositorio: 4 de 4 sprints cerrados con Sprint Goal oficial, 50 de 53 ítems en Listo, escala 100 % Fibonacci (SC-41=5, SC-42=3), comentarios en todas las historias activas y brecha cero en el Burndown.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">06 · Trazabilidad en Vivo (Jira Board 136)</div>
+          <h2>Jira SC cerrado, 100 % Fibonacci y Brecha = 0</h2>
+        </div>
+        <span class="time-badge">Aldo · <strong>1:00</strong> (5:50)</span>
+      </div>
+      <div class="body">
+        <div class="grid-2" style="flex:1;min-height:0;">
+          <figure class="shot"><img src="assets/fig_sp_tablero_jira_real.png" alt="Tablero Jira SC unificado" /><figcaption class="shot-cap">Tablero real SC: 50/53 Listo · 5/5 épicas activas · SC-17/29/30 justificados</figcaption></figure>
+          <figure class="shot"><img src="assets/fig_sp_burndown_real.png" alt="Burndown real unificado" /><figcaption class="shot-cap">Burndown real: convergencia total código ↔ Jira (10 SP pospuestos v2.0)</figcaption></figure>
+        </div>
+        <div class="grid-4">
+          <div class="card" style="text-align:center;padding:10px;"><div class="kpi verde">50 / 53</div><div class="muted" style="font-size:11px;">Ítems en estado Listo</div></div>
+          <div class="card" style="text-align:center;padding:10px;"><div class="kpi azul">4 / 4</div><div class="muted" style="font-size:11px;">Sprints cerrados con Goal</div></div>
+          <div class="card" style="text-align:center;padding:10px;"><div class="kpi ambar">100 %</div><div class="muted" style="font-size:11px;">Fibonacci (SC-41=5, SC-42=3)</div></div>
+          <div class="card" style="text-align:center;padding:10px;"><div class="kpi verde">0</div><div class="muted" style="font-size:11px;">Brecha código ↔ Jira</div></div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>SC-29/30 (10 SP multi-tenant) y SC-17 (épica de prueba vacía) conservados en Por hacer sin borrar</span>
+        <span>Diapositiva 7 / 12 · 1:00 (acum. 5:50)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 8: OWASP ZAP 2.17.1 (1:10) -->
+    <section class="slide" data-title="Seguridad OWASP ZAP 2.17.1" data-sec="70" data-cum="7:00" data-speaker="Franki" data-note="Auditamos la app en vivo con OWASP ZAP 2.17.1 y hallamos 9 alertas iniciales (1 Alta, 3 Medias, 4 Bajas, 1 Info). Redujimos al 100 % los riesgos Alto, Medio y Bajo mediante CSP3 nonce, SRI SHA-384, eliminación de XSRF-TOKEN y X-Powered-By, cabeceras globales y endurecimiento de server.php y .htaccess.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">07 · Auditoría DAST (OWASP ZAP 2.17.1)</div>
+          <h2>Reducción del 100 % en alertas de riesgo Alto, Medio y Bajo</h2>
+        </div>
+        <span class="time-badge">Franki · <strong>1:10</strong> (7:00)</span>
+      </div>
+      <div class="body">
+        <figure class="shot" style="max-height:230px;"><img src="assets/captura_owasp_zap_antes.png" alt="Captura inicial OWASP ZAP" style="height:auto;max-height:198px;padding:4px;" /><figcaption class="shot-cap">Escaneo inicial OWASP ZAP 2.17.1 — 9 alertas detectadas sobre localhost:8000 (1 Alta CWE-1395, 3 Medias, 4 Bajas, 1 Info)</figcaption></figure>
+        <div class="grid-2-img">
+          <div class="card accent-verde" style="padding:12px 14px;">
+            <table class="mini">
+              <thead><tr><th>Nivel</th><th>Antes</th><th>Después</th><th>Mitigación clave</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chip high">Alto</span></td><td><strong>1</strong></td><td><strong style="color:var(--verde);">0</strong></td><td>Supresión <code>X-Powered-By</code> (CWE-1395)*</td></tr>
+                <tr><td><span class="chip warn">Medio</span></td><td><strong>3</strong></td><td><strong style="color:var(--verde);">0</strong></td><td>CSP3 <em>nonce</em> · SRI SHA-384 · Anti-Clickjacking</td></tr>
+                <tr><td><span class="chip">Bajo</span></td><td><strong>4</strong></td><td><strong style="color:var(--verde);">0</strong></td><td>Sin <code>XSRF-TOKEN</code> · <code>nosniff</code> · build <code>'self'</code></td></tr>
+                <tr><td><span class="chip">Info</span></td><td>1</td><td>2</td><td>SPA moderna y sesión <code>HttpOnly</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card accent-azul">
+            <h3>Controles implementados en código</h3>
+            <ul class="clean">
+              <li><code>AgregarCabecerasSeguridad.php</code>: CSP3 + <code>nonce</code>, <code>X-Frame-Options</code>, COOP/CORP, <code>Permissions-Policy</code></li>
+              <li><code>ValidarTokenCsrfSinCookie.php</code>: 100 % cookies <code>HttpOnly</code> + <code>SameSite=Lax</code></li>
+              <li><code>vite.config.ts</code>: plugin SRI genera hashes <code>sha384</code> en <code>manifest.json</code></li>
+              <li><code>server.php</code> + <code>.htaccess</code>: anclados a <code>public/</code>, bloquean <code>.env</code> y traversal</li>
+              <li>Respaldo: <strong>15 pruebas</strong> en <code>SeguridadCabecerasYEndurecimientoTest.php</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>*Plan productivo documentado: fijar expose_php = Off en php.ini y actualizar binario PHP 8.3/8.4</span>
+        <span>Diapositiva 8 / 12 · 1:10 (acum. 7:00)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 9: AUDITORÍA PROFUNDA Y BUGS CRÍTICOS (0:50) -->
+    <section class="slide" data-title="Bugs Críticos Corregidos" data-sec="50" data-cum="7:50" data-speaker="Franki" data-note="Nuestra auditoría y suites de pruebas atraparon tres bugs críticos reales en producción antes de la entrega: el HTTP 500 de Passkeys por usuario_id, la resurrección de cuenta en Auth::logout tras delete y el orden no determinístico de notificaciones en MySQL 8.4.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">08 · Auditoría Profunda de Código</div>
+          <h2>Tres bugs reales críticos detectados y eliminados</h2>
+        </div>
+        <span class="time-badge">Franki · <strong>0:50</strong> (7:50)</span>
+      </div>
+      <div class="body">
+        <div class="grid-3">
+          <div class="card accent-rojo">
+            <span class="chip high">Bug 1 · HTTP 500</span>
+            <h3>Passkeys FK rota</h3>
+            <p class="muted"><code>GET /settings/security</code> caía con <code>Unknown column 'passkeys.usuario_id'</code> al renombrar el modelo a <code>Usuario</code>.</p>
+            <p style="margin-top:6px;"><strong>Fix:</strong> <code>Usuario::getForeignKey()</code> alineado a <code>'user_id'</code>.</p>
+          </div>
+          <div class="card accent-ambar">
+            <span class="chip warn">Bug 2 · Seguridad</span>
+            <h3>Resurrección de cuenta</h3>
+            <p class="muted">Llamar <code>Auth::logout()</code> tras <code>delete()</code> ejecutaba <code>cycleRememberToken()</code> → <code>save()</code> con <code>exists=false</code>, reinsertando al usuario.</p>
+            <p style="margin-top:6px;"><strong>Fix:</strong> <code>Auth::logoutCurrentDevice()</code> tras commit.</p>
+          </div>
+          <div class="card accent-azul">
+            <span class="chip">Bug 3 · MySQL 8.4 CI</span>
+            <h3>Correos duplicados</h3>
+            <p class="muted">Sin <code>ORDER BY</code>, MySQL devolvía filas sin <code>usuario_id</code> antes de las vinculadas, duplicando avisos masivos.</p>
+            <p style="margin-top:6px;"><strong>Fix:</strong> <code>CASE WHEN usuario_id IS NULL THEN 1 ELSE 0 END, id</code>.</p>
+          </div>
+        </div>
+        <div class="card accent-verde">
+          <h3>Blindajes adicionales aplicados en la misma auditoría</h3>
+          <div class="grid-2" style="gap:10px;margin-top:4px;">
+            <ul class="clean">
+              <li>Vinculación DNI exige correo verificado + coincidencia exacta</li>
+              <li><code>codigo_certificado</code> asignado antes de firmar HMAC-SHA-256</li>
+              <li>Redacción de <code>?key=</code> en logs de PeruDevs y sin reintento en 403</li>
+            </ul>
+            <ul class="clean">
+              <li>Ocultamiento de notas/<code>firma_qr</code> a terceros en portal público</li>
+              <li>Fórmulas CSV neutralizadas (CWE-1236) y exclusión de cancelados</li>
+              <li><code>DatabaseSeeder</code> bloqueado si <code>APP_ENV=production</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Trazabilidad: commits 40208ef, d67c804, 5b4d3d1, 396da80 y cdccfc6 · PR #6, #7 y #10</span>
+        <span>Diapositiva 9 / 12 · 0:50 (acum. 7:50)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 10: TESTING Y GITHUB ACTIONS (0:55) -->
+    <section class="slide" data-title="Calidad, Testing y CI/CD" data-sec="55" data-cum="8:45" data-speaker="Aldo" data-note="Rama main protegida por Ruleset 26886729 y CODEOWNERS. Pipeline paralelo en GitHub Actions valida Composer, Pint, PHPStan nivel 7, vp check, build SRI SHA-384, vue-tsc, 163 Vitest y 287 Pest sobre MySQL 8.4.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">09 · Calidad & Integración Continua</div>
+          <h2>450 pruebas automatizadas y <code>main</code> protegido</h2>
+        </div>
+        <span class="time-badge">Aldo · <strong>0:55</strong> (8:45)</span>
+      </div>
+      <div class="body">
+        <div class="grid-4">
+          <div class="card accent-verde" style="text-align:center;"><div class="kpi verde">287</div><div class="muted" style="font-size:11.5px;">Pruebas Pest (1 642 aserc.)</div></div>
+          <div class="card accent-azul" style="text-align:center;"><div class="kpi azul">163</div><div class="muted" style="font-size:11.5px;">Pruebas Vitest (14 suites)</div></div>
+          <div class="card accent-granate" style="text-align:center;"><div class="kpi verde">0</div><div class="muted" style="font-size:11.5px;">Errores PHPStan N7 / TS</div></div>
+          <div class="card accent-ambar" style="text-align:center;"><div class="kpi ambar">PR #6–10</div><div class="muted" style="font-size:11.5px;">Todos fusionados en verde</div></div>
+        </div>
+        <figure class="shot" style="flex:1;"><img src="assets/fig_sp_git_ci_flujo.png" alt="Flujo Git y GitHub Actions" /><figcaption class="shot-cap">Ruleset 26886729 (Active) + CODEOWNERS + 5 jobs paralelos en GitHub Actions (gate obligatorio PHP 8.3 + MySQL 8.4 + Vue 3)</figcaption></figure>
+      </div>
+      <footer class="slide-footer">
+        <span>Auditoria de dependencias (composer audit / npm audit) se ejecuta como job informativo sin bloquear merges</span>
+        <span>Diapositiva 10 / 12 · 0:55 (acum. 8:45)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 11: IMPACTO AG-C01 (0:35) -->
+    <section class="slide" data-title="Impacto AG-C01 y Legal" data-sec="35" data-cum="9:20" data-speaker="Carolay" data-note="El sistema responde integralmente al atributo AG-C01: sostenibilidad Cero Papel alineada a ODS 4, 8, 9, 12 y 16, privacidad por diseño Ley 29733 y cumplimiento gubernamental PDP-SERVIR.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">10 · Atributo del Graduado AG-C01</div>
+          <h2>Impacto social, legal, económico y ambiental</h2>
+        </div>
+        <span class="time-badge">Carolay · <strong>0:35</strong> (9:20)</span>
+      </div>
+      <div class="body">
+        <div class="grid-3">
+          <div class="card accent-verde">
+            <span class="chip ok">AG-C01.01</span>
+            <h3>Sostenibilidad Cero Papel</h3>
+            <p class="muted">Elimina listas diarias, fichas y diplomas físicos por cada cohorte de capacitación. Ahorra tiempo administrativo y costos operativos.</p>
+            <div style="margin-top:6px;"><span class="chip ok">ODS 4</span><span class="chip ok">ODS 8</span><span class="chip ok">ODS 9</span><span class="chip ok">ODS 12</span><span class="chip ok">ODS 16</span></div>
+          </div>
+          <div class="card accent-azul">
+            <span class="chip">AG-C01.02</span>
+            <h3>Privacidad y Seguridad</h3>
+            <p class="muted">Minimización de datos en kiosco (sin biometría invasiva), enmascaramiento de DNI y notas a terceros, 2FA/Passkeys, CSP3/SRI y OWASP ZAP.</p>
+          </div>
+          <div class="card accent-granate">
+            <span class="chip warn">AG-C01.03</span>
+            <h3>Marco Legal y Proyección</h3>
+            <p class="muted">Cumple <strong>Ley N.° 29733</strong>, <strong>D.L. 1412</strong>, <strong>Ley N.° 27269</strong> y lineamientos <strong>SERVIR PDP</strong>. Base modular lista para modelo SaaS B2B/B2G.</p>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <p style="font-size:15px;"><strong>Informe final unificado:</strong> <code>latex/main.pdf</code> — <strong>62 páginas</strong> · OWASP ZAP (Sec. <code>7.7</code>) · Sprint Planning & Jira (Sec. <code>7.10</code>) · <strong>0 errores de compilación</strong></p>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Trazabilidad completa hacia rúbrica AG-C01 documentada en Anexo 7.9 (Tabla 18)</span>
+        <span>Diapositiva 11 / 12 · 0:35 (acum. 9:20)</span>
+      </footer>
+    </section>
+
+    <!-- SLIDE 12: CONCLUSIONES Y CIERRE (0:40) -->
+    <section class="slide" data-title="Conclusiones y Cierre" data-sec="40" data-cum="10:00" data-speaker="Franki" data-note="Cerramos con un producto funcional, 450 pruebas en verde, 0 vulnerabilidades activas en OWASP ZAP, Jira SC unificado al 100 % y main protegido. Queda la hoja de ruta v2.0 clara. Gracias y atentos a sus preguntas.">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">11 · Cierre y Hoja de Ruta</div>
+          <h2>Resultados clave y próximos pasos</h2>
+        </div>
+        <span class="time-badge">Franki · <strong>0:40</strong> (10:00)</span>
+      </div>
+      <div class="body">
+        <div class="grid-2">
+          <div class="card accent-verde">
+            <h3>Lo logrado (v1.0 cerrada)</h3>
+            <ul class="clean">
+              <li>Plataforma completa PDP–SERVIR, QR dinámico, kiosco DNI offline, actas e interoperabilidad SGD</li>
+              <li><strong>OWASP ZAP 2.17.1:</strong> de 9 alertas iniciales a <strong>0 riesgos Alto/Medio/Bajo</strong></li>
+              <li><strong>Jira <code>SC</code>:</strong> 50/53 <code>Listo</code> · 4/4 sprints cerrados · 100 % Fibonacci · <code>Brecha = 0</code></li>
+              <li><strong>Calidad CI:</strong> 450 pruebas (287 Pest + 163 Vitest) · Ruleset <code>26886729</code> activo</li>
+            </ul>
+          </div>
+          <div class="card accent-ambar">
+            <h3>Hoja de ruta v2.0 (transparencia)</h3>
+            <ul class="clean">
+              <li>Actualizar dependencias reportadas (<code>composer audit</code>, <code>vite</code>, <code>ws</code>) en PR controlada</li>
+              <li>Fijar <code>expose_php = Off</code> y PHP 8.3/8.4 parcheado en servidor productivo</li>
+              <li>Validación física en sitio con los <strong>2 lectores USB de DNI</strong> en la MDSJ</li>
+              <li>Multi-tenancy SaaS (<code>SC-29/30</code>), colas Redis Horizon y firma PKI X.509</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;background:linear-gradient(135deg,rgba(26,107,138,.22),rgba(122,31,53,.20));border-color:rgba(56,189,248,.35);padding:18px;">
+          <div style="font-size:clamp(20px,2.2vw,28px);font-weight:800;color:var(--heading);">¡Gracias! ¿Preguntas del jurado?</div>
+          <div class="muted" style="font-size:12.5px;margin-top:6px;">
+            GitHub: <code>github.com/frankich99/SIGC-CUSCO</code> &nbsp;·&nbsp;
+            Jira: <code>unsaac-team-grupois.atlassian.net/.../SC/boards/136</code> &nbsp;·&nbsp;
+            PDF: <code>latex/main.pdf</code>
+          </div>
+        </div>
+      </div>
+      <footer class="slide-footer">
+        <span>Equipo SIGC-CUSCO · Choquenaira · Yaranga · Ccama</span>
+        <span>Diapositiva 12 / 12 · 0:40 (total exacto 10:00)</span>
+      </footer>
+    </section>
+  </main>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <footer class="bottombar">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" id="btnPrev">← Anterior</button>
+      <button class="btn" id="btnNext">Siguiente →</button>
+      <span class="muted" id="slideInfo">1 / 12</span>
+    </div>
+    <div class="muted" id="cumInfo">Tiempo acumulado sugerido: <strong>0:30</strong> / 10:00</div>
+    <div class="muted">Atajos: <code>←/→</code> · <code>N</code> Guion · <code>P</code> Reloj · <code>G</code> Vista · <code>T</code> Tema · <code>F</code> Fullscreen</div>
+  </footer>
+
+  <aside class="notes-drawer" id="notesDrawer">
+    <h4>Guion sugerido · <span id="noteSpeaker"></span> (<span id="noteTime"></span>)</h4>
+    <p id="noteText"></p>
+  </aside>
+
+  <section class="overview" id="overview"></section>
+
+  <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="Zoom captura" /></div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const hashMatch = window.location.hash.match(/slide=(\d+)/);
+      let idx = hashMatch ? Math.max(0, Math.min(total - 1, Number(hashMatch[1]) - 1)) : 0;
+
+      const progressFill = document.getElementById('progressFill');
+      const slideInfo = document.getElementById('slideInfo');
+      const cumInfo = document.getElementById('cumInfo');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const noteSpeaker = document.getElementById('noteSpeaker');
+      const noteTime = document.getElementById('noteTime');
+      const noteText = document.getElementById('noteText');
+      const overview = document.getElementById('overview');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+
+      function render() {
+        slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+        const cur = slides[idx];
+        progressFill.style.width = (((idx + 1) / total) * 100) + '%';
+        slideInfo.textContent = `${idx + 1} / ${total}`;
+        cumInfo.innerHTML = `Tiempo acumulado sugerido: <strong>${cur.dataset.cum}</strong> / 10:00`;
+        noteSpeaker.textContent = cur.dataset.speaker || '';
+        noteTime.textContent = `${cur.dataset.sec}s · acum. ${cur.dataset.cum}`;
+        noteText.textContent = cur.dataset.note || '';
+        document.querySelectorAll('.ov-card').forEach((c, i) => c.classList.toggle('current', i === idx));
+      }
+
+      function go(n) {
+        idx = Math.max(0, Math.min(total - 1, n));
+        render();
+      }
+
+      // Overview cards
+      slides.forEach((s, i) => {
+        const el = document.createElement('div');
+        el.className = 'ov-card';
+        el.innerHTML = `<div class="ov-num">SLIDE ${i + 1}</div><div class="ov-title">${s.dataset.title}</div><div class="ov-time">${s.dataset.speaker} · ${s.dataset.sec}s (acum. ${s.dataset.cum})</div>`;
+        el.onclick = () => { go(i); overview.classList.remove('open'); };
+        overview.appendChild(el);
+      });
+
+      // Timer 10:00 countdown
+      let remaining = 600;
+      let running = false;
+      let interval = null;
+      const timerPill = document.getElementById('timerPill');
+      const timerText = document.getElementById('timerText');
+
+      function paintTimer() {
+        const sign = remaining < 0 ? '-' : '';
+        const abs = Math.abs(remaining);
+        const m = String(Math.floor(abs / 60)).padStart(2, '0');
+        const s = String(abs % 60).padStart(2, '0');
+        timerText.textContent = `${sign}${m}:${s}`;
+        timerPill.classList.toggle('warn', remaining <= 120 && remaining > 30);
+        timerPill.classList.toggle('danger', remaining <= 30);
+      }
+      function toggleTimer() {
+        running = !running;
+        if (running) {
+          interval = setInterval(() => { remaining--; paintTimer(); }, 1000);
+        } else {
+          clearInterval(interval);
+        }
+      }
+      function resetTimer() {
+        clearInterval(interval);
+        running = false;
+        remaining = 600;
+        paintTimer();
+      }
+
+      // Buttons
+      document.getElementById('btnPrev').onclick = () => go(idx - 1);
+      document.getElementById('btnNext').onclick = () => go(idx + 1);
+      timerPill.onclick = toggleTimer;
+      document.getElementById('btnReset').onclick = resetTimer;
+      document.getElementById('btnNotes').onclick = () => notesDrawer.classList.toggle('open');
+      document.getElementById('btnGrid').onclick = () => overview.classList.toggle('open');
+      document.getElementById('btnTheme').onclick = () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+      };
+      document.getElementById('btnFull').onclick = () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      };
+
+      // Lightbox on screenshots
+      document.querySelectorAll('.shot img').forEach(img => {
+        img.addEventListener('click', () => {
+          lightboxImg.src = img.src;
+          lightbox.classList.add('open');
+        });
+      });
+      lightbox.onclick = () => lightbox.classList.remove('open');
+
+      // Keyboard
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(idx + 1); }
+        else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(idx - 1); }
+        else if (e.key === 'Home') go(0);
+        else if (e.key === 'End') go(total - 1);
+        else if (e.key.toLowerCase() === 'n') notesDrawer.classList.toggle('open');
+        else if (e.key.toLowerCase() === 'g') overview.classList.toggle('open');
+        else if (e.key.toLowerCase() === 'p') toggleTimer();
+        else if (e.key.toLowerCase() === 'r') resetTimer();
+        else if (e.key.toLowerCase() === 't') {
+          document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        }
+        else if (e.key.toLowerCase() === 'f') {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        }
+        else if (e.key === 'Escape') {
+          overview.classList.remove('open');
+          lightbox.classList.remove('open');
+          notesDrawer.classList.remove('open');
+        }
+      });
+
+      paintTimer();
+      render();
+    })();
+  </script>
+</body>
+</html>
