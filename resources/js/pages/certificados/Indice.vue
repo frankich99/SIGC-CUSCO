@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue';
+import {
+    ref,
+    computed,
+    onMounted,
+    nextTick,
+    defineAsyncComponent,
+    watch,
+} from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     Award,
@@ -44,8 +51,11 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import DialogoDiplomaCertificado from '@/components/certificados/DialogoDiplomaCertificado.vue';
 import VerificadorIntegridadPdf from '@/components/VerificadorIntegridadPdf.vue';
+
+const DialogoDiplomaCertificado = defineAsyncComponent(
+    () => import('@/components/certificados/DialogoDiplomaCertificado.vue'),
+);
 import { copyToClipboard } from '@/lib/clipboard';
 import { notify } from '@/lib/notify';
 import {
@@ -97,8 +107,15 @@ const currentQrSig = ref(props.firma_inicial || '');
 // Modal de Vista Previa del Diploma de Estudio
 const selectedCert = ref<RegistroCertificado | null>(null);
 const isCertModalOpen = ref(false);
+const hasOpenedCertModal = ref(false);
 const isVerifiedByQr = ref(false);
 const copiedCodeMap = ref<Record<string, boolean>>({});
+
+watch(isCertModalOpen, (open) => {
+    if (open) {
+        hasOpenedCertModal.value = true;
+    }
+});
 
 function setSearchMode(mode: 'dni' | 'code') {
     if (searchMode.value === mode) return;
@@ -1176,6 +1193,7 @@ onMounted(() => {
 
         <!-- MODAL DE VISTA PREVIA DEL DIPLOMA OFICIAL (VISOR ESTUDIO A4 LANDSCAPE) -->
         <DialogoDiplomaCertificado
+            v-if="isCertModalOpen || hasOpenedCertModal"
             v-model:open="isCertModalOpen"
             :certificate="selectedCert"
             :verified-by-qr="isVerifiedByQr"

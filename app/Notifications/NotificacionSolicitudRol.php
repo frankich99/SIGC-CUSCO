@@ -5,11 +5,25 @@ namespace App\Notifications;
 use App\Enums\RolUsuario;
 use App\Models\SolicitudRol;
 use App\Models\Usuario;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NotificacionSolicitudRol extends Notification
+class NotificacionSolicitudRol extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
+    /**
+     * @var array<int, int>
+     */
+    public array $backoff = [5, 15];
+
+    /**
+     * @param  array<int, string>|null  $canalesForzados
+     */
     public function __construct(
         public readonly string $evento,
         public readonly int $solicitudId,
@@ -21,7 +35,25 @@ class NotificacionSolicitudRol extends Notification
         public readonly string $motivo,
         public readonly ?string $referencia,
         public readonly ?string $observacionRevision = null,
+        public readonly ?array $canalesForzados = null,
     ) {}
+
+    public function soloCorreo(): self
+    {
+        return new self(
+            evento: $this->evento,
+            solicitudId: $this->solicitudId,
+            nombreSolicitante: $this->nombreSolicitante,
+            correoSolicitante: $this->correoSolicitante,
+            dniSolicitante: $this->dniSolicitante,
+            rolActual: $this->rolActual,
+            rolSolicitado: $this->rolSolicitado,
+            motivo: $this->motivo,
+            referencia: $this->referencia,
+            observacionRevision: $this->observacionRevision,
+            canalesForzados: ['mail'],
+        );
+    }
 
     public static function desdeModelo(SolicitudRol $solicitud, string $evento): self
     {
@@ -46,6 +78,10 @@ class NotificacionSolicitudRol extends Notification
      */
     public function via(object $notificable): array
     {
+        if ($this->canalesForzados !== null) {
+            return $this->canalesForzados;
+        }
+
         if ($notificable instanceof Usuario) {
             return ['database', 'mail'];
         }

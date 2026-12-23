@@ -25,6 +25,7 @@ import {
     formatearHoras,
 } from '@/lib/formateadores';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
+import { consultarDniConCache, esAbortoConsultaDni } from '@/lib/dniCache';
 import { notify } from '@/lib/notify';
 import type { DestinoCursoInscripcion } from '@/types/cursos';
 import {
@@ -127,16 +128,34 @@ const submitSuccess = ref(false);
 const submitError = ref<string | null>(null);
 const lastAutoQueriedDni = ref('');
 let autoLookupTimer: ReturnType<typeof setTimeout> | null = null;
+let dniAbortController: AbortController | null = null;
 
-function clearAutoLookupTimer() {
+function clearAutoLookupTimer(): void {
     if (autoLookupTimer !== null) {
         clearTimeout(autoLookupTimer);
         autoLookupTimer = null;
     }
 }
 
+function abortarConsultaDni(): void {
+    if (dniAbortController !== null) {
+        const controladorActivo = dniAbortController;
+        dniAbortController = null;
+        controladorActivo.abort();
+    }
+    isLookingUpDni.value = false;
+}
+
+watch(manualEntry, (esManual) => {
+    if (esManual) {
+        clearAutoLookupTimer();
+        abortarConsultaDni();
+    }
+});
+
 onUnmounted(() => {
     clearAutoLookupTimer();
+    abortarConsultaDni();
 });
 
 // Validation computed properties
@@ -156,9 +175,14 @@ function onPhoneInput(e: Event) {
 function onDniInput(e: Event) {
     const target = e.target as HTMLInputElement;
     const cleaned = soloDigitos(target.value, 8);
+    const cambioDni = cleaned !== dni.value;
     dni.value = cleaned;
     dniLookupError.value = null;
     clearAutoLookupTimer();
+
+    if (cambioDni) {
+        abortarConsultaDni();
+    }
 
     if (cleaned.length < 8) {
         lastAutoQueriedDni.value = '';
@@ -176,7 +200,8 @@ function onDniInput(e: Event) {
             if (
                 dni.value.trim() === cleaned &&
                 !dniLookupSuccess.value &&
-                !isLookingUpDni.value
+                !isLookingUpDni.value &&
+                !manualEntry.value
             ) {
                 lastAutoQueriedDni.value = cleaned;
                 void lookupDni();
@@ -208,6 +233,7 @@ watch(
     () => props.open,
     (isOpen) => {
         clearAutoLookupTimer();
+        abortarConsultaDni();
 
         if (isOpen) {
             submitSuccess.value = false;
@@ -258,43 +284,42 @@ watch(
     },
 );
 
-// Consulta DNI en API RENIEC
-async function lookupDni() {
-    if (isLookingUpDni.value) return;
-
+// Consulta DNI en API RENIEC con caché local y cancelación instantánea
+async function lookupDni(): Promise<void> {
     clearAutoLookupTimer();
 
     const cleanDni = dni.value.trim();
     if (!/^[0-9]{8}$/.test(cleanDni)) {
+        abortarConsultaDni();
         dniLookupError.value =
             'El DNI debe contener exactamente 8 dígitos numéricos.';
         dniLookupSuccess.value = false;
         return;
     }
 
+    abortarConsultaDni();
+
+    const controller = new AbortController();
+    dniAbortController = controller;
     lastAutoQueriedDni.value = cleanDni;
     isLookingUpDni.value = true;
     dniLookupError.value = null;
     dniLookupSuccess.value = false;
 
     try {
-        const response = await fetch(`/api/dni/${cleanDni}`, {
-            headers: {
-                Accept: 'application/json',
-            },
-        });
+        const resultado = await consultarDniConCache(
+            cleanDni,
+            controller.signal,
+        );
 
-        const data = await response.json().catch(() => ({}));
-        const p = data.datos || data.data || {};
+        if (controller.signal.aborted || dniAbortController !== controller) {
+            return;
+        }
 
-        if (
-            response.ok &&
-            (data.exito || data.success) &&
-            (p.nombres || p.nombre_completo)
-        ) {
-            nombres.value = (p.nombres || '').trim();
-            paterno.value = (p.paterno || p.apellido_paterno || '').trim();
-            materno.value = (p.materno || p.apellido_materno || '').trim();
+        if (resultado.exito && resultado.datos) {
+            nombres.value = resultado.datos.nombres;
+            paterno.value = resultado.datos.paterno;
+            materno.value = resultado.datos.materno;
             dniLookupSuccess.value = true;
             dniLookupError.value = null;
             manualEntry.value = false;
@@ -304,12 +329,7 @@ async function lookupDni() {
                 2000,
             );
         } else {
-            dniLookupError.value =
-                response.status === 429
-                    ? 'Demasiadas consultas en poco tiempo. Espera unos segundos o ingresa tus datos manualmente.'
-                    : data.mensaje ||
-                      data.message ||
-                      'No se encontraron datos en RENIEC. Puedes ingresar los nombres y apellidos manualmente.';
+            dniLookupError.value = resultado.mensaje;
             manualEntry.value = true;
             dniLookupSuccess.value = false;
             notify.info(
@@ -318,7 +338,15 @@ async function lookupDni() {
                 2500,
             );
         }
-    } catch {
+    } catch (error) {
+        if (
+            controller.signal.aborted ||
+            dniAbortController !== controller ||
+            esAbortoConsultaDni(error)
+        ) {
+            return;
+        }
+
         dniLookupError.value =
             'Error al comunicarse con RENIEC. Puedes ingresar los datos manualmente.';
         manualEntry.value = true;
@@ -329,13 +357,17 @@ async function lookupDni() {
             2500,
         );
     } finally {
-        isLookingUpDni.value = false;
+        if (dniAbortController === controller) {
+            dniAbortController = null;
+            isLookingUpDni.value = false;
+        }
     }
 }
 
 // Reset DNI to allow querying another citizen
-function resetDni() {
+function resetDni(): void {
     clearAutoLookupTimer();
+    abortarConsultaDni();
     lastAutoQueriedDni.value = '';
     dniLookupSuccess.value = false;
     manualEntry.value = false;
@@ -425,7 +457,9 @@ function submitEnrollment() {
     );
 }
 
-function closeModal() {
+function closeModal(): void {
+    clearAutoLookupTimer();
+    abortarConsultaDni();
     emit('update:open', false);
 }
 </script>
@@ -487,11 +521,11 @@ function closeModal() {
                 class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7"
             >
                 <!-- Success State -->
-                <div v-if="submitSuccess" class="space-y-6 py-6 text-center">
+                <div v-if="submitSuccess" class="space-y-4 py-2 text-center sm:py-4">
                     <div
-                        class="mx-auto flex size-20 items-center justify-center rounded-full bg-sky-100 text-[#296d88] shadow-inner ring-8 ring-sky-50 dark:bg-[#153542] dark:text-[#badbe9] dark:ring-[#3484a5]/40"
+                        class="mx-auto flex size-16 items-center justify-center rounded-full bg-sky-100 text-[#296d88] shadow-inner ring-6 ring-sky-50 dark:bg-[#153542] dark:text-[#badbe9] dark:ring-[#3484a5]/40"
                     >
-                        <CheckCircle2 class="size-10" />
+                        <CheckCircle2 class="size-8" />
                     </div>
                     <div class="space-y-1.5">
                         <h3

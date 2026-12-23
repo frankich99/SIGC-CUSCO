@@ -238,7 +238,7 @@ class ControladorSolicitudRol extends Controller
         }
 
         try {
-            Notification::sendNow([$destinatario], $notificacion, ['mail']);
+            Notification::send([$destinatario], $notificacion->soloCorreo());
         } catch (Throwable $excepcion) {
             Log::warning('No se pudo enviar correo de solicitud de rol.', [
                 'usuario_id' => $destinatario->id,

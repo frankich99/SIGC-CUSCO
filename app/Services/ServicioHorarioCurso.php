@@ -187,6 +187,8 @@ class ServicioHorarioCurso
                 $consulta->whereKeyNot($ignorarCursoId);
             })
             ->whereNotIn('estado', [EstadoCurso::Concluido->value, EstadoCurso::Cancelado->value])
+            ->whereDate('fecha_inicio', '<=', $candidato->fecha_fin)
+            ->whereDate('fecha_fin', '>=', $candidato->fecha_inicio)
             ->get();
 
         foreach ($cursosActivos as $existente) {

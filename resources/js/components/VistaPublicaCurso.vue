@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, defineAsyncComponent, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,8 +15,11 @@ import {
     formatearNombrePersona,
 } from '@/lib/formateadores';
 import { obtenerInsigniaEstadoCurso, BOTONES_TEMA } from '@/lib/tema';
-import DialogoDiplomaCertificado from '@/components/certificados/DialogoDiplomaCertificado.vue';
 import ModalCredencialCurso from '@/components/cursos/ModalCredencialCurso.vue';
+
+const DialogoDiplomaCertificado = defineAsyncComponent(
+    () => import('@/components/certificados/DialogoDiplomaCertificado.vue'),
+);
 import {
     type ModuloTemarioCertificado,
     type RegistroCertificado,
@@ -151,9 +154,17 @@ const qrCredencialSvg = computed(
 
 // Modal y Visor de Certificado Oficial (Anverso / Reverso)
 const isCertificateModalOpen = ref(false);
+const hasOpenedCertificateModal = ref(false);
+
+watch(isCertificateModalOpen, (open) => {
+    if (open) {
+        hasOpenedCertificateModal.value = true;
+    }
+});
 
 function openCertificatePreview() {
     if (!props.myEnrollment?.certificado) return;
+    hasOpenedCertificateModal.value = true;
     isCertificateModalOpen.value = true;
 }
 
@@ -922,6 +933,7 @@ async function copyCode(code: string) {
 
         <!-- MODAL UNIFICADO: VISOR DE CERTIFICADO OFICIAL DEL ALUMNO (ANVERSO / REVERSO) -->
         <DialogoDiplomaCertificado
+            v-if="isCertificateModalOpen || hasOpenedCertificateModal"
             :open="isCertificateModalOpen"
             :certificate="myEnrollment?.certificado ?? null"
             @update:open="isCertificateModalOpen = $event"

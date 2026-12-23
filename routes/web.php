@@ -13,12 +13,14 @@ use App\Http\Controllers\ControladorKioscoAsistencia;
 use App\Http\Controllers\ControladorMaterialCurso;
 use App\Http\Controllers\ControladorNotificacionCurso;
 use App\Http\Controllers\ControladorPanel;
+use App\Http\Controllers\ControladorRegistroPendiente;
 use App\Http\Controllers\ControladorReporteCurso;
 use App\Http\Controllers\ControladorSgd;
 use App\Http\Controllers\ControladorSolicitudRol;
 use App\Http\Controllers\ControladorUsuario;
 use App\Http\Controllers\ControladorVerificacionCertificado;
 use App\Http\Controllers\ControladorVerificacionCorreo;
+use App\Http\Middleware\NormalizarCredencialesAuth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ControladorInicio::class)->name('inicio');
@@ -60,6 +62,23 @@ Route::get('api/certificados/consultar', [ControladorVerificacionCertificado::cl
 Route::post('api/certificados/verificar-integridad', [ControladorVerificacionCertificado::class, 'verificarIntegridad'])
     ->name('certificados.verificar_integridad')
     ->middleware('throttle:60,1');
+
+// Registro en dos pasos: no se inserta en users hasta validar el código de 6 dígitos enviado al correo.
+Route::middleware(['guest', NormalizarCredencialesAuth::class])->group(function (): void {
+    Route::post('register', [ControladorRegistroPendiente::class, 'registrar'])
+        ->middleware('throttle:10,1')
+        ->name('register.store');
+    Route::get('registro/verificar', [ControladorRegistroPendiente::class, 'mostrarVerificacion'])
+        ->name('registro.verificar');
+    Route::post('registro/verificar', [ControladorRegistroPendiente::class, 'verificar'])
+        ->middleware('throttle:6,1')
+        ->name('registro.verificar.store');
+    Route::post('registro/verificar/reenviar', [ControladorRegistroPendiente::class, 'reenviar'])
+        ->middleware('throttle:6,1')
+        ->name('registro.verificar.reenviar');
+    Route::post('registro/verificar/cancelar', [ControladorRegistroPendiente::class, 'cancelar'])
+        ->name('registro.verificar.cancelar');
+});
 
 Route::post('email/verificar-codigo', [ControladorVerificacionCorreo::class, 'verificarCodigo'])
     ->middleware(['auth', 'throttle:6,1'])

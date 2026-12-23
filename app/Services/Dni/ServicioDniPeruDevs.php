@@ -11,6 +11,8 @@ use Throwable;
 
 class ServicioDniPeruDevs implements ServicioConsultaDni
 {
+    private const string CLAVE_ESTADO_PROVEEDOR = 'dni:perudevs:estado_proveedor';
+
     protected ?string $ultimoErrorProveedor = null;
 
     public function __construct(
@@ -43,6 +45,7 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
         }
 
         $claveCache = "dni:perudevs:{$dniLimpio}";
+        $claveNoEncontrado = "dni:perudevs:no_encontrado:{$dniLimpio}";
 
         /** @var array<string, mixed>|null $datosEnCache */
         $datosEnCache = Cache::get($claveCache);
@@ -51,10 +54,22 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
             return PersonaDni::desdePeruDevs($datosEnCache, $dniLimpio);
         }
 
-        $tiempoEspera = max(5, (int) config('services.perudevs.timeout', 15));
+        if (Cache::has($claveNoEncontrado)) {
+            return null;
+        }
+
+        $estadoProveedor = Cache::get(self::CLAVE_ESTADO_PROVEEDOR);
+        if ($estadoProveedor === 'sin_fondos' || $estadoProveedor === 'no_disponible') {
+            $this->ultimoErrorProveedor = $estadoProveedor;
+
+            return null;
+        }
+
+        $tiempoEspera = max(2, (int) config('services.perudevs.timeout', 4));
+        $tiempoConexion = max(1, (int) config('services.perudevs.connect_timeout', 2));
 
         foreach (['/dni/complete', '/dni/simple'] as $indice => $rutaEndpoint) {
-            $resultado = $this->consultarEndpoint($rutaEndpoint, $dniLimpio, $tiempoEspera);
+            $resultado = $this->consultarEndpoint($rutaEndpoint, $dniLimpio, $tiempoEspera, $tiempoConexion);
 
             if ($resultado['persona'] !== null) {
                 if ($resultado['crudo'] !== null) {
@@ -71,6 +86,14 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
             break;
         }
 
+        if ($this->ultimoErrorProveedor === 'sin_fondos') {
+            Cache::put(self::CLAVE_ESTADO_PROVEEDOR, 'sin_fondos', now()->addMinutes(5));
+        } elseif ($this->ultimoErrorProveedor === 'no_disponible') {
+            Cache::put(self::CLAVE_ESTADO_PROVEEDOR, 'no_disponible', now()->addSeconds(45));
+        } elseif ($this->ultimoErrorProveedor === null) {
+            Cache::put($claveNoEncontrado, true, now()->addMinutes(15));
+        }
+
         return null;
     }
 
@@ -83,12 +106,15 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
     }
 
     /**
+     * @phpstan-impure
+     *
      * @return array{persona: ?PersonaDni, crudo: ?array<string, mixed>, debeReintentar: bool}
      */
-    protected function consultarEndpoint(string $rutaEndpoint, string $dniLimpio, int $tiempoEspera): array
+    protected function consultarEndpoint(string $rutaEndpoint, string $dniLimpio, int $tiempoEspera, int $tiempoConexion = 2): array
     {
         try {
-            $respuesta = Http::timeout($tiempoEspera)
+            $respuesta = Http::connectTimeout($tiempoConexion)
+                ->timeout($tiempoEspera)
                 ->acceptJson()
                 ->get("{$this->urlBase}{$rutaEndpoint}", [
                     'document' => $dniLimpio,

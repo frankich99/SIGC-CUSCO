@@ -20,11 +20,12 @@ class ServicioCodigoVerificacionCorreo
     public function emitir(Usuario $usuario): string
     {
         $codigo = str_pad((string) random_int(0, 999999), self::LONGITUD_CODIGO, '0', STR_PAD_LEFT);
+        $correo = mb_strtolower(trim($usuario->getEmailForVerification()));
         $expiraEn = now()->addMinutes(self::MINUTOS_EXPIRACION);
 
         Cache::put($this->claveCache($usuario), [
-            'hash' => Hash::make($codigo),
-            'email' => mb_strtolower(trim($usuario->getEmailForVerification())),
+            'hash' => $this->generarHash($usuario, $correo, $codigo),
+            'email' => $correo,
             'intentos' => 0,
             'expira_en' => $expiraEn->getTimestamp(),
         ], $expiraEn);
@@ -69,7 +70,13 @@ class ServicioCodigoVerificacionCorreo
             return ['valido' => false, 'motivo' => 'bloqueado'];
         }
 
-        if (! Hash::check(trim($codigo), (string) $registro['hash'])) {
+        $codigoLimpio = trim($codigo);
+        $hashGuardado = (string) $registro['hash'];
+        $coincide = str_starts_with($hashGuardado, '$2y$')
+            ? Hash::check($codigoLimpio, $hashGuardado)
+            : hash_equals($hashGuardado, $this->generarHash($usuario, $correoActual, $codigoLimpio));
+
+        if (! $coincide) {
             $intentos++;
 
             if ($intentos >= self::MAX_INTENTOS) {
@@ -102,5 +109,14 @@ class ServicioCodigoVerificacionCorreo
     private function claveCache(Usuario $usuario): string
     {
         return 'verificacion_correo_codigo:'.$usuario->getKey();
+    }
+
+    private function generarHash(Usuario $usuario, string $correo, string $codigo): string
+    {
+        return hash_hmac(
+            'sha256',
+            "{$usuario->getKey()}|".mb_strtolower(trim($correo)).'|'.trim($codigo),
+            (string) config('app.key'),
+        );
     }
 }

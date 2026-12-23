@@ -45,6 +45,7 @@ const currentYear = new Date().getFullYear();
                 <!-- Logotipo Principal MDSJ Cusco -->
                 <Link
                     :href="home()"
+                    prefetch
                     class="flex min-w-0 items-center gap-3 overflow-hidden"
                 >
                     <AppLogo />
@@ -56,6 +57,7 @@ const currentYear = new Date().getFullYear();
                 >
                     <Link
                         :href="home()"
+                        prefetch
                         class="flex items-center gap-1.5 transition-colors hover:text-[#3484a5] dark:hover:text-[#88c0d7]"
                     >
                         <Globe class="size-4 text-blue-600" />
@@ -63,6 +65,7 @@ const currentYear = new Date().getFullYear();
                     </Link>
                     <Link
                         href="/cursos"
+                        prefetch
                         class="flex items-center gap-1.5 transition-colors hover:text-[#3484a5] dark:hover:text-[#88c0d7]"
                     >
                         <GraduationCap class="size-4 text-[#296d88]" />
@@ -70,6 +73,7 @@ const currentYear = new Date().getFullYear();
                     </Link>
                     <Link
                         href="/certificados"
+                        prefetch
                         class="flex items-center gap-1.5 transition-colors hover:text-[#3484a5] dark:hover:text-[#88c0d7]"
                     >
                         <Award class="size-4 text-amber-600" />
@@ -85,7 +89,7 @@ const currentYear = new Date().getFullYear();
                         size="sm"
                         class="border-slate-300 text-xs font-bold hover:bg-sky-50 hover:text-[#3484a5] dark:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                     >
-                        <Link :href="home()">
+                        <Link :href="home()" prefetch>
                             <ArrowLeft
                                 class="mr-1 size-3.5 text-[#3484a5] dark:text-[#88c0d7]"
                             />
@@ -123,6 +127,7 @@ const currentYear = new Date().getFullYear();
                             <div class="space-y-4 py-4 text-sm font-bold">
                                 <Link
                                     :href="home()"
+                                    prefetch
                                     class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-800 hover:bg-sky-50 dark:text-slate-200 dark:hover:bg-slate-900"
                                     @click="mobileMenuOpen = false"
                                 >
@@ -131,6 +136,7 @@ const currentYear = new Date().getFullYear();
                                 </Link>
                                 <Link
                                     href="/cursos"
+                                    prefetch
                                     class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-800 hover:bg-sky-50 dark:text-slate-200 dark:hover:bg-slate-900"
                                     @click="mobileMenuOpen = false"
                                 >
@@ -141,6 +147,7 @@ const currentYear = new Date().getFullYear();
                                 </Link>
                                 <Link
                                     href="/certificados"
+                                    prefetch
                                     class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-800 hover:bg-sky-50 dark:text-slate-200 dark:hover:bg-slate-900"
                                     @click="mobileMenuOpen = false"
                                 >

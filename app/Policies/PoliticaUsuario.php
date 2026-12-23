@@ -22,12 +22,13 @@ class PoliticaUsuario
             return false;
         }
 
-        // Un Administrador estándar no puede modificar cuentas Super Administrador ni otros Administradores.
+        // Un Administrador estándar no puede modificar cuentas Super Administrador ni a otros Administradores.
         $rolObjetivo = $usuarioObjetivo->rol instanceof RolUsuario
             ? $usuarioObjetivo->rol
             : RolUsuario::tryFrom((string) $usuarioObjetivo->rol);
 
-        return $rolObjetivo !== RolUsuario::SuperAdmin && $rolObjetivo !== RolUsuario::Admin;
+        return $rolObjetivo !== RolUsuario::SuperAdmin
+            && ($rolObjetivo !== RolUsuario::Admin || $usuario->id === $usuarioObjetivo->id);
     }
 
     public function gestionarSolicitudesRol(Usuario $usuario): bool

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\RolUsuario;
 use App\Notifications\NotificacionCodigoVerificacionCorreo;
+use App\Notifications\NotificacionRestablecerContrasena;
 use App\Services\ServicioCodigoVerificacionCorreo;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -14,11 +15,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use SensitiveParameter;
+use Throwable;
 
 /**
  * @property int $id
@@ -107,8 +110,18 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Envía la notificación de restablecimiento de contraseña de forma asíncrona cuando hay cola activa.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $this->notify(new NotificacionRestablecerContrasena($token));
+    }
+
+    /**
      * Genera un código de 6 dígitos y envía la notificación de verificación por correo.
-     * Si el servidor SMTP rechaza el envío, lo registra y notifica en sesión sin lanzar HTTP 500.
+     * Si el envío o encolado falla, lo registra y notifica de forma segura sin lanzar HTTP 500.
      */
     public function sendEmailVerificationNotification(): void
     {
@@ -116,20 +129,26 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
         try {
             $this->notify(new NotificacionCodigoVerificacionCorreo($codigo));
-        } catch (TransportExceptionInterface $excepcion) {
-            Log::error('Fallo SMTP al enviar código de verificación de correo.', [
+        } catch (Throwable $excepcion) {
+            Log::error('Fallo al enviar código de verificación de correo.', [
                 'usuario_id' => $this->id,
                 'email' => $this->email,
                 'mailer' => config('mail.default'),
                 'host' => config('mail.mailers.smtp.host'),
+                'excepcion' => $excepcion::class,
                 'error' => $excepcion->getMessage(),
             ]);
 
+            $mensaje = app()->hasDebugModeEnabled()
+                ? 'No se pudo enviar el correo desde el servidor SMTP. Verifica MAIL_USERNAME y la contraseña de aplicación de Gmail en .env.'
+                : 'No pudimos enviar el código de verificación en este momento. Intenta reenviarlo en unos instantes.';
+
             if (app()->bound('session') && app('session')->isStarted()) {
-                app('session')->flash(
-                    'error_envio_correo',
-                    'No se pudo enviar el correo desde el servidor SMTP. Verifica MAIL_USERNAME y la contraseña de aplicación de Gmail en .env.',
-                );
+                session()->flash('error_envio_correo', $mensaje);
+            }
+
+            if ($this->getKey() !== null) {
+                Cache::put("auth:error_correo:{$this->getKey()}", $mensaje, now()->addMinutes(2));
             }
         }
     }

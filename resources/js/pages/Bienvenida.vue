@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, defineAsyncComponent, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     GraduationCap,
@@ -32,13 +32,20 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import ModalInscripcion from '@/components/ModalInscripcion.vue';
-import LoginModal from '@/components/auth/LoginModal.vue';
-import RegisterModal from '@/components/auth/RegisterModal.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import GlobalToast from '@/components/GlobalToast.vue';
 import PeruGeoBadge from '@/components/PeruGeoBadge.vue';
-import { useAuthModal } from '@/composables/useAuthModal';
+import { useAuthModal, useAuthModalHost } from '@/composables/useAuthModal';
+
+const ModalInscripcion = defineAsyncComponent(
+    () => import('@/components/ModalInscripcion.vue'),
+);
+const LoginModal = defineAsyncComponent(
+    () => import('@/components/auth/LoginModal.vue'),
+);
+const RegisterModal = defineAsyncComponent(
+    () => import('@/components/auth/RegisterModal.vue'),
+);
 import {
     formatearFecha,
     formatearRangoFechas,
@@ -90,12 +97,37 @@ const {
     switchToLogin,
 } = useAuthModal();
 
+const hasOpenedLogin = ref(isLoginModalOpen.value);
+const hasOpenedRegister = ref(isRegisterModalOpen.value);
+
+useAuthModalHost(() => !authUser.value);
+
+watch(isLoginModalOpen, (open) => {
+    if (open) {
+        hasOpenedLogin.value = true;
+    }
+});
+
+watch(isRegisterModalOpen, (open) => {
+    if (open) {
+        hasOpenedRegister.value = true;
+    }
+});
+
 const selectedCourseForEnrollment = ref<CourseItem | null>(null);
-const isEnrollmentModalOpen = ref(false);
+const isEnrollModalOpen = ref(false);
+const hasOpenedEnroll = ref(false);
+
+watch(isEnrollModalOpen, (open) => {
+    if (open) {
+        hasOpenedEnroll.value = true;
+    }
+});
 
 function openEnrollment(course: CourseItem) {
     selectedCourseForEnrollment.value = course;
-    isEnrollmentModalOpen.value = true;
+    hasOpenedEnroll.value = true;
+    isEnrollModalOpen.value = true;
 }
 
 // Filtered courses
@@ -686,18 +718,21 @@ function statusBadgeInfo(status: string) {
 
         <!-- REUSABLE ENROLLMENT MODAL (CON RENIEC DNI INTEGRADO) -->
         <ModalInscripcion
+            v-if="isEnrollModalOpen || hasOpenedEnroll"
             :course="selectedCourseForEnrollment"
-            v-model:open="isEnrollmentModalOpen"
-            @enrolled="isEnrollmentModalOpen = false"
+            v-model:open="isEnrollModalOpen"
+            @enrolled="isEnrollModalOpen = false"
         />
 
         <!-- AUTH MODALS: LOGIN & REGISTER -->
         <LoginModal
+            v-if="!authUser && (isLoginModalOpen || hasOpenedLogin)"
             v-model:open="isLoginModalOpen"
             @switch-to-register="switchToRegister"
         />
 
         <RegisterModal
+            v-if="!authUser && (isRegisterModalOpen || hasOpenedRegister)"
             v-model:open="isRegisterModalOpen"
             @switch-to-login="switchToLogin"
         />

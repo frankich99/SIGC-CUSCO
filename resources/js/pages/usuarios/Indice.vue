@@ -123,9 +123,7 @@ interface Props {
 const props = defineProps<Props>();
 const esSuperAdmin = computed(() => Boolean(props.es_superadmin));
 const solicitudesRol = computed(() => props.solicitudes_rol ?? []);
-const solicitudesPendientes = computed(
-    () => props.solicitudes_pendientes ?? 0,
-);
+const solicitudesPendientes = computed(() => props.solicitudes_pendientes ?? 0);
 const users = computed(() => props.usuarios);
 const filters = computed(() => ({
     search: props.filtros.busqueda,
@@ -211,7 +209,8 @@ function submitResolveRequest() {
                     requestAction.value === 'aprobar'
                         ? 'Solicitud aprobada'
                         : 'Solicitud rechazada',
-                    flash?.success || 'La solicitud fue resuelta correctamente.',
+                    flash?.success ||
+                        'La solicitud fue resuelta correctamente.',
                 );
             },
             onError: (errors) => {
@@ -1117,7 +1116,9 @@ function formatPaginationLink(label: string): {
                     class="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900"
                 >
                     <Crown class="mx-auto mb-2 size-10 text-amber-400/70" />
-                    <p class="text-sm font-black text-slate-900 dark:text-white">
+                    <p
+                        class="text-sm font-black text-slate-900 dark:text-white"
+                    >
                         No hay solicitudes de rol registradas
                     </p>
                     <p class="mt-1 text-xs text-slate-500">
@@ -1726,7 +1727,9 @@ function formatPaginationLink(label: string): {
                                 : 'Rechazar Solicitud de Rol'
                         }}
                     </DialogTitle>
-                    <DialogDescription class="text-xs text-slate-600 dark:text-slate-400">
+                    <DialogDescription
+                        class="text-xs text-slate-600 dark:text-slate-400"
+                    >
                         Se notificará por correo electrónico institucional el
                         resultado al usuario solicitante.
                     </DialogDescription>

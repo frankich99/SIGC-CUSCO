@@ -2,27 +2,42 @@
 
 namespace App\Notifications;
 
-use App\Models\Usuario;
 use App\Services\ServicioCodigoVerificacionCorreo;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 
-class NotificacionCodigoVerificacionCorreo extends VerifyEmail
+class NotificacionCodigoVerificacionCorreo extends VerifyEmail implements ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
+    /**
+     * @var array<int, int>
+     */
+    public array $backoff = [5, 15];
+
     public function __construct(
         public readonly string $codigo,
+        public readonly ?string $nombreDestinatario = null,
     ) {}
 
     /**
      * Construye el correo electrónico institucional con el código numérico de confirmación.
-     *
-     * @param  mixed  $notifiable
      */
-    public function toMail($notifiable): MailMessage
+    public function toMail(mixed $notifiable): MailMessage
     {
-        $nombre = $notifiable instanceof Usuario
-            ? $notifiable->name
-            : (isset($notifiable->name) ? (string) $notifiable->name : 'Usuario');
+        $nombrePersonalizado = $this->nombreDestinatario !== null ? trim($this->nombreDestinatario) : '';
+
+        if ($nombrePersonalizado !== '') {
+            $nombre = $nombrePersonalizado;
+        } elseif (is_object($notifiable) && isset($notifiable->name) && is_scalar($notifiable->name)) {
+            $nombre = (string) $notifiable->name;
+        } else {
+            $nombre = 'Usuario';
+        }
 
         $minutos = ServicioCodigoVerificacionCorreo::MINUTOS_EXPIRACION;
         $saludo = "¡Hola, {$nombre}!";

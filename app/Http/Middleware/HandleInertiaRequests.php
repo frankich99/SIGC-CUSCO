@@ -75,7 +75,6 @@ class HandleInertiaRequests extends Middleware
         try {
             $noLeidas = $usuario->unreadNotifications()->count();
             $elementos = array_values($usuario->notifications()
-                ->latest()
                 ->take(8)
                 ->get()
                 ->map(function (DatabaseNotification $notificacion): array {

@@ -9,6 +9,7 @@ use App\Models\Usuario;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -51,10 +52,17 @@ class FortifyServiceProvider extends ServiceProvider
 
             /** @var Usuario|null $usuarioAutenticado */
             $usuarioAutenticado = (new Timebox)->call(function (Timebox $timebox) use ($identificador, $contrasena): ?Usuario {
-                $usuario = Usuario::query()
-                    ->where('email', $identificador)
-                    ->orWhere('dni', $identificador)
-                    ->first();
+                $consulta = Usuario::query();
+
+                if (preg_match('/^\d{8}$/', $identificador) === 1) {
+                    $consulta->where('dni', $identificador);
+                } elseif (str_contains($identificador, '@')) {
+                    $consulta->where('email', $identificador);
+                } else {
+                    $consulta->where('email', $identificador)->orWhere('dni', $identificador);
+                }
+
+                $usuario = $consulta->first();
 
                 if (! $usuario instanceof Usuario || ! Hash::check($contrasena, $usuario->password)) {
                     return null;
@@ -107,7 +115,8 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::verifyEmailView(fn (Request $solicitud) => Inertia::render('auth/VerifyEmail', [
             'status' => $solicitud->session()->get('status'),
             'correoUsuario' => $solicitud->user()?->email,
-            'errorEnvioCorreo' => $solicitud->session()->get('error_envio_correo'),
+            'errorEnvioCorreo' => $solicitud->session()->get('error_envio_correo')
+                ?? ($solicitud->user() !== null ? Cache::pull("auth:error_correo:{$solicitud->user()->getKey()}") : null),
         ]));
 
         Fortify::registerView(function (Request $solicitud) {

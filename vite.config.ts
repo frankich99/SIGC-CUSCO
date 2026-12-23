@@ -94,7 +94,7 @@ export default defineConfig({
                       refresh: true,
                       fonts: [
                           bunny('Instrument Sans', {
-                              weights: [400, 500, 600],
+                              weights: [400, 500, 600, 700],
                           }),
                       ],
                   }),
@@ -114,6 +114,36 @@ export default defineConfig({
                   sriManifestPlugin(),
               ],
     ),
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id: string): string | undefined {
+                    const normalized = id.replace(/\\/g, '/');
+
+                    if (normalized.includes('node_modules/@lucide/vue')) {
+                        return 'vendor-icons';
+                    }
+
+                    if (
+                        normalized.includes('node_modules/reka-ui') ||
+                        normalized.includes('node_modules/@floating-ui')
+                    ) {
+                        return 'vendor-ui';
+                    }
+
+                    if (
+                        normalized.includes('node_modules/vue/') ||
+                        normalized.includes('node_modules/@vue/') ||
+                        normalized.includes('node_modules/@inertiajs/')
+                    ) {
+                        return 'vendor-core';
+                    }
+
+                    return undefined;
+                },
+            },
+        },
+    },
     test: {
         include: ['resources/js/**/*.{test,spec}.ts'],
         exclude: [

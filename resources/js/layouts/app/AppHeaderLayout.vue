@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { GraduationCap } from '@lucide/vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import AppContent from '@/components/AppContent.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import AppShell from '@/components/AppShell.vue';
-import PeruGeoBadge from '@/components/PeruGeoBadge.vue';
-import { GraduationCap } from '@lucide/vue';
 import GlobalToast from '@/components/GlobalToast.vue';
-import LoginModal from '@/components/auth/LoginModal.vue';
-import RegisterModal from '@/components/auth/RegisterModal.vue';
+import PeruGeoBadge from '@/components/PeruGeoBadge.vue';
+import { useAuthModal, useAuthModalHost } from '@/composables/useAuthModal';
 import { useBranding } from '@/composables/useBranding';
 import type { BreadcrumbItem } from '@/types';
+
+const LoginModal = defineAsyncComponent(
+    () => import('@/components/auth/LoginModal.vue'),
+);
+const RegisterModal = defineAsyncComponent(
+    () => import('@/components/auth/RegisterModal.vue'),
+);
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
@@ -19,6 +27,26 @@ withDefaults(defineProps<Props>(), {
 });
 
 const { systemName, institutionName } = useBranding();
+
+const page = usePage();
+const authUser = computed(() => page.props.auth?.user);
+const { isLoginModalOpen, isRegisterModalOpen } = useAuthModal();
+const hasOpenedLogin = ref(isLoginModalOpen.value);
+const hasOpenedRegister = ref(isRegisterModalOpen.value);
+
+useAuthModalHost(() => !authUser.value);
+
+watch(isLoginModalOpen, (open) => {
+    if (open) {
+        hasOpenedLogin.value = true;
+    }
+});
+
+watch(isRegisterModalOpen, (open) => {
+    if (open) {
+        hasOpenedRegister.value = true;
+    }
+});
 </script>
 
 <template>
@@ -57,7 +85,9 @@ const { systemName, institutionName } = useBranding();
         </footer>
 
         <GlobalToast />
-        <LoginModal />
-        <RegisterModal />
+        <LoginModal v-if="!authUser && (isLoginModalOpen || hasOpenedLogin)" />
+        <RegisterModal
+            v-if="!authUser && (isRegisterModalOpen || hasOpenedRegister)"
+        />
     </AppShell>
 </template>

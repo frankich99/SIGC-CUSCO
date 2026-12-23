@@ -50,11 +50,13 @@ const solicitudesRol = computed<SolicitudRolItem[]>(() => {
     return Array.isArray(lista) ? (lista as SolicitudRolItem[]) : [];
 });
 
-const tieneSolicitudPendiente = computed(
-    () => Boolean(page.props.tiene_solicitud_rol_pendiente),
+const tieneSolicitudPendiente = computed(() =>
+    Boolean(page.props.tiene_solicitud_rol_pendiente),
 );
 
-const rolActualUsuario = computed(() => String(user.value.rol ?? 'participante'));
+const rolActualUsuario = computed(() =>
+    String(user.value.rol ?? 'participante'),
+);
 const insigniaRolActual = computed(() =>
     obtenerInsigniaRolUsuario(rolActualUsuario.value),
 );
@@ -64,7 +66,10 @@ const puedeSolicitarAscenso = computed(
         rolActualUsuario.value === 'docente',
 );
 
-function etiquetaEstadoSolicitud(estado: string): { texto: string; clase: string } {
+function etiquetaEstadoSolicitud(estado: string): {
+    texto: string;
+    clase: string;
+} {
     if (estado === 'aprobada') {
         return {
             texto: 'Aprobada',
@@ -264,8 +269,9 @@ const correoModificado = computed(
                     class="text-xs leading-relaxed font-medium text-sky-950 dark:text-sky-100"
                 >
                     <span v-if="tieneSolicitudPendiente">
-                        Ya tienes una solicitud pendiente. El Super Administrador
-                        la está revisando y te avisaremos por correo.
+                        Ya tienes una solicitud pendiente. El Super
+                        Administrador la está revisando y te avisaremos por
+                        correo.
                     </span>
                     <span v-else>
                         ¿Necesitas acceso como

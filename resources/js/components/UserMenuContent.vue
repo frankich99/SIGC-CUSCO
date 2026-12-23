@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut, Settings, ShieldCheck, Palette, ArrowUpCircle } from '@lucide/vue';
+import {
+    LogOut,
+    Settings,
+    ShieldCheck,
+    Palette,
+    ArrowUpCircle,
+} from '@lucide/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,

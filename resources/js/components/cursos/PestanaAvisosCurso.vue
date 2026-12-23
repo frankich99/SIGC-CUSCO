@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import {
     Bell,
     Calendar,
@@ -85,6 +86,7 @@ const typeOptions: Array<{
 function applyQuickTemplate(preset: 'sesion' | 'horario' | 'evaluacion'): void {
     const dateRange = formatearRangoFechas(props.startDate, props.endDate);
     const mod = (props.modality || 'presencial').toUpperCase();
+    form.clearErrors();
 
     if (preset === 'sesion') {
         form.tipo = 'recordatorio';
@@ -105,7 +107,35 @@ function applyQuickTemplate(preset: 'sesion' | 'horario' | 'evaluacion'): void {
     form.mensaje = `Se informa a los inscritos en "${props.courseTitle}" que la evaluación y consolidación del acta oficial exige asistencia mínima reglamentaria y nota aprobatoria (>= 11.00) para la emisión del certificado digital.`;
 }
 
+const deletingId = ref<number | null>(null);
+
 function submitAnnouncement(): void {
+    if (form.processing) {
+        return;
+    }
+
+    const tituloLimpio = form.titulo.trim();
+    const mensajeLimpio = form.mensaje.trim();
+
+    if (!tituloLimpio || !mensajeLimpio) {
+        if (!tituloLimpio) {
+            form.setError(
+                'titulo',
+                'Ingrese el asunto del recordatorio o aviso.',
+            );
+        }
+        if (!mensajeLimpio) {
+            form.setError(
+                'mensaje',
+                'Ingrese el mensaje detallado para los participantes.',
+            );
+        }
+        return;
+    }
+
+    form.titulo = tituloLimpio;
+    form.mensaje = mensajeLimpio;
+
     form.post(guardar.url(props.courseId), {
         preserveScroll: true,
         onSuccess: (page) => {
@@ -137,10 +167,19 @@ function submitAnnouncement(): void {
 }
 
 function deleteAnnouncement(announcementId: number): void {
+    if (deletingId.value !== null) {
+        return;
+    }
+
+    deletingId.value = announcementId;
+
     router.delete(
         eliminar.url({ curso: props.courseId, aviso: announcementId }),
         {
             preserveScroll: true,
+            onFinish: () => {
+                deletingId.value = null;
+            },
         },
     );
 }
@@ -269,6 +308,7 @@ function formatSentAt(iso: string): string {
                                 id="announcement-type"
                                 v-model="form.tipo"
                                 class="flex h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#3484a5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                @change="form.clearErrors('tipo')"
                             >
                                 <option
                                     v-for="opt in typeOptions"
@@ -300,6 +340,7 @@ function formatSentAt(iso: string): string {
                                 maxlength="180"
                                 placeholder="Ej. Recordatorio de Sesión 2 — traer DNI para control de asistencia"
                                 class="h-10 rounded-xl text-xs font-semibold"
+                                @update:model-value="form.clearErrors('titulo')"
                             />
                             <p
                                 v-if="form.errors.titulo"
@@ -324,6 +365,7 @@ function formatSentAt(iso: string): string {
                             maxlength="2000"
                             placeholder="Escriba el detalle del horario, aula, enlace virtual o indicación académica..."
                             class="w-full rounded-xl border border-slate-300 bg-white p-3 text-xs leading-relaxed text-slate-900 focus:border-[#3484a5] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            @input="form.clearErrors('mensaje')"
                         />
                         <p
                             v-if="form.errors.mensaje"
@@ -423,7 +465,8 @@ function formatSentAt(iso: string): string {
                             <button
                                 v-if="canManage"
                                 type="button"
-                                class="inline-flex size-8 min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                                :disabled="deletingId !== null"
+                                class="inline-flex size-8 min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-50 dark:hover:bg-red-950/30"
                                 title="Eliminar del historial"
                                 aria-label="Eliminar aviso"
                                 @click="deleteAnnouncement(item.id)"

@@ -153,6 +153,7 @@ function roleBadge(role?: string) {
                                             </div>
                                             <Link
                                                 :href="panel()"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isCurrentUrl(panel())
@@ -170,6 +171,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/cursos"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isCoursesActive
@@ -187,6 +189,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/horarios"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isSchedulesActive
@@ -204,6 +207,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/certificados"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isCertificatesActive
@@ -224,6 +228,7 @@ function roleBadge(role?: string) {
                                             <Link
                                                 v-if="user?.rol === 'admin'"
                                                 href="/usuarios"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isUsersActive
@@ -241,6 +246,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isHomeActive
@@ -269,6 +275,7 @@ function roleBadge(role?: string) {
                                             </div>
                                             <Link
                                                 href="/"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isHomeActive
@@ -286,6 +293,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/cursos"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isCoursesActive
@@ -303,6 +311,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/horarios"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isSchedulesActive
@@ -320,6 +329,7 @@ function roleBadge(role?: string) {
                                             </Link>
                                             <Link
                                                 href="/certificados"
+                                                prefetch
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
                                                     isCertificatesActive
@@ -449,6 +459,7 @@ function roleBadge(role?: string) {
                 <!-- Logotipo Principal -->
                 <Link
                     :href="user ? panel() : '/'"
+                    prefetch
                     class="flex min-w-0 items-center gap-x-2 overflow-hidden transition-opacity hover:opacity-95"
                 >
                     <AppLogo />
@@ -466,6 +477,7 @@ function roleBadge(role?: string) {
                 >
                     <Link
                         href="/"
+                        prefetch
                         class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isHomeActive
@@ -479,6 +491,7 @@ function roleBadge(role?: string) {
 
                     <Link
                         href="/cursos"
+                        prefetch
                         class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isCoursesActive
@@ -499,6 +512,7 @@ function roleBadge(role?: string) {
 
                     <Link
                         href="/horarios"
+                        prefetch
                         class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isSchedulesActive
@@ -519,6 +533,7 @@ function roleBadge(role?: string) {
 
                     <Link
                         href="/certificados"
+                        prefetch
                         class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isCertificatesActive
@@ -549,6 +564,7 @@ function roleBadge(role?: string) {
                     <!-- Panel -->
                     <Link
                         :href="panel()"
+                        prefetch
                         class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isCurrentUrl(panel())
@@ -597,6 +613,7 @@ function roleBadge(role?: string) {
                             <DropdownMenuItem as-child>
                                 <Link
                                     href="/cursos"
+                                    prefetch
                                     class="flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-sky-50 dark:hover:bg-[#256883]/40"
                                 >
                                     <GraduationCap
@@ -619,6 +636,7 @@ function roleBadge(role?: string) {
                             <DropdownMenuItem as-child>
                                 <Link
                                     href="/horarios"
+                                    prefetch
                                     class="flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-sky-50 dark:hover:bg-[#256883]/40"
                                 >
                                     <Calendar
@@ -641,6 +659,7 @@ function roleBadge(role?: string) {
                             <DropdownMenuItem as-child>
                                 <Link
                                     :href="`${panel.url()}#mis-cursos`"
+                                    prefetch
                                     class="flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-sky-50 dark:hover:bg-[#256883]/40"
                                 >
                                     <BookOpen
@@ -667,6 +686,7 @@ function roleBadge(role?: string) {
                                 <DropdownMenuItem as-child>
                                     <Link
                                         href="/cursos/crear"
+                                        prefetch
                                         class="flex cursor-pointer items-start gap-2.5 rounded-xl bg-sky-50/80 p-2.5 transition-colors hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-[#256883]/70"
                                     >
                                         <PlusCircle
@@ -693,6 +713,7 @@ function roleBadge(role?: string) {
                     <!-- Validar Certificados -->
                     <Link
                         href="/certificados"
+                        prefetch
                         class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"
                         :class="
                             isCertificatesActive
@@ -719,6 +740,7 @@ function roleBadge(role?: string) {
                     <Link
                         v-if="user?.rol === 'admin'"
                         href="/usuarios"
+                        prefetch
                         class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"
                         :class="
                             isUsersActive
@@ -745,6 +767,7 @@ function roleBadge(role?: string) {
                     <!-- Ir al Portal Web -->
                     <Link
                         href="/"
+                        prefetch
                         class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"
                         :class="
                             isHomeActive

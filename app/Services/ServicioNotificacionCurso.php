@@ -283,7 +283,8 @@ class ServicioNotificacionCurso
         }
 
         try {
-            Notification::sendNow([$usuario], $notificacion, ['mail']);
+            // Envío inmediato para que el correo llegue aunque no exista un worker de colas activo.
+            Notification::sendNow([$usuario], $notificacion->soloCorreo(), ['mail']);
         } catch (Throwable $excepcion) {
             Log::warning('Advertencia en envío de correo; la notificación interna ya fue conservada.', [
                 'usuario_id' => $usuario->id,
@@ -295,7 +296,7 @@ class ServicioNotificacionCurso
     private function despacharCorreoBajoDemandaSeguro(string $correo, NotificacionParticipanteCurso $notificacion): void
     {
         try {
-            Notification::route('mail', $correo)->notify($notificacion);
+            Notification::route('mail', $correo)->notifyNow($notificacion);
         } catch (Throwable $excepcion) {
             Log::warning('No se pudo despachar correo bajo demanda.', [
                 'correo' => $correo,

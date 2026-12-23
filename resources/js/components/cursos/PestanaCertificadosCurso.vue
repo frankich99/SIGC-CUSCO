@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import {
     Award,
     Download,
@@ -12,8 +12,11 @@ import {
     Search,
 } from '@lucide/vue';
 import { datosInscripcion } from '@/actions/App/Http/Controllers/ControladorConfiguracionCertificado';
-import DialogoDiplomaCertificado from '@/components/certificados/DialogoDiplomaCertificado.vue';
 import PanelConfiguracionCertificado from '@/components/cursos/PanelConfiguracionCertificado.vue';
+
+const DialogoDiplomaCertificado = defineAsyncComponent(
+    () => import('@/components/certificados/DialogoDiplomaCertificado.vue'),
+);
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +62,13 @@ const activeSubTab = ref<'emision' | 'diseno'>('emision');
 const loadingEnrollmentId = ref<number | null>(null);
 const activePreviewRecord = ref<RegistroCertificado | null>(null);
 const isPreviewDialogOpen = ref(false);
+const hasOpenedPreviewDialog = ref(false);
+
+watch(isPreviewDialogOpen, (open) => {
+    if (open) {
+        hasOpenedPreviewDialog.value = true;
+    }
+});
 
 function buildFallbackConfig(
     course: DetalleCurso,
@@ -200,6 +210,7 @@ async function openDiplomaPreview(
         return;
     }
     activePreviewRecord.value = record;
+    hasOpenedPreviewDialog.value = true;
     isPreviewDialogOpen.value = true;
 }
 
@@ -659,6 +670,7 @@ async function handlePrintDiploma(
 
         <!-- MODAL VISOR INDIVIDUAL PARA PARTICIPANTE -->
         <DialogoDiplomaCertificado
+            v-if="isPreviewDialogOpen || hasOpenedPreviewDialog"
             :open="isPreviewDialogOpen"
             :certificate="activePreviewRecord"
             @update:open="isPreviewDialogOpen = $event"
