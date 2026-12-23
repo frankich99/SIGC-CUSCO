@@ -85,8 +85,12 @@ function handleLogout(): void {
     router.flushAll();
 }
 
+const isAdminRole = computed(
+    () => user.value?.rol === 'superadmin' || user.value?.rol === 'admin',
+);
+
 const canCreateCourse = computed(() => {
-    return user.value?.rol === 'admin' || user.value?.rol === 'docente';
+    return isAdminRole.value || user.value?.rol === 'docente';
 });
 
 function roleBadge(role?: string) {
@@ -226,7 +230,7 @@ function roleBadge(role?: string) {
                                                 >
                                             </Link>
                                             <Link
-                                                v-if="user?.rol === 'admin'"
+                                                v-if="isAdminRole"
                                                 href="/usuarios"
                                                 prefetch
                                                 class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
@@ -736,9 +740,9 @@ function roleBadge(role?: string) {
                         >
                     </Link>
 
-                    <!-- Usuarios y Roles (Solo Admin) -->
+                    <!-- Usuarios y Roles (Solo Admin / SuperAdmin) -->
                     <Link
-                        v-if="user?.rol === 'admin'"
+                        v-if="isAdminRole"
                         href="/usuarios"
                         prefetch
                         class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"

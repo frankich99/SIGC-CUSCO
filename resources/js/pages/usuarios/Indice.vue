@@ -405,26 +405,6 @@ function formatPaginationLink(label: string): {
                     class="flex w-full shrink-0 flex-wrap gap-1 self-start rounded-2xl border border-slate-200 bg-slate-100 p-1 shadow-2xs lg:inline-flex lg:w-auto lg:self-auto dark:border-slate-800 dark:bg-slate-900"
                 >
                     <button
-                        v-if="esSuperAdmin"
-                        type="button"
-                        class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all sm:min-h-9 lg:flex-initial"
-                        :class="
-                            activeTab === 'solicitudes'
-                                ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
-                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                        "
-                        @click="activeTab = 'solicitudes'"
-                    >
-                        <Crown class="size-3.5 shrink-0 text-amber-500" />
-                        <span>Solicitudes</span>
-                        <span
-                            v-if="solicitudesPendientes > 0"
-                            class="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white"
-                        >
-                            {{ solicitudesPendientes }}
-                        </span>
-                    </button>
-                    <button
                         type="button"
                         class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all sm:min-h-9 lg:flex-initial"
                         :class="

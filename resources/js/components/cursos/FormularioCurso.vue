@@ -57,7 +57,10 @@ const props = withDefaults(
 
 const page = usePage();
 const authUser = computed(() => page.props.auth?.user);
-const isAdmin = computed(() => authUser.value?.rol === 'admin');
+const isAdmin = computed(
+    () =>
+        authUser.value?.rol === 'superadmin' || authUser.value?.rol === 'admin',
+);
 const isEdit = computed(() => props.mode === 'edit' && !!props.course);
 
 const defaultDocenteId = computed<number | null>(() => {

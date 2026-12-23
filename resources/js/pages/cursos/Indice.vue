@@ -497,7 +497,8 @@ function formatPaginationLink(label: string): {
                             <Button
                                 v-else-if="
                                     authUser &&
-                                    (authUser.rol === 'admin' ||
+                                    (authUser.rol === 'superadmin' ||
+                                        authUser.rol === 'admin' ||
                                         (authUser.rol === 'docente' &&
                                             course.docente?.id === authUser.id))
                                 "

@@ -116,7 +116,7 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
     {
-        $this->notify(new NotificacionRestablecerContrasena($token));
+        $this->notifyNow(new NotificacionRestablecerContrasena($token));
     }
 
     /**
@@ -128,7 +128,7 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $codigo = app(ServicioCodigoVerificacionCorreo::class)->emitir($this);
 
         try {
-            $this->notify(new NotificacionCodigoVerificacionCorreo($codigo));
+            $this->notifyNow(new NotificacionCodigoVerificacionCorreo($codigo));
         } catch (Throwable $excepcion) {
             Log::error('Fallo al enviar código de verificación de correo.', [
                 'usuario_id' => $this->id,
