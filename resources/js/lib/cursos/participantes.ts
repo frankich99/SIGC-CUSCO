@@ -73,7 +73,9 @@ export function resumirInscripciones<T extends ParticipanteResumible>(
     let sumaAsistencia = 0;
 
     for (const inscripcion of inscripciones) {
-        sumaAsistencia += inscripcion.porcentaje_asistencia || 0;
+        if (inscripcion.estado !== 'cancelado') {
+            sumaAsistencia += inscripcion.porcentaje_asistencia || 0;
+        }
 
         switch (inscripcion.estado) {
             case 'inscrito':
@@ -105,8 +107,8 @@ export function resumirInscripciones<T extends ParticipanteResumible>(
         cantidadCancelados,
         vacantesDisponibles: Math.max(0, capacidad - inscritosActivos),
         asistenciaPromedio:
-            totalInscritos === 0
+            inscritosActivos === 0
                 ? 0
-                : Math.round(sumaAsistencia / totalInscritos),
+                : Math.round(sumaAsistencia / inscritosActivos),
     };
 }

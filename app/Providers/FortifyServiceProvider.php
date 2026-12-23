@@ -8,10 +8,13 @@ use App\Models\Curso;
 use App\Models\Usuario;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -29,28 +32,46 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configurarAcciones();
         $this->configurarVistas();
         $this->configurarLimitadoresTasa();
+        $this->configurarLimitadoresRutasFortify();
         $this->configurarAutenticacion();
     }
 
     private function configurarAutenticacion(): void
     {
-        Fortify::authenticateUsing(function (Request $solicitud) {
-            $identificador = trim((string) $solicitud->input('email', ''));
-            $contrasena = (string) $solicitud->input('password', '');
+        Fortify::authenticateUsing(function (Request $solicitud): ?Usuario {
+            $valorIdentificador = $solicitud->input(Fortify::username(), '');
+            $valorContrasena = $solicitud->input('password', '');
+
+            $identificador = is_string($valorIdentificador) ? mb_strtolower(trim($valorIdentificador)) : '';
+            $contrasena = is_string($valorContrasena) ? $valorContrasena : '';
 
             if ($identificador === '' || $contrasena === '') {
                 return null;
             }
 
-            $usuario = Usuario::where('email', $identificador)
-                ->orWhere('dni', $identificador)
-                ->first();
+            /** @var Usuario|null $usuarioAutenticado */
+            $usuarioAutenticado = (new Timebox)->call(function (Timebox $timebox) use ($identificador, $contrasena): ?Usuario {
+                $usuario = Usuario::query()
+                    ->where('email', $identificador)
+                    ->orWhere('dni', $identificador)
+                    ->first();
 
-            if ($usuario && Hash::check($contrasena, $usuario->password)) {
+                if (! $usuario instanceof Usuario || ! Hash::check($contrasena, $usuario->password)) {
+                    return null;
+                }
+
+                if (Hash::needsRehash($usuario->password)) {
+                    $usuario->forceFill([
+                        'password' => Hash::make($contrasena),
+                    ])->saveQuietly();
+                }
+
+                $timebox->returnEarly();
+
                 return $usuario;
-            }
+            }, 300000);
 
-            return null;
+            return $usuarioAutenticado;
         });
     }
 
@@ -93,20 +114,41 @@ class FortifyServiceProvider extends ServiceProvider
     private function configurarLimitadoresTasa(): void
     {
         RateLimiter::for('two-factor', function (Request $solicitud) {
-            return Limit::perMinute(5)->by($solicitud->session()->get('login.id'));
+            return Limit::perMinute(5)->by((string) ($solicitud->session()->get('login.id') ?: $solicitud->ip()));
         });
 
-        RateLimiter::for('login', function (Request $solicitud) {
-            $identificador = trim((string) $solicitud->input(Fortify::username(), ''));
-            $clave = Str::transliterate(Str::lower($identificador).'|'.$solicitud->ip());
+        RateLimiter::for('login', function (Request $solicitud): array {
+            $valorIdentificador = $solicitud->input(Fortify::username(), '');
+            $identificador = is_string($valorIdentificador) ? trim($valorIdentificador) : '';
+            $ip = (string) $solicitud->ip();
+            $clave = Str::transliterate(Str::lower($identificador).'|'.$ip);
 
-            return Limit::perMinute(5)->by($clave);
+            return [
+                Limit::perMinute(5)->by($clave),
+                Limit::perMinute(20)->by('login-ip|'.$ip),
+            ];
+        });
+
+        RateLimiter::for('password-confirm', function (Request $solicitud): Limit {
+            $usuarioId = (string) ($solicitud->user()?->getAuthIdentifier() ?? 'invitado');
+
+            return Limit::perMinute(6)->by('password-confirm|'.$usuarioId.'|'.(string) $solicitud->ip());
+        });
+
+        RateLimiter::for('forgot-password', function (Request $solicitud): Limit {
+            $valorCorreo = $solicitud->input(Fortify::email(), '');
+            $correo = is_string($valorCorreo) ? mb_strtolower(trim($valorCorreo)) : '';
+
+            return Limit::perMinute(5)->by('forgot-password|'.(string) $solicitud->ip().'|'.$correo);
         });
 
         RateLimiter::for('passkeys', function (Request $solicitud) {
-            return Limit::perMinute(10)->by(
-                ($solicitud->input('credential.id') ?: $solicitud->session()->getId()).'|'.$solicitud->ip(),
-            );
+            $credencialId = $solicitud->input('credential.id');
+            $claveCredencial = is_string($credencialId) && $credencialId !== ''
+                ? $credencialId
+                : $solicitud->session()->getId();
+
+            return Limit::perMinute(10)->by($claveCredencial.'|'.$solicitud->ip());
         });
 
         RateLimiter::for('inscripcion-publica', function (Request $solicitud) {
@@ -123,6 +165,35 @@ class FortifyServiceProvider extends ServiceProvider
                 Limit::perMinute(15)->by((string) $solicitud->ip()),
                 Limit::perHour(60)->by('dni-hora|'.(string) $solicitud->ip()),
             ];
+        });
+    }
+
+    private function configurarLimitadoresRutasFortify(): void
+    {
+        $this->app->booted(function (): void {
+            $rutas = Route::getRoutes();
+
+            if ($rutas instanceof RouteCollection) {
+                $rutas->refreshNameLookups();
+            }
+
+            $limitaciones = [
+                'password.confirm.store' => 'throttle:password-confirm',
+                'password.email' => 'throttle:forgot-password',
+                'passkey.destroy' => 'throttle:passkeys',
+            ];
+
+            foreach ($limitaciones as $nombreRuta => $middleware) {
+                $ruta = $rutas->getByName($nombreRuta);
+
+                if ($ruta !== null) {
+                    $actuales = (array) ($ruta->action['middleware'] ?? []);
+
+                    if (! in_array($middleware, $actuales, true)) {
+                        $ruta->middleware($middleware);
+                    }
+                }
+            }
         });
     }
 }

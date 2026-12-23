@@ -11,7 +11,6 @@ export type ValorEstadoInscripcion =
     | 'en_curso'
     | 'aprobado'
     | 'reprobado'
-    | 'desaprobado'
     | 'cancelado';
 
 export type ValorEstadoAsistencia =

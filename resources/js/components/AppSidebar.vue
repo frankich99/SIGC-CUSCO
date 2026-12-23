@@ -23,7 +23,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { panel } from '@/routes';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -33,7 +33,7 @@ const mainNavItems = computed<NavItem[]>(() => {
     const items: NavItem[] = [
         {
             title: 'Panel Principal',
-            href: dashboard(),
+            href: panel(),
             icon: LayoutGrid,
         },
         {
@@ -84,7 +84,7 @@ const footerNavItems: NavItem[] = [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                        <Link :href="panel()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

@@ -60,7 +60,6 @@ defineProps<{
                     name="email"
                     required
                     v-focus
-                    :tabindex="1"
                     autocomplete="username"
                     placeholder="correo@ejemplo.com o DNI"
                     class="text-xs font-medium text-slate-900 dark:text-slate-100"
@@ -80,7 +79,6 @@ defineProps<{
                         v-if="canResetPassword"
                         :href="request()"
                         class="text-xs font-bold text-[#3484a5] hover:underline dark:text-[#88c0d7]"
-                        :tabindex="5"
                     >
                         ¿Olvidaste tu contraseña?
                     </TextLink>
@@ -89,7 +87,6 @@ defineProps<{
                     id="password"
                     name="password"
                     required
-                    :tabindex="2"
                     autocomplete="current-password"
                     placeholder="••••••••"
                     class="text-xs text-slate-900 dark:text-slate-100"
@@ -102,7 +99,7 @@ defineProps<{
                     for="remember"
                     class="flex cursor-pointer items-center space-x-2 text-xs font-semibold text-slate-700 dark:text-slate-300"
                 >
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
+                    <Checkbox id="remember" name="remember" />
                     <span>Recordar mi sesión</span>
                 </Label>
             </div>
@@ -110,7 +107,6 @@ defineProps<{
             <Button
                 type="submit"
                 class="mt-2 h-10 w-full cursor-pointer bg-[#3484a5] text-xs font-bold text-white shadow-xs hover:bg-[#256883]"
-                :tabindex="4"
                 :disabled="processing"
                 data-test="login-button"
             >
@@ -126,7 +122,6 @@ defineProps<{
             ¿No tienes una cuenta aún?
             <TextLink
                 :href="register()"
-                :tabindex="5"
                 class="ml-1 font-bold text-[#3484a5] hover:underline dark:text-[#88c0d7]"
             >
                 Regístrate aquí

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\NormalizarCredencialesAuth;
 use Laravel\Fortify\Features;
 
 return [
@@ -101,7 +102,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', NormalizarCredencialesAuth::class],
 
     /*
     |--------------------------------------------------------------------------
@@ -143,9 +144,9 @@ return [
     */
 
     'passkeys' => [
-        'relying_party_id' => parse_url(config('app.url'), PHP_URL_HOST),
-        'allowed_origins' => [config('app.url')],
-        'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
+        'relying_party_id' => parse_url((string) config('app.url', ''), PHP_URL_HOST) ?: null,
+        'allowed_origins' => array_filter([rtrim((string) config('app.url', ''), '/')]),
+        'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET') ?: config('app.key'),
         'timeout' => 60000,
     ],
 

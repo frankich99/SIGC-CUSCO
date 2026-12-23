@@ -230,7 +230,12 @@ class ServicioPermanenciaAsistencia
                     $this->metodoPorOrigen($origen),
                     $registradoPor,
                     $instante,
-                    ['minutos_presente' => $minutos],
+                    [
+                        'hora_entrada' => $marcaEntrada->marcado_en,
+                        'hora_salida' => Carbon::instance($instante),
+                        'minutos_presente' => $minutos,
+                        'minutos_asistidos' => $minutos,
+                    ],
                 );
                 $actualizoExistente = $registro !== null;
             } elseif ($registroExistente->estado === 'sin_salida') {
@@ -239,6 +244,7 @@ class ServicioPermanenciaAsistencia
                     'metodo' => $this->metodoPorOrigen($origen),
                     'minutos_presente' => $minutos,
                     'minutos_asistidos' => $minutos,
+                    'hora_entrada' => $registroExistente->hora_entrada ?? $marcaEntrada->marcado_en,
                     'hora_salida' => Carbon::instance($instante),
                     'registrado_en' => Carbon::instance($instante),
                     'registrado_por' => $registradoPor,
@@ -363,7 +369,12 @@ class ServicioPermanenciaAsistencia
                 $this->metodoPorOrigen($entrada->origen),
                 $cerradoPor,
                 now(),
-                ['minutos_presente' => 0],
+                [
+                    'hora_entrada' => $entrada->marcado_en,
+                    'hora_salida' => null,
+                    'minutos_presente' => 0,
+                    'minutos_asistidos' => 0,
+                ],
             );
 
             if ($registro !== null) {
@@ -419,6 +430,9 @@ class ServicioPermanenciaAsistencia
 
             $inscripcion->update([
                 'sesiones_asistidas' => $this->servicioAsistencia->recalcular($inscripcion),
+                'estado' => $inscripcion->estado === EstadoInscripcion::Inscrito->value
+                    ? EstadoInscripcion::EnCurso->value
+                    : $inscripcion->estado,
             ]);
 
             Log::info('Bitácora de asistencia: justificación de sesión sin salida', [

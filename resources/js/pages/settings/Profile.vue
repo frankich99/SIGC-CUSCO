@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
-import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
@@ -9,6 +8,7 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { soloDigitos } from '@/lib/formateadores';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
@@ -25,6 +25,28 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const emailInput = ref(user.value.email ?? '');
+const dniInput = ref(user.value.dni ?? '');
+
+watch(
+    () => user.value.email,
+    (nuevoCorreo) => {
+        emailInput.value = nuevoCorreo ?? '';
+    },
+);
+
+watch(
+    () => user.value.dni,
+    (nuevoDni) => {
+        dniInput.value = nuevoDni ?? '';
+    },
+);
+
+const correoModificado = computed(
+    () =>
+        emailInput.value.trim().toLowerCase() !==
+        (user.value.email ?? '').trim().toLowerCase(),
+);
 </script>
 
 <template>
@@ -73,11 +95,26 @@ const user = computed(() => page.props.auth.user);
                         type="email"
                         class="h-10 text-xs font-semibold"
                         name="email"
-                        :default-value="user.email"
+                        v-model="emailInput"
                         required
                         autocomplete="username"
                         placeholder="correo@ejemplo.com"
                     />
+                    <p
+                        v-if="page.props.mustVerifyEmail && correoModificado"
+                        class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                    >
+                        Al cambiar tu correo electrónico deberás volver a
+                        verificarlo antes de acceder a todas las funciones del
+                        sistema.
+                    </p>
+                    <p
+                        v-else-if="page.props.mustVerifyEmail"
+                        class="text-[11px] text-slate-500 dark:text-slate-400"
+                    >
+                        Si cambias tu correo electrónico, será necesario volver
+                        a verificarlo.
+                    </p>
                     <InputError class="mt-1" :message="errors.email" />
                 </div>
 
@@ -93,7 +130,10 @@ const user = computed(() => page.props.auth.user);
                         pattern="[0-9]{8}"
                         class="h-10 font-mono text-xs font-semibold"
                         name="dni"
-                        :default-value="user.dni ?? ''"
+                        :model-value="dniInput"
+                        @update:model-value="
+                            (val) => (dniInput = soloDigitos(String(val), 8))
+                        "
                         placeholder="Ej: 71234567 (8 dígitos)"
                     />
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">

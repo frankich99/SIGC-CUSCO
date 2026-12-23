@@ -23,6 +23,15 @@ class InscripcionFactory extends Factory
             'curso_id' => Curso::factory(),
             'usuario_id' => null,
             'dni' => fake()->unique()->numerify('########'),
+            'codigo_credencial' => static function (array $atributos): string {
+                $cursoId = $atributos['curso_id'] ?? 0;
+                $dni = $atributos['dni'] ?? null;
+
+                return Inscripcion::generarCodigoCredencial(
+                    is_numeric($cursoId) ? (int) $cursoId : 0,
+                    is_string($dni) ? $dni : null,
+                );
+            },
             'nombres' => mb_strtoupper(fake()->firstName()),
             'paterno' => mb_strtoupper(fake()->lastName()),
             'materno' => mb_strtoupper(fake()->lastName()),

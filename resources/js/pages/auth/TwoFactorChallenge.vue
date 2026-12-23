@@ -9,6 +9,8 @@ import {
     InputOTPGroup,
     InputOTPSlot,
 } from '@/components/ui/input-otp';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/two-factor/login';
 import type { TwoFactorConfigContent } from '@/types';
 
@@ -82,9 +84,14 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     </div>
                     <InputError :message="errors.code" />
                 </div>
-                <Button type="submit" class="w-full" :disabled="processing"
-                    >Continuar</Button
+                <Button
+                    type="submit"
+                    class="w-full"
+                    :disabled="processing || code.length < 6"
                 >
+                    <Spinner v-if="processing" />
+                    Continuar
+                </Button>
                 <div class="text-center text-sm text-muted-foreground">
                     <span>o puedes </span>
                     <button
@@ -105,17 +112,23 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                 reset-on-error
                 #default="{ errors, processing, clearErrors }"
             >
-                <Input
-                    name="recovery_code"
-                    type="text"
-                    placeholder="Ingresa tu código de recuperación"
-                    v-focus
-                    required
-                />
+                <div class="grid gap-1.5">
+                    <Label for="recovery_code">Código de recuperación</Label>
+                    <Input
+                        id="recovery_code"
+                        name="recovery_code"
+                        type="text"
+                        autocomplete="one-time-code"
+                        placeholder="Ingresa tu código de recuperación"
+                        v-focus
+                        required
+                    />
+                </div>
                 <InputError :message="errors.recovery_code" />
-                <Button type="submit" class="w-full" :disabled="processing"
-                    >Continuar</Button
-                >
+                <Button type="submit" class="w-full" :disabled="processing">
+                    <Spinner v-if="processing" />
+                    Continuar
+                </Button>
 
                 <div class="text-center text-sm text-muted-foreground">
                     <span>o puedes </span>

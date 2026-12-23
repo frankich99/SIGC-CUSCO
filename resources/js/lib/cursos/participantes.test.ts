@@ -174,8 +174,8 @@ describe('resumirInscripciones', () => {
         expect(resumen.cantidadCancelados).toBe(1);
         // 4 activos (5 totales - 1 cancelado), capacidad 6 => 2 vacantes disponibles
         expect(resumen.vacantesDisponibles).toBe(2);
-        // (80 + 90 + 100 + 40 + 0) / 5 = 62
-        expect(resumen.asistenciaPromedio).toBe(62);
+        // Solo activos: (80 + 90 + 100 + 40) / 4 = 77.5 => 78
+        expect(resumen.asistenciaPromedio).toBe(78);
     });
 
     it('no permite vacantes negativas cuando los inscritos activos superan la capacidad', () => {

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
 import {
     Award,
     Download,
@@ -477,13 +476,14 @@ async function handlePrintDiploma(
                                     variant="ghost"
                                     class="min-h-9 text-xs font-bold text-[#3484a5]"
                                 >
-                                    <Link
+                                    <a
                                         :href="`/certificados?codigo=${encodeURIComponent(enrollment.codigo_certificado)}`"
                                         target="_blank"
+                                        rel="noopener noreferrer"
                                     >
                                         <ExternalLink class="mr-1 size-3.5" />
                                         Portal
-                                    </Link>
+                                    </a>
                                 </Button>
                             </div>
                         </div>
@@ -616,15 +616,16 @@ async function handlePrintDiploma(
                                                 variant="ghost"
                                                 class="h-8 text-xs font-bold text-[#3484a5]"
                                             >
-                                                <Link
+                                                <a
                                                     :href="`/certificados?codigo=${encodeURIComponent(enrollment.codigo_certificado)}`"
                                                     target="_blank"
+                                                    rel="noopener noreferrer"
                                                 >
                                                     <ExternalLink
                                                         class="mr-1 size-3.5"
                                                     />
                                                     Verificar
-                                                </Link>
+                                                </a>
                                             </Button>
                                         </div>
                                         <span

@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useBranding } from '@/composables/useBranding';
+import { urlRecursoSeguro } from '@/lib/sanitizar';
 
 const { systemName, institutionName, logoUrl } = useBranding();
+
+const safeLogoUrl = computed(
+    () => urlRecursoSeguro(logoUrl.value) ?? '/images/mdsj/escudo_sm.webp',
+);
 </script>
 
 <template>
@@ -10,7 +16,7 @@ const { systemName, institutionName, logoUrl } = useBranding();
             class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-xs ring-1 ring-slate-950/15 transition-transform hover:scale-105 sm:size-10 dark:bg-slate-900 dark:ring-white/20"
         >
             <img
-                :src="logoUrl"
+                :src="safeLogoUrl"
                 :alt="systemName"
                 class="size-full object-contain"
                 width="40"
@@ -25,7 +31,7 @@ const { systemName, institutionName, logoUrl } = useBranding();
                 {{ systemName }}
             </span>
             <span
-                class="hidden max-w-[150px] truncate text-[9px] font-extrabold tracking-wider uppercase min-[440px]:block sm:max-w-xs sm:text-[10px] md:max-w-sm lg:max-w-none"
+                class="hidden max-w-[150px] truncate text-[9px] font-extrabold tracking-wider uppercase min-[440px]:block sm:max-w-xs sm:text-[10px] md:max-w-sm lg:max-w-[130px] xl:max-w-[210px]"
                 :style="{ color: 'var(--institutional, #3484a5)' }"
             >
                 {{ institutionName }}

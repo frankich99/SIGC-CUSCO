@@ -20,10 +20,14 @@ class ControladorVerificacionCertificado extends Controller
      */
     public function portal(Request $solicitud): InertiaResponse
     {
+        $dniCrudo = $solicitud->query('dni', '');
+        $codigoCrudo = $solicitud->query('codigo', $solicitud->query('code', ''));
+        $firmaCruda = $solicitud->query('sig', '');
+
         return Inertia::render('certificados/Indice', [
-            'dni_inicial' => (string) $solicitud->query('dni', ''),
-            'codigo_inicial' => (string) $solicitud->query('codigo', $solicitud->query('code', '')),
-            'firma_inicial' => (string) $solicitud->query('sig', ''),
+            'dni_inicial' => is_string($dniCrudo) ? trim($dniCrudo) : '',
+            'codigo_inicial' => is_string($codigoCrudo) ? trim($codigoCrudo) : '',
+            'firma_inicial' => is_string($firmaCruda) ? trim($firmaCruda) : '',
         ]);
     }
 
@@ -32,7 +36,8 @@ class ControladorVerificacionCertificado extends Controller
      */
     public function redireccionVerificar(Request $solicitud, string $codigo): RedirectResponse
     {
-        $firma = trim((string) $solicitud->query('sig', ''));
+        $firmaCruda = $solicitud->query('sig', '');
+        $firma = is_string($firmaCruda) ? trim($firmaCruda) : '';
 
         return redirect()->route('certificados.indice', array_filter([
             'codigo' => $codigo,
@@ -45,9 +50,13 @@ class ControladorVerificacionCertificado extends Controller
      */
     public function consultar(Request $solicitud): JsonResponse
     {
-        $dni = trim((string) $solicitud->query('dni', ''));
-        $codigo = trim((string) $solicitud->query('codigo', $solicitud->query('code', '')));
-        $firmaQr = trim((string) $solicitud->query('sig', ''));
+        $dniCrudo = $solicitud->query('dni', '');
+        $codigoCrudo = $solicitud->query('codigo', $solicitud->query('code', ''));
+        $firmaCruda = $solicitud->query('sig', '');
+
+        $dni = is_string($dniCrudo) ? trim($dniCrudo) : '';
+        $codigo = is_string($codigoCrudo) ? trim($codigoCrudo) : '';
+        $firmaQr = is_string($firmaCruda) ? trim($firmaCruda) : '';
 
         if (! empty($codigo)) {
             $unica = Inscripcion::with(['curso.docente:id,name,paterno,materno', 'curso.configuracionCertificado', 'curso.materiales'])
@@ -88,15 +97,23 @@ class ControladorVerificacionCertificado extends Controller
 
             $usuario = $solicitud->user();
             $esPersonalCurso = $usuario instanceof Usuario
+                && $usuario->hasVerifiedEmail()
                 && ($usuario->esAdmin() || ($usuario->esDocente() && $unica->curso->docente_id === $usuario->id));
-            $esDueno = $usuario instanceof Usuario && $unica->usuario_id === $usuario->id;
+            $esDueno = $usuario instanceof Usuario
+                && $usuario->hasVerifiedEmail()
+                && $unica->usuario_id === $usuario->id;
             $puedeVerSensibles = $esPersonalCurso || $esDueno;
 
             $configuracion = $unica->curso->configuracionCertificado;
             $mostrarDniConfigurado = $configuracion ? $configuracion->mostrar_dni_alumno : true;
             $ocultarDni = ! $puedeVerSensibles || ! $mostrarDniConfigurado;
 
-            $datosCertificado = ServicioCertificado::obtenerDatosCertificado($unica, $puedeVerSensibles, $ocultarDni);
+            $datosCertificado = ServicioCertificado::obtenerDatosCertificado(
+                $unica,
+                $puedeVerSensibles,
+                $ocultarDni,
+                $puedeVerSensibles || $firmaQrValida === true,
+            );
             if (! $puedeVerSensibles) {
                 $datosCertificado['firma_qr'] = '';
             }
@@ -147,12 +164,23 @@ class ControladorVerificacionCertificado extends Controller
             'dni' => $dni,
             'nombre_estudiante' => $inscripciones->first()?->nombre_completo,
             'registros' => $inscripciones->map(function (Inscripcion $inscripcion) use ($usuario): array {
-                $puedeVerSensibles = $usuario instanceof Usuario && (
-                    $usuario->esAdmin()
-                    || ($usuario->esDocente() && $inscripcion->curso->docente_id === $usuario->id)
-                    || $inscripcion->usuario_id === $usuario->id
+                $puedeVerSensibles = $usuario instanceof Usuario
+                    && $usuario->hasVerifiedEmail()
+                    && (
+                        $usuario->esAdmin()
+                        || ($usuario->esDocente() && $inscripcion->curso->docente_id === $usuario->id)
+                        || $inscripcion->usuario_id === $usuario->id
+                    );
+                $configuracion = $inscripcion->curso->configuracionCertificado;
+                $mostrarDniConfigurado = $configuracion ? $configuracion->mostrar_dni_alumno : true;
+                $ocultarDni = ! $puedeVerSensibles || ! $mostrarDniConfigurado;
+
+                $datos = ServicioCertificado::obtenerDatosCertificado(
+                    $inscripcion,
+                    $puedeVerSensibles,
+                    $ocultarDni,
+                    $puedeVerSensibles,
                 );
-                $datos = ServicioCertificado::obtenerDatosCertificado($inscripcion, $puedeVerSensibles);
                 if (! $puedeVerSensibles) {
                     $datos['firma_qr'] = '';
                 }
@@ -205,6 +233,7 @@ class ControladorVerificacionCertificado extends Controller
             'firma_valida' => $firmaValida,
             'hash_coincide' => $hashCoincide,
             'codigo_certificado' => $inscripcion->codigo_certificado,
+            'hash_certificado' => $verificado ? $inscripcion->hash_certificado : null,
             'codigo_curso' => $inscripcion->curso->codigo,
             'nombre_estudiante' => $inscripcion->nombre_completo,
             'titulo_curso' => $inscripcion->curso->titulo,

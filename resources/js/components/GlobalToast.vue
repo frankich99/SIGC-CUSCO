@@ -245,6 +245,7 @@ function progressBarColor(icon: string) {
                     <!-- Botón cerrar discreto -->
                     <button
                         type="button"
+                        aria-label="Cerrar notificación"
                         class="cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-slate-200"
                         title="Cerrar notificación"
                         @click="removeToast(currentToast.id)"

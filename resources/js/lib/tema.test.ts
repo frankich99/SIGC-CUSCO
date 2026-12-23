@@ -47,7 +47,6 @@ describe('insignias de estado y rol del tema institucional', () => {
             ['en_curso', 'En Curso', INSIGNIAS_TEMA.en_curso],
             ['inscrito', 'Inscrito', INSIGNIAS_TEMA.inscrito],
             ['reprobado', 'Reprobado', INSIGNIAS_TEMA.reprobado],
-            ['desaprobado', 'Reprobado', INSIGNIAS_TEMA.reprobado],
             ['cancelado', 'Cancelado', INSIGNIAS_TEMA.cancelado],
         ])(
             'devuelve etiqueta y clase correcta para "%s"',

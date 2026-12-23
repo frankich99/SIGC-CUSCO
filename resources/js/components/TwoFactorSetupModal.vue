@@ -112,7 +112,7 @@ watch(
 
 <template>
     <Dialog :open="isOpen" @update:open="isOpen = $event">
-        <DialogContent class="sm:max-w-md">
+        <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
             <DialogHeader class="flex items-center justify-center">
                 <div
                     class="mb-3 w-auto rounded-full border border-border bg-card p-0.5 shadow-sm"
@@ -159,7 +159,7 @@ watch(
                             class="relative mx-auto flex max-w-md items-center overflow-hidden"
                         >
                             <div
-                                class="relative mx-auto aspect-square w-64 overflow-hidden rounded-lg border border-border"
+                                class="relative mx-auto aspect-square w-full max-w-[240px] overflow-hidden rounded-lg border border-border"
                             >
                                 <div
                                     v-if="!qrCodeSvg"
@@ -169,11 +169,11 @@ watch(
                                 </div>
                                 <div
                                     v-else
-                                    class="relative z-10 overflow-hidden border p-5"
+                                    class="relative z-10 overflow-hidden border p-3 sm:p-5"
                                 >
                                     <div
                                         v-html="qrCodeSvg"
-                                        class="flex aspect-square size-full items-center justify-center"
+                                        class="flex aspect-square size-full items-center justify-center [&>svg]:h-auto [&>svg]:w-full"
                                         :style="{
                                             filter:
                                                 resolvedAppearance === 'dark'
@@ -222,6 +222,12 @@ watch(
                                         class="h-full w-full bg-background p-3 text-foreground"
                                     />
                                     <button
+                                        type="button"
+                                        :aria-label="
+                                            copied
+                                                ? 'Clave copiada'
+                                                : 'Copiar clave de configuración'
+                                        "
                                         @click="copy(manualSetupKey || '')"
                                         class="relative block h-auto border-l border-border px-3 hover:bg-muted"
                                     >

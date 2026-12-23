@@ -88,6 +88,9 @@ export function initializeTheme(): void {
 }
 
 const appearance = ref<Appearance>('system');
+const systemPrefersDark = ref<boolean>(false);
+const isHydrated = ref<boolean>(false);
+let isSystemListenerAttached = false;
 
 export function useAppearance(): UseAppearanceReturn {
     onMounted(() => {
@@ -98,11 +101,29 @@ export function useAppearance(): UseAppearanceReturn {
         if (savedAppearance) {
             appearance.value = savedAppearance;
         }
+
+        const mq = mediaQuery();
+        if (mq) {
+            systemPrefersDark.value = mq.matches;
+            if (!isSystemListenerAttached) {
+                isSystemListenerAttached = true;
+                mq.addEventListener('change', (event) => {
+                    systemPrefersDark.value = event.matches;
+                });
+            }
+        }
+
+        // Marcar hidratado después de montar evita desajustes SSR/CSR en controles como ThemeToggle
+        isHydrated.value = true;
     });
 
     const resolvedAppearance = computed<ResolvedAppearance>(() => {
+        if (!isHydrated.value) {
+            return 'light';
+        }
+
         if (appearance.value === 'system') {
-            return prefersDark() ? 'dark' : 'light';
+            return systemPrefersDark.value ? 'dark' : 'light';
         }
 
         return appearance.value;
@@ -110,6 +131,10 @@ export function useAppearance(): UseAppearanceReturn {
 
     function updateAppearance(value: Appearance) {
         appearance.value = value;
+
+        if (value === 'system') {
+            systemPrefersDark.value = prefersDark();
+        }
 
         // Store in localStorage for client-side persistence...
         localStorage.setItem('appearance', value);

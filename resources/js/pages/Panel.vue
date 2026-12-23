@@ -63,6 +63,8 @@ import type {
     ElementoInscripcionPanel,
 } from '@/types/cursos';
 
+const currentYear = new Date().getFullYear();
+
 const { systemName, institutionName, primaryColor } = useBranding();
 
 const props = defineProps<{
@@ -165,6 +167,13 @@ const isStudentOrParticipant = computed(() => {
     );
 });
 
+const canToggleDashboardView = computed(() => {
+    return (
+        user.value?.rol === 'admin' ||
+        (isOrganizerOrTeacher.value && studentEnrollments.value.length > 0)
+    );
+});
+
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Panel Principal',
@@ -172,9 +181,25 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-// Active view toggle when admin has both views or user is enrolled
+// Active view toggle when admin has both views or enrolled docente has student enrollments
+function resolveInitialDashboardTab(): 'organizador' | 'participante' {
+    if (user.value?.rol === 'participante') {
+        return 'participante';
+    }
+    if (typeof window !== 'undefined' && canToggleDashboardView.value) {
+        const params = new URLSearchParams(window.location.search);
+        if (
+            params.get('tab') === 'participante' ||
+            window.location.hash === '#mis-cursos'
+        ) {
+            return 'participante';
+        }
+    }
+    return 'organizador';
+}
+
 const activeDashboardTab = ref<'organizador' | 'participante'>(
-    user.value?.rol === 'participante' ? 'participante' : 'organizador',
+    resolveInitialDashboardTab(),
 );
 
 // Modals
@@ -327,9 +352,9 @@ function enrollmentStatusBadge(status: string) {
                     </div>
                 </div>
 
-                <!-- Selector de Vista para Administradores -->
+                <!-- Selector de Vista para Administradores y Docentes con matrículas -->
                 <div
-                    v-if="user?.rol === 'admin'"
+                    v-if="canToggleDashboardView"
                     class="relative z-10 mt-6 flex flex-wrap items-center gap-2 border-t border-white/20 pt-4"
                 >
                     <span class="mr-2 text-xs font-bold text-sky-200"
@@ -368,7 +393,7 @@ function enrollmentStatusBadge(status: string) {
             <div
                 v-if="
                     isOrganizerOrTeacher &&
-                    (user?.rol !== 'admin' ||
+                    (!canToggleDashboardView ||
                         activeDashboardTab === 'organizador')
                 "
                 class="space-y-8"
@@ -549,6 +574,15 @@ function enrollmentStatusBadge(status: string) {
                                 Concluidos:
                                 {{ reportMetrics.coursesByStatus.concluido }}
                             </span>
+                            <span
+                                v-if="
+                                    reportMetrics.coursesByStatus.cancelado > 0
+                                "
+                                class="rounded-full bg-rose-100 px-2.5 py-0.5 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                            >
+                                Cancelados:
+                                {{ reportMetrics.coursesByStatus.cancelado }}
+                            </span>
                         </div>
                     </div>
 
@@ -703,7 +737,7 @@ function enrollmentStatusBadge(status: string) {
                                 >
                                     <TrendingUp class="size-5 text-[#3484a5]" />
                                     Tablero de Control del Plan de Desarrollo de
-                                    Personas (PDP 2026)
+                                    Personas (PDP {{ currentYear }})
                                 </h3>
                             </div>
                             <p
@@ -773,7 +807,7 @@ function enrollmentStatusBadge(status: string) {
                                 <span
                                     class="text-xl font-black text-emerald-700 dark:text-emerald-400"
                                 >
-                                    S/.
+                                    S/
                                     {{
                                         pdpMetrics.budgetExecuted.toLocaleString(
                                             'es-PE',
@@ -784,7 +818,7 @@ function enrollmentStatusBadge(status: string) {
                                 <span
                                     class="text-[11px] font-medium text-slate-500"
                                 >
-                                    de S/.
+                                    de S/
                                     {{
                                         pdpMetrics.budgetAllocated.toLocaleString(
                                             'es-PE',
@@ -908,7 +942,7 @@ function enrollmentStatusBadge(status: string) {
                             as-child
                             variant="outline"
                             size="sm"
-                            class="border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5]"
+                            class="border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                         >
                             <Link href="/cursos">Ver Catálogo General →</Link>
                         </Button>
@@ -917,10 +951,10 @@ function enrollmentStatusBadge(status: string) {
                     <!-- Estado Vacío -->
                     <div
                         v-if="taughtCourses.length === 0"
-                        class="space-y-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 text-center dark:bg-slate-900"
+                        class="space-y-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900"
                     >
                         <div
-                            class="mx-auto flex size-16 items-center justify-center rounded-full bg-sky-100 text-[#296d88]"
+                            class="mx-auto flex size-16 items-center justify-center rounded-full bg-sky-100 text-[#296d88] dark:bg-[#153542] dark:text-sky-300"
                         >
                             <BookOpen class="size-8" />
                         </div>
@@ -930,7 +964,7 @@ function enrollmentStatusBadge(status: string) {
                             No tienes cursos asignados actualmente
                         </h3>
                         <p
-                            class="mx-auto max-w-md text-xs font-medium text-slate-600"
+                            class="mx-auto max-w-md text-xs font-medium text-slate-600 dark:text-slate-400"
                         >
                             Cuando seas asignado a un curso o registres uno
                             nuevo como administrador o docente, aparecerá en
@@ -1216,10 +1250,10 @@ function enrollmentStatusBadge(status: string) {
                     <!-- Estado Vacío -->
                     <div
                         v-if="studentEnrollments.length === 0"
-                        class="space-y-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 text-center dark:bg-slate-900"
+                        class="space-y-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900"
                     >
                         <div
-                            class="mx-auto flex size-16 items-center justify-center rounded-full bg-sky-100 text-[#296d88]"
+                            class="mx-auto flex size-16 items-center justify-center rounded-full bg-sky-100 text-[#296d88] dark:bg-[#153542] dark:text-sky-300"
                         >
                             <GraduationCap class="size-8" />
                         </div>
@@ -1229,7 +1263,7 @@ function enrollmentStatusBadge(status: string) {
                             Aún no estás matriculado en ninguna capacitación
                         </h3>
                         <p
-                            class="mx-auto max-w-sm text-xs font-medium text-slate-600"
+                            class="mx-auto max-w-sm text-xs font-medium text-slate-600 dark:text-slate-400"
                         >
                             Explora los cursos abiertos disponibles en la parte
                             inferior e inscríbete con un solo clic.
@@ -1348,7 +1382,7 @@ function enrollmentStatusBadge(status: string) {
                                         }}</span>
                                     </div>
                                 </div>
-                                <!-- Barra de Asistencia Oficial (Mínimo 75%) -->
+                                <!-- Barra de Asistencia Oficial -->
                                 <div
                                     class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
                                 >
@@ -1377,7 +1411,7 @@ function enrollmentStatusBadge(status: string) {
                                         <div
                                             class="h-2 rounded-full bg-[#296d88] transition-all duration-500"
                                             :style="{
-                                                width: `${Math.min(100, Math.round(((item.sesiones_asistidas || 0) / (item.curso?.total_sesiones || 4)) * 100))}%`,
+                                                width: `${Math.min(100, item.porcentaje_asistencia ?? 0)}%`,
                                             }"
                                         />
                                     </div>
@@ -1386,12 +1420,21 @@ function enrollmentStatusBadge(status: string) {
                                     >
                                         <span
                                             >Meta para certificar:
-                                            <strong>75%</strong></span
+                                            <strong
+                                                >{{
+                                                    item.curso
+                                                        ?.porcentaje_asistencia_minima ??
+                                                    75
+                                                }}%</strong
+                                            ></span
                                         >
                                         <span
                                             v-if="
                                                 (item.porcentaje_asistencia ||
-                                                    0) >= 75
+                                                    0) >=
+                                                (item.curso
+                                                    ?.porcentaje_asistencia_minima ??
+                                                    75)
                                             "
                                             class="font-bold text-emerald-700 dark:text-emerald-400"
                                             >✓ Cumple requisito</span
@@ -1424,7 +1467,7 @@ function enrollmentStatusBadge(status: string) {
                                         >
                                             {{
                                                 Number(item.nota_final).toFixed(
-                                                    1,
+                                                    2,
                                                 )
                                             }}
                                             / 20
@@ -1492,7 +1535,7 @@ function enrollmentStatusBadge(status: string) {
                                     as-child
                                     size="sm"
                                     variant="outline"
-                                    class="h-9 min-w-[110px] flex-1 border-amber-500 bg-amber-50 text-xs font-black text-amber-950 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-200"
+                                    class="h-9 min-w-[110px] flex-1 border-amber-500 bg-amber-50 text-xs font-black text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
                                 >
                                     <a
                                         :href="`/certificados?codigo=${encodeURIComponent(item.codigo_certificado)}`"
@@ -1514,7 +1557,9 @@ function enrollmentStatusBadge(status: string) {
                     id="cursos-abiertos"
                     class="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800"
                 >
-                    <div class="flex items-center justify-between">
+                    <div
+                        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
                         <div>
                             <h2
                                 class="flex items-center gap-2 text-xl font-black tracking-tight text-slate-950 dark:text-white"
@@ -1533,7 +1578,7 @@ function enrollmentStatusBadge(status: string) {
                             as-child
                             variant="outline"
                             size="sm"
-                            class="border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5]"
+                            class="border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                         >
                             <Link href="/cursos">Ver Catálogo Completo →</Link>
                         </Button>
@@ -1559,7 +1604,7 @@ function enrollmentStatusBadge(status: string) {
                                         {{ course.codigo }}
                                     </span>
                                     <Badge
-                                        class="max-w-[62%] shrink-0 truncate border border-amber-300 bg-amber-100 text-[10px] font-bold text-amber-950"
+                                        class="max-w-[62%] shrink-0 truncate border border-amber-300 bg-amber-100 text-[10px] font-bold text-amber-950 dark:border-amber-700 dark:bg-amber-950/80 dark:text-amber-200"
                                     >
                                         Inscripción Abierta
                                     </Badge>
@@ -1692,7 +1737,7 @@ function enrollmentStatusBadge(status: string) {
                     >
                         <DialogHeader class="space-y-2">
                             <div
-                                class="mx-auto inline-flex items-center gap-2 rounded-full bg-sky-100 px-3 py-1 text-xs font-black tracking-wider text-sky-950 uppercase"
+                                class="mx-auto inline-flex items-center gap-2 rounded-full bg-sky-100 px-3 py-1 text-xs font-black tracking-wider text-sky-950 uppercase dark:bg-[#153542] dark:text-sky-200"
                             >
                                 <QrCode class="size-4 text-[#296d88]" />
                                 <span>Control de Asistencia Digital</span>
@@ -1718,13 +1763,13 @@ function enrollmentStatusBadge(status: string) {
                     >
                         <div
                             v-if="isQrLoading"
-                            class="inline-flex min-h-[280px] min-w-[280px] items-center justify-center rounded-3xl border-4 border-slate-200 bg-white p-6 text-xs font-bold text-slate-500 dark:border-slate-800"
+                            class="mx-auto flex aspect-square w-full max-w-[260px] items-center justify-center rounded-3xl border-4 border-slate-200 bg-white p-6 text-xs font-bold text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
                         >
                             Generando QR...
                         </div>
                         <div
                             v-else-if="activeQrSvg"
-                            class="inline-block rounded-3xl border-4 border-[#3484a5] bg-white p-6 shadow-xl"
+                            class="mx-auto flex aspect-square w-full max-w-[260px] items-center justify-center rounded-3xl border-4 border-[#3484a5] bg-white p-4 shadow-xl [&>svg]:h-auto [&>svg]:w-full"
                             v-html="activeQrSvg"
                         ></div>
                         <div

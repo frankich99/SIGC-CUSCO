@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Concerns\ReglasValidacionCurso;
-use App\Models\Curso;
 use App\Models\Usuario;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,13 +21,14 @@ class GuardarCursoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (empty($this->codigo)) {
-            $this->merge([
-                'codigo' => Curso::generarSiguienteCodigo(),
-            ]);
+        $usuario = $this->user();
+        if ($usuario instanceof Usuario && $usuario->esDocente() && ! $usuario->esAdmin()) {
+            $this->merge(['docente_id' => $usuario->id]);
         }
 
         $this->completarNombreDocenteDesdeId();
+        $this->aplicarValorPorDefectoAnioPdp();
+        $this->aplicarValoresPorDefectoColumnasNoNulas();
 
         if (! $this->has('total_sesiones') || is_null($this->input('total_sesiones'))) {
             $this->merge(['total_sesiones' => 4]);

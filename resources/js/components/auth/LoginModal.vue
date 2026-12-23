@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
+import InputError from '@/components/InputError.vue';
 import {
     Dialog,
     DialogContent,
@@ -12,10 +13,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { LogIn, Loader2, AlertCircle, Eye, EyeOff } from '@lucide/vue';
+import { Eye, EyeOff, Loader2, LogIn } from '@lucide/vue';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
-import { useAuthModal } from '@/composables/useAuthModal';
+import {
+    registerModalHost,
+    unregisterModalHost,
+    useAuthModal,
+} from '@/composables/useAuthModal';
 import { notify } from '@/lib/notify';
+import { store as loginStore } from '@/routes/login';
+import { request as passwordRequest } from '@/routes/password';
 
 const props = withDefaults(
     defineProps<{
@@ -33,6 +40,14 @@ const emit = defineEmits<{
 
 const { isLoginModalOpen, switchToRegister: composableSwitchToRegister } =
     useAuthModal();
+
+onMounted(() => {
+    registerModalHost();
+});
+
+onUnmounted(() => {
+    unregisterModalHost();
+});
 
 watch(
     () => props.open,
@@ -58,7 +73,7 @@ const showPassword = ref(false);
 const form = useForm({
     email: '',
     password: '',
-    remember: true,
+    remember: false,
 });
 
 function handleSwitchToRegister() {
@@ -67,15 +82,24 @@ function handleSwitchToRegister() {
 }
 
 function submitLogin() {
-    form.post('/login', {
-        onSuccess: () => {
+    form.post(loginStore.url(), {
+        onSuccess: (page) => {
             isOpen.value = false;
             form.reset('password');
-            notify.success(
-                '¡Bienvenido!',
-                'Sesión iniciada correctamente.',
-                1800,
-            );
+
+            const componente = String(page?.component ?? '');
+            const tieneUsuario = Boolean(page?.props?.auth?.user);
+            const esPasoIntermedio =
+                componente === 'auth/TwoFactorChallenge' ||
+                componente === 'auth/VerifyEmail';
+
+            if (tieneUsuario && !esPasoIntermedio) {
+                notify.success(
+                    '¡Bienvenido!',
+                    'Sesión iniciada correctamente.',
+                    1800,
+                );
+            }
         },
         onError: () => {
             const err =
@@ -132,19 +156,6 @@ function submitLogin() {
                 class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
             >
                 <form @submit.prevent="submitLogin" class="space-y-3.5 py-1">
-                    <!-- Generic error alert -->
-                    <div
-                        v-if="form.errors.email || form.errors.password"
-                        class="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs font-bold text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
-                    >
-                        <AlertCircle
-                            class="size-4 shrink-0 text-red-600 dark:text-red-400"
-                        />
-                        <span>{{
-                            form.errors.email || form.errors.password
-                        }}</span>
-                    </div>
-
                     <div class="space-y-1">
                         <Label
                             for="login-modal-email"
@@ -156,11 +167,13 @@ function submitLogin() {
                             id="login-modal-email"
                             v-model="form.email"
                             type="text"
+                            autocomplete="username"
                             placeholder="correo@ejemplo.com o DNI"
                             class="h-9 text-xs font-medium"
                             required
                             autofocus
                         />
+                        <InputError :message="form.errors.email" />
                     </div>
 
                     <div class="space-y-1">
@@ -172,8 +185,9 @@ function submitLogin() {
                                 Contraseña
                             </Label>
                             <Link
-                                href="/forgot-password"
+                                :href="passwordRequest()"
                                 class="text-[11px] font-semibold text-[#3484a5] hover:underline dark:text-[#88c0d7]"
+                                @click="isOpen = false"
                             >
                                 ¿Olvidaste tu clave?
                             </Link>
@@ -183,6 +197,7 @@ function submitLogin() {
                                 id="login-modal-password"
                                 v-model="form.password"
                                 :type="showPassword ? 'text' : 'password'"
+                                autocomplete="current-password"
                                 placeholder="••••••••"
                                 class="h-9 pr-9 text-xs font-medium"
                                 required
@@ -191,10 +206,15 @@ function submitLogin() {
                                 type="button"
                                 class="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                 tabindex="-1"
+                                :aria-label="
+                                    showPassword
+                                        ? 'Ocultar contraseña'
+                                        : 'Mostrar contraseña'
+                                "
                                 :title="
                                     showPassword
                                         ? 'Ocultar contraseña'
-                                        : 'Ver contraseña'
+                                        : 'Mostrar contraseña'
                                 "
                                 @click="showPassword = !showPassword"
                             >
@@ -202,6 +222,7 @@ function submitLogin() {
                                 <Eye v-else class="size-4" />
                             </button>
                         </div>
+                        <InputError :message="form.errors.password" />
                     </div>
 
                     <div class="flex items-center justify-between pt-0.5">

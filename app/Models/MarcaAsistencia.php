@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Curso $curso
  * @property-read Inscripcion $inscripcion
+ * @property-read Usuario|null $registrador
  */
 class MarcaAsistencia extends Model
 {
@@ -74,5 +75,13 @@ class MarcaAsistencia extends Model
     public function inscripcion(): BelongsTo
     {
         return $this->belongsTo(Inscripcion::class, 'inscripcion_id');
+    }
+
+    /**
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function registrador(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'registrado_por');
     }
 }

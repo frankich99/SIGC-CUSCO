@@ -12,6 +12,7 @@ use App\Services\ServicioCertificado;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 
 /**
  * PNG válido de 1x1 píxel (funciona incluso sin extensión GD habilitada).
@@ -747,4 +748,108 @@ it('sube, reemplaza, limpia el logo, rechaza SVG y restablece la configuración 
     expect($configuracion->encabezado_institucion)->toBe('Municipalidad Distrital de San Jerónimo');
     expect($configuracion->nombre_firmante_docente)->toBe('Dra. Elena Quispe');
     expect($configuracion->fecha_emision_manual)->toBeNull();
+});
+
+it('asigna automáticamente docente_id al docente creador e impide reasignarlo en actualización', function (): void {
+    $docente = Usuario::factory()->docente()->create();
+    $otroDocente = Usuario::factory()->docente()->create();
+
+    $this->actingAs($docente)
+        ->post(route('cursos.guardar'), [
+            'titulo' => 'Taller de Seguridad Digital Municipal',
+            'categoria_pdp' => '',
+            'modalidad' => '',
+            'tipo_curso' => '',
+            'presupuesto_asignado' => '',
+            'presupuesto_ejecutado' => '',
+            'institucion' => 'Municipalidad Distrital de San Jerónimo',
+            'nombre_docente' => 'Ponente Externo Referencial',
+            'fecha_inicio' => now()->addDays(5)->toDateString(),
+            'fecha_fin' => now()->addDays(10)->toDateString(),
+            'horas' => 16,
+            'total_sesiones' => 4,
+            'porcentaje_asistencia_minima' => 75,
+            'capacidad' => 25,
+            'estado' => 'abierto',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $curso = Curso::query()->where('titulo', 'Taller de Seguridad Digital Municipal')->firstOrFail();
+    expect($curso->docente_id)->toBe($docente->id);
+
+    $this->actingAs($docente)
+        ->put(route('cursos.actualizar', $curso), [
+            'codigo' => $curso->codigo,
+            'titulo' => 'Taller Actualizado',
+            'categoria_pdp' => 'Competencias Digitales',
+            'modalidad' => 'presencial',
+            'tipo_curso' => 'interno',
+            'institucion' => 'Municipalidad Distrital de San Jerónimo',
+            'docente_id' => $otroDocente->id,
+            'nombre_docente' => $docente->nombre_completo,
+            'fecha_inicio' => now()->addDays(5)->toDateString(),
+            'fecha_fin' => now()->addDays(10)->toDateString(),
+            'horas' => 16,
+            'total_sesiones' => 4,
+            'porcentaje_asistencia_minima' => 75,
+            'capacidad' => 25,
+            'estado' => 'abierto',
+        ])
+        ->assertSessionHasErrors('docente_id');
+
+    expect($curso->refresh()->docente_id)->toBe($docente->id);
+});
+
+it('oculta email y rol del docente públicamente, respeta mostrar_dni_alumno en búsqueda por DNI y retorna hash_certificado verificado', function (): void {
+    $docente = Usuario::factory()->docente()->create(['email' => 'privado.docente@mdsj.gob.pe']);
+    $admin = Usuario::factory()->administrador()->create();
+    $curso = Curso::factory()->for($docente, 'docente')->actaCerrada($admin)->create();
+    ConfiguracionCertificado::query()->create([
+        'curso_id' => $curso->id,
+        'mostrar_dni_alumno' => false,
+    ]);
+    $certificado = crearCertificadoEmitido($curso, ['dni' => '76665555']);
+
+    $this->get(route('cursos.indice'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $pagina) => $pagina
+            ->missing('cursos.data.0.docente.email')
+            ->missing('cursos.data.0.docente.rol')
+        );
+
+    $respuestaDni = $this->getJson(route('certificados.consultar', ['dni' => '76665555']))
+        ->assertOk()
+        ->assertJsonPath('registros.0.dni', '****5555');
+
+    expect((string) $respuestaDni->json('registros.0.url_verificacion'))->not->toContain('?sig=');
+
+    $this->get(route('cursos.indice', ['busqueda' => ['x'], 'estado' => ['abierto']]))->assertOk();
+    $this->get(route('certificados.indice', ['dni' => ['1'], 'codigo' => ['a'], 'sig' => ['x']]))->assertOk();
+    $this->getJson(route('certificados.consultar', ['dni' => ['1'], 'codigo' => ['a']]))->assertUnprocessable();
+
+    $this->postJson(route('certificados.verificar_integridad'), [
+        'codigo_certificado' => $certificado->codigo_certificado,
+        'hash_certificado' => $certificado->hash_certificado,
+    ])
+        ->assertOk()
+        ->assertJsonPath('verificado', true)
+        ->assertJsonPath('hash_certificado', $certificado->hash_certificado);
+});
+
+it('recalcula sesiones_asistidas en el panel según registros_asistencia reales', function (): void {
+    $participante = Usuario::factory()->create(['dni' => '74443322']);
+    $curso = Curso::factory()->create(['total_sesiones' => 4]);
+    Inscripcion::factory()->for($curso, 'curso')->create([
+        'usuario_id' => $participante->id,
+        'dni' => '74443322',
+        'sesiones_asistidas' => 2,
+    ]);
+
+    $this->actingAs($participante)
+        ->get(route('panel'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $pagina) => $pagina
+            ->where('inscripciones_participante.0.sesiones_asistidas', 0)
+        );
 });

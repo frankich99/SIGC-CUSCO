@@ -186,7 +186,7 @@ export function formatearRangoFechasEspanol(
     const end = parseDateSafe(endVal);
 
     if (!start && !end) {
-        return 'del 19 de enero al 28 de febrero de 2026';
+        return 'Fechas por definir';
     }
     if (start && !end) {
         return `a partir del ${formatearFechaEspanol(startVal)}`;

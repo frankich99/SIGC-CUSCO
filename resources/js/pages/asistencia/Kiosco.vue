@@ -163,11 +163,15 @@ const TONE_BY_RESULT: Record<KioskResultKind, Tone> = {
 };
 
 const TONE_CLASSES: Record<Tone, string> = {
-    success: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-    partial: 'border-orange-300 bg-orange-50 text-orange-900',
-    warning: 'border-amber-300 bg-amber-50 text-amber-900',
-    error: 'border-red-300 bg-red-50 text-red-900',
-    offline: 'border-sky-300 bg-sky-50 text-sky-900',
+    success:
+        'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200',
+    partial:
+        'border-orange-300 bg-orange-50 text-orange-900 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-200',
+    warning:
+        'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200',
+    error: 'border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200',
+    offline:
+        'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200',
 };
 
 function focusInput(): void {
@@ -495,7 +499,9 @@ function tick(): void {
 function onWindowClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
     if (
-        target?.closest('input, textarea, select, button, a, [role="dialog"]')
+        target?.closest(
+            'input, textarea, select, button, a, [role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]',
+        )
     ) {
         return;
     }
@@ -579,7 +585,7 @@ onUnmounted(() => {
                         as-child
                         size="sm"
                         variant="outline"
-                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 sm:min-h-8"
+                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:min-h-8 dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20"
                     >
                         <Link :href="`/cursos/${course.id}`">
                             <ArrowLeft class="mr-1.5 size-3.5" />
@@ -589,7 +595,7 @@ onUnmounted(() => {
                     <Button
                         size="sm"
                         variant="outline"
-                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 sm:min-h-8"
+                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:min-h-8 dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20"
                         @click="toggleFullscreen"
                     >
                         <Maximize2 class="mr-1.5 size-3.5" />
@@ -600,7 +606,7 @@ onUnmounted(() => {
 
             <div
                 v-if="course.acta_cerrada"
-                class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800"
+                class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
             >
                 El acta oficial de esta capacitación está cerrada. No se pueden
                 registrar marcas.
@@ -608,7 +614,7 @@ onUnmounted(() => {
 
             <div
                 v-if="isOffline"
-                class="flex items-center gap-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm font-bold text-sky-900"
+                class="flex items-center gap-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm font-bold text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"
                 role="status"
             >
                 <CloudOff class="size-5 shrink-0" />
@@ -642,8 +648,9 @@ onUnmounted(() => {
             <div class="grid gap-3 sm:grid-cols-2">
                 <button
                     type="button"
+                    :aria-pressed="mode === 'entrada'"
                     :class="[
-                        'flex items-center justify-center gap-3 rounded-2xl border-2 p-5 text-lg font-black transition-all',
+                        'flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 p-4 text-base font-black transition-all sm:p-5 sm:text-lg',
                         mode === 'entrada'
                             ? 'border-emerald-600 bg-emerald-600 text-white shadow-lg'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300',
@@ -655,6 +662,7 @@ onUnmounted(() => {
                 </button>
                 <button
                     type="button"
+                    :aria-pressed="mode === 'salida'"
                     :class="[
                         'flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 p-4 text-base font-black transition-all sm:p-5 sm:text-lg',
                         mode === 'salida'
@@ -755,7 +763,7 @@ onUnmounted(() => {
 
                 <div
                     v-if="pendingOffline > 0"
-                    class="flex flex-wrap items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900"
+                    class="flex flex-wrap items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"
                 >
                     <CloudOff class="size-4 shrink-0" />
                     <span>
@@ -777,7 +785,7 @@ onUnmounted(() => {
                     <button
                         v-else
                         type="button"
-                        class="ml-auto underline underline-offset-2 hover:text-sky-700"
+                        class="ml-auto underline underline-offset-2 hover:text-sky-700 dark:hover:text-sky-300"
                         @click="syncNow"
                     >
                         Enviar ahora
@@ -786,7 +794,7 @@ onUnmounted(() => {
 
                 <p
                     v-if="syncError"
-                    class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-800"
+                    class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
                     role="alert"
                 >
                     No se pudieron enviar las marcaciones guardadas:
@@ -797,8 +805,8 @@ onUnmounted(() => {
                     :class="[
                         'rounded-lg border px-3 py-2 text-xs font-bold',
                         syncRejectedCount > 0
-                            ? 'border-amber-200 bg-amber-50 text-amber-900'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-900',
+                            ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200',
                     ]"
                     role="status"
                 >
@@ -823,7 +831,7 @@ onUnmounted(() => {
             <!-- Rechazadas al sincronizar (SC-56) -->
             <section
                 v-if="rejectedMarks.length > 0"
-                class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950"
+                class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
                 aria-labelledby="kiosk-rejected-title"
             >
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -838,7 +846,7 @@ onUnmounted(() => {
                     </h2>
                     <button
                         type="button"
-                        class="text-xs font-bold underline underline-offset-2 hover:text-amber-700"
+                        class="text-xs font-bold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
                         @click="dismissAllRejected"
                     >
                         Descartar todas
@@ -849,7 +857,9 @@ onUnmounted(() => {
                     enviarlas el servidor no las aceptó. Revise cada caso y, si
                     corresponde, regístrelo en la pestaña Asistencia del curso.
                 </p>
-                <ul class="mt-3 divide-y divide-amber-200">
+                <ul
+                    class="mt-3 divide-y divide-amber-200 dark:divide-amber-900/60"
+                >
                     <li
                         v-for="item in rejectedMarks"
                         :key="item.uuid_cliente"
@@ -882,7 +892,7 @@ onUnmounted(() => {
                         </div>
                         <button
                             type="button"
-                            class="rounded-md p-1 hover:bg-amber-100"
+                            class="rounded-md p-1 hover:bg-amber-100 dark:hover:bg-amber-900/50"
                             :aria-label="`Descartar la marcación del DNI ${item.dni ?? item.identificador}`"
                             @click="dismissRejected(item.uuid_cliente)"
                         >
@@ -945,7 +955,7 @@ onUnmounted(() => {
                 :class="[
                     'flex items-start gap-3 rounded-xl border p-3 text-[11px] leading-relaxed transition-all',
                     showPrivacyNotice
-                        ? 'border-sky-300 bg-sky-50 text-sky-950 shadow-md ring-2 ring-sky-200'
+                        ? 'border-sky-300 bg-sky-50 text-sky-950 shadow-md ring-2 ring-sky-200 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100 dark:ring-sky-900/60'
                         : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400',
                 ]"
             >
@@ -965,58 +975,88 @@ onUnmounted(() => {
             </div>
 
             <!-- Resumen rápido -->
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 <div
-                    class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-center"
+                    class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-center dark:border-sky-900 dark:bg-sky-950/40"
                 >
-                    <div class="text-2xl font-black text-sky-900">
+                    <div
+                        class="text-2xl font-black text-sky-900 dark:text-sky-300"
+                    >
                         {{ summary.en_sala }}
                     </div>
-                    <div class="text-[10px] font-bold text-sky-800 uppercase">
+                    <div
+                        class="text-[10px] font-bold text-sky-800 uppercase dark:text-sky-400"
+                    >
                         En sala
                     </div>
                 </div>
                 <div
-                    class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center"
+                    class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center dark:border-emerald-900 dark:bg-emerald-950/40"
                 >
-                    <div class="text-2xl font-black text-emerald-900">
+                    <div
+                        class="text-2xl font-black text-emerald-900 dark:text-emerald-300"
+                    >
                         {{ summary.presentes }}
                     </div>
                     <div
-                        class="text-[10px] font-bold text-emerald-800 uppercase"
+                        class="text-[10px] font-bold text-emerald-800 uppercase dark:text-emerald-400"
                     >
                         Asistidas
                     </div>
                 </div>
                 <div
-                    class="rounded-xl border border-orange-200 bg-orange-50 p-3 text-center"
+                    class="rounded-xl border border-orange-200 bg-orange-50 p-3 text-center dark:border-orange-900 dark:bg-orange-950/40"
                 >
-                    <div class="text-2xl font-black text-orange-900">
+                    <div
+                        class="text-2xl font-black text-orange-900 dark:text-orange-300"
+                    >
                         {{ summary.parciales }}
                     </div>
                     <div
-                        class="text-[10px] font-bold text-orange-800 uppercase"
+                        class="text-[10px] font-bold text-orange-800 uppercase dark:text-orange-400"
                     >
                         Parciales
                     </div>
                 </div>
                 <div
-                    class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center"
+                    class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-center dark:border-rose-900 dark:bg-rose-950/40"
                 >
-                    <div class="text-2xl font-black text-slate-800">
+                    <div
+                        class="text-2xl font-black text-rose-900 dark:text-rose-300"
+                    >
+                        {{ summary.sin_salida }}
+                    </div>
+                    <div
+                        class="text-[10px] font-bold text-rose-800 uppercase dark:text-rose-400"
+                    >
+                        Sin salida
+                    </div>
+                </div>
+                <div
+                    class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div
+                        class="text-2xl font-black text-slate-800 dark:text-slate-200"
+                    >
                         {{ summary.ausentes }}
                     </div>
-                    <div class="text-[10px] font-bold text-slate-600 uppercase">
+                    <div
+                        class="text-[10px] font-bold text-slate-600 uppercase dark:text-slate-400"
+                    >
                         Ausentes
                     </div>
                 </div>
                 <div
-                    class="col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-center sm:col-span-1"
+                    class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center dark:border-amber-900 dark:bg-amber-950/40"
                 >
-                    <div class="text-2xl font-black text-amber-900">
+                    <div
+                        class="text-2xl font-black text-amber-900 dark:text-amber-300"
+                    >
                         {{ summary.no_inscritos }}
                     </div>
-                    <div class="text-[10px] font-bold text-amber-800 uppercase">
+                    <div
+                        class="text-[10px] font-bold text-amber-800 uppercase dark:text-amber-400"
+                    >
                         No inscritos
                     </div>
                 </div>

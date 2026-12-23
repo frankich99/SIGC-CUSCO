@@ -28,6 +28,16 @@ const MESES_COMPLETOS = [
     'diciembre',
 ];
 
+const FORMATEADOR_LIMA = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+});
+
 function extraerPartesFecha(entrada: string | Date | null | undefined): {
     anio: number;
     mes: number;
@@ -51,8 +61,9 @@ function extraerPartesFecha(entrada: string | Date | null | undefined): {
     const texto = String(entrada).trim();
     if (!texto) return null;
 
+    // Solo usar extracción literal para fechas YYYY-MM-DD o fecha-hora local sin zona horaria
     const coincidencia = texto.match(
-        /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/,
+        /^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/,
     );
     if (coincidencia) {
         return {
@@ -67,12 +78,16 @@ function extraerPartesFecha(entrada: string | Date | null | undefined): {
     const analizada = new Date(texto);
     if (isNaN(analizada.getTime())) return null;
 
+    const partes = FORMATEADOR_LIMA.formatToParts(analizada);
+    const obtenerParte = (tipo: Intl.DateTimeFormatPartTypes): number =>
+        parseInt(partes.find((parte) => parte.type === tipo)?.value ?? '0', 10);
+
     return {
-        anio: analizada.getFullYear(),
-        mes: analizada.getMonth() + 1,
-        dia: analizada.getDate(),
-        horas: analizada.getHours(),
-        minutos: analizada.getMinutes(),
+        anio: obtenerParte('year'),
+        mes: obtenerParte('month'),
+        dia: obtenerParte('day'),
+        horas: obtenerParte('hour'),
+        minutos: obtenerParte('minute'),
     };
 }
 

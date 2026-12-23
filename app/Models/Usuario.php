@@ -38,7 +38,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  * @property-read string $nombre_completo
  */
-#[Fillable(['dni', 'name', 'paterno', 'materno', 'email', 'rol', 'unidad_organica', 'cargo', 'regimen_laboral', 'telefono', 'password'])]
+#[Fillable(['dni', 'name', 'paterno', 'materno', 'email', 'unidad_organica', 'cargo', 'regimen_laboral', 'telefono', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {

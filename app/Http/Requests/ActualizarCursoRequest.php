@@ -32,10 +32,21 @@ class ActualizarCursoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->completarNombreDocenteDesdeId();
-
+        $usuario = $this->user();
         $curso = $this->route('curso');
         $cursoInstancia = $curso instanceof Curso ? $curso : null;
+        $puedeCambiarDocente = $usuario instanceof Usuario && $usuario->esAdmin();
+
+        if (! $puedeCambiarDocente && $cursoInstancia instanceof Curso && ! $this->exists('docente_id')) {
+            $this->merge(['docente_id' => $cursoInstancia->docente_id]);
+        }
+
+        if ($puedeCambiarDocente || ($cursoInstancia instanceof Curso && (int) $this->input('docente_id') === (int) $cursoInstancia->docente_id)) {
+            $this->completarNombreDocenteDesdeId();
+        }
+
+        $this->aplicarValorPorDefectoAnioPdp($cursoInstancia?->anio_pdp);
+        $this->aplicarValoresPorDefectoColumnasNoNulas($cursoInstancia);
 
         if (! $this->has('total_sesiones') || is_null($this->input('total_sesiones'))) {
             $this->merge(['total_sesiones' => $cursoInstancia ? $cursoInstancia->total_sesiones : 4]);
@@ -90,6 +101,14 @@ class ActualizarCursoRequest extends FormRequest
                 $valorEstado = $this->input('estado');
                 if ($valorEstado && $valorEstado !== EstadoCurso::Concluido->value) {
                     $validador->errors()->add('estado', 'No se puede cambiar el estado de un curso con acta cerrada. Debe reabrir el acta previamente.');
+                }
+            }
+
+            $usuario = $this->user();
+            if ($usuario instanceof Usuario && ! $usuario->esAdmin() && $cursoInstancia instanceof Curso && $this->exists('docente_id')) {
+                $valorEnviado = $this->input('docente_id');
+                if ($valorEnviado === null || $valorEnviado === '' || ! is_numeric($valorEnviado) || (int) $valorEnviado !== (int) $cursoInstancia->docente_id) {
+                    $validador->errors()->add('docente_id', 'Solo un administrador puede reasignar o quitar el docente responsable de la capacitación.');
                 }
             }
 

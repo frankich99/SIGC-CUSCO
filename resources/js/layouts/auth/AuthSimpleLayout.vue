@@ -28,6 +28,7 @@ defineProps<{
 }>();
 
 const mobileMenuOpen = ref(false);
+const currentYear = new Date().getFullYear();
 </script>
 
 <template>
@@ -74,15 +75,17 @@ const mobileMenuOpen = ref(false);
                 </nav>
 
                 <!-- Acciones Derecha (Desktop) -->
-                <div class="hidden items-center gap-3 sm:flex">
+                <div class="hidden items-center gap-3 md:flex">
                     <Button
                         as-child
                         variant="outline"
                         size="sm"
-                        class="border-slate-300 text-xs font-bold hover:bg-sky-50 hover:text-[#3484a5] dark:border-slate-700"
+                        class="border-slate-300 text-xs font-bold hover:bg-sky-50 hover:text-[#3484a5] dark:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                     >
                         <Link :href="home()">
-                            <ArrowLeft class="mr-1 size-3.5 text-[#3484a5]" />
+                            <ArrowLeft
+                                class="mr-1 size-3.5 text-[#3484a5] dark:text-[#88c0d7]"
+                            />
                             Volver al Inicio
                         </Link>
                     </Button>
@@ -93,16 +96,18 @@ const mobileMenuOpen = ref(false);
                     <Sheet v-model:open="mobileMenuOpen">
                         <SheetTrigger as-child>
                             <Button
+                                type="button"
                                 variant="outline"
                                 size="icon"
-                                class="size-9 border-slate-300 text-slate-800"
+                                aria-label="Abrir menú"
+                                class="size-9 border-slate-300 text-slate-800 dark:border-slate-700 dark:text-slate-200"
                             >
                                 <Menu class="size-5" />
                             </Button>
                         </SheetTrigger>
                         <SheetContent
                             side="left"
-                            class="w-[300px] border-r border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950"
+                            class="w-[300px] max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950"
                         >
                             <SheetTitle class="sr-only"
                                 >Navegación Institucional</SheetTitle
@@ -137,7 +142,7 @@ const mobileMenuOpen = ref(false);
                                     @click="mobileMenuOpen = false"
                                 >
                                     <Award class="size-4 text-amber-600" />
-                                    <span>Certificados por DNI</span>
+                                    <span>Certificados Digitales</span>
                                 </Link>
                             </div>
                         </SheetContent>
@@ -148,7 +153,7 @@ const mobileMenuOpen = ref(false);
 
         <!-- CONTENEDOR PRINCIPAL: TARJETA DE ACCESO INSTITUCIONAL (DIMENSIÓN APROBADA SM:MAX-W-SM) -->
         <main class="flex flex-1 items-center justify-center p-4 sm:p-6 lg:p-8">
-            <div class="w-[92vw] sm:max-w-sm">
+            <div class="w-full max-w-sm">
                 <div
                     class="space-y-4 rounded-2xl border border-sky-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-sky-900 dark:bg-slate-950"
                 >
@@ -157,7 +162,9 @@ const mobileMenuOpen = ref(false);
                         <div
                             class="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-black text-[#153542] shadow-2xs dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200"
                         >
-                            <ShieldCheck class="size-3.5 text-[#296d88]" />
+                            <ShieldCheck
+                                class="size-3.5 text-[#296d88] dark:text-sky-300"
+                            />
                             <span>Acceso Institucional MDSJ</span>
                         </div>
                         <h1
@@ -198,7 +205,7 @@ const mobileMenuOpen = ref(false);
                 <div class="flex items-center gap-4">
                     <PeruGeoBadge />
                     <span class="hidden md:inline"
-                        >San Jerónimo, Cusco 2026</span
+                        >San Jerónimo, Cusco {{ currentYear }}</span
                     >
                 </div>
             </div>

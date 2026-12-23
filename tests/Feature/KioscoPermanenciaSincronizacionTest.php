@@ -151,3 +151,102 @@ it('sincroniza de forma idempotente un lote de marcaciones capturadas sin conexi
 
     expect(MarcaAsistencia::where('inscripcion_id', $inscripcion->id)->count())->toBe(2);
 });
+
+it('conserva hora_entrada, hora_salida y minutos_asistidos al consolidar salida normal en kiosco y empareja salida desde auditorio', function (): void {
+    $this->travelTo('2026-10-15 08:00:00');
+
+    $docente = Usuario::factory()->docente()->create();
+    $curso = Curso::factory()->for($docente, 'docente')->create([
+        'horas' => 8,
+        'total_sesiones' => 4,
+        'estado' => EstadoCurso::EnCurso,
+    ]);
+    $inscripcionKiosco = Inscripcion::factory()->for($curso, 'curso')->create(['dni' => '71110001']);
+    $inscripcionAuditorio = Inscripcion::factory()->for($curso, 'curso')->create(['dni' => '71110002']);
+
+    $this->actingAs($docente)
+        ->postJson(route('cursos.sesiones.marcas', [$curso, 1]), [
+            'identificador' => '71110001',
+            'tipo' => 'entrada',
+            'uuid_cliente' => (string) Str::uuid(),
+        ])
+        ->assertCreated();
+
+    $this->actingAs($docente)
+        ->postJson(route('cursos.sesiones.marcas', [$curso, 1]), [
+            'identificador' => '71110002',
+            'tipo' => 'entrada',
+            'uuid_cliente' => (string) Str::uuid(),
+        ])
+        ->assertCreated();
+
+    $this->travelTo('2026-10-15 10:00:00');
+
+    $this->actingAs($docente)
+        ->postJson(route('cursos.sesiones.marcas', [$curso, 1]), [
+            'identificador' => '71110001',
+            'tipo' => 'salida',
+            'uuid_cliente' => (string) Str::uuid(),
+        ])
+        ->assertOk();
+
+    $registroKiosco = RegistroAsistencia::query()
+        ->where('inscripcion_id', $inscripcionKiosco->id)
+        ->where('numero_sesion', 1)
+        ->firstOrFail();
+
+    expect($registroKiosco->hora_entrada?->format('H:i'))->toBe('08:00');
+    expect($registroKiosco->hora_salida?->format('H:i'))->toBe('10:00');
+    expect($registroKiosco->minutos_presente)->toBe(120);
+    expect($registroKiosco->minutos_asistidos)->toBe(120);
+
+    $this->actingAs($docente)
+        ->postJson(route('cursos.asistencia.permanencia', $curso), [
+            'codigo' => '71110002',
+            'numero_sesion' => 1,
+            'accion' => 'auto',
+        ])
+        ->assertOk();
+
+    $registroAuditorio = RegistroAsistencia::query()
+        ->where('inscripcion_id', $inscripcionAuditorio->id)
+        ->where('numero_sesion', 1)
+        ->firstOrFail();
+
+    expect($registroAuditorio->hora_entrada?->format('H:i'))->toBe('08:00');
+    expect($registroAuditorio->hora_salida?->format('H:i'))->toBe('10:00');
+    expect($registroAuditorio->minutos_asistidos)->toBe(120);
+});
+
+it('transiciona inscripcion.estado a en_curso al justificar una sesión sin_salida y genera codigo_credencial al sanear', function (): void {
+    $docente = Usuario::factory()->docente()->create();
+    $curso = Curso::factory()->for($docente, 'docente')->create([
+        'horas' => 8,
+        'total_sesiones' => 4,
+        'estado' => EstadoCurso::EnCurso,
+    ]);
+    $inscripcion = Inscripcion::factory()->for($curso, 'curso')->create([
+        'dni' => '72220003',
+        'estado' => 'inscrito',
+    ]);
+    $inscripcion->forceFill(['codigo_credencial' => null])->saveQuietly();
+
+    RegistroAsistencia::factory()->for($curso, 'curso')->for($inscripcion, 'inscripcion')->create([
+        'numero_sesion' => 1,
+        'estado' => 'sin_salida',
+        'hora_entrada' => now()->subHours(2),
+        'hora_salida' => null,
+        'minutos_asistidos' => 0,
+    ]);
+
+    $this->actingAs($docente)
+        ->postJson(route('cursos.sesiones.justificar', [$curso, 1, $inscripcion]), [
+            'motivo' => 'Salida temprana autorizada por jefatura.',
+        ])
+        ->assertOk();
+
+    expect($inscripcion->refresh()->estado)->toBe('en_curso');
+
+    $this->artisan('academico:sanear')->assertSuccessful();
+    expect($inscripcion->refresh()->getRawOriginal('codigo_credencial'))->not->toBeNull();
+});

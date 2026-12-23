@@ -12,6 +12,7 @@ use App\Policies\PoliticaUsuario;
 use App\Services\Dni\ServicioDniPeruDevs;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\CanResetPassword;
@@ -19,6 +20,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -35,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Curso::class, PoliticaCurso::class);
         Gate::policy(Inscripcion::class, PoliticaInscripcion::class);
         Gate::policy(Usuario::class, PoliticaUsuario::class);
+
+        Event::listen(Verified::class, function (Verified $evento): void {
+            if ($evento->user instanceof Usuario) {
+                $evento->user->vincularInscripcionesPorDni();
+            }
+        });
 
         $this->configurarValoresPorDefecto();
         $this->configurarProxiesConfiables();
@@ -83,7 +91,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configurarCorreosEnEspanol(): void
     {
         VerifyEmail::toMailUsing(function (object $notificable, string $url): MailMessage {
-            $nombre = property_exists($notificable, 'name') ? (string) $notificable->name : 'Usuario';
+            $nombre = $notificable instanceof Usuario
+                ? $notificable->name
+                : (isset($notificable->name) ? (string) $notificable->name : 'Usuario');
 
             return (new MailMessage)
                 ->subject('Verifica tu correo electrónico - '.config('app.name'))

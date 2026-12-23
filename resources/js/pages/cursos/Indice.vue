@@ -35,6 +35,8 @@ import {
 } from '@/lib/tema';
 import {
     Calendar,
+    ChevronLeft,
+    ChevronRight,
     Clock,
     GraduationCap,
     Loader2,
@@ -163,6 +165,35 @@ function getStatusBadge(status: string) {
 function instructorName(inst?: Instructor | null): string {
     return formatearNombrePersona(inst ?? undefined, 'Por asignar');
 }
+
+function formatPaginationLink(label: string): {
+    isPrev: boolean;
+    isNext: boolean;
+    text: string;
+} {
+    const normalized = label.toLowerCase();
+    if (
+        normalized.includes('previous') ||
+        normalized.includes('anterior') ||
+        normalized.includes('&laquo;') ||
+        normalized.includes('«')
+    ) {
+        return { isPrev: true, isNext: false, text: 'Anterior' };
+    }
+    if (
+        normalized.includes('next') ||
+        normalized.includes('siguiente') ||
+        normalized.includes('&raquo;') ||
+        normalized.includes('»')
+    ) {
+        return { isPrev: false, isNext: true, text: 'Siguiente' };
+    }
+    return {
+        isPrev: false,
+        isNext: false,
+        text: label.replace(/<[^>]*>/g, '').trim(),
+    };
+}
 </script>
 
 <template>
@@ -212,23 +243,36 @@ function instructorName(inst?: Instructor | null): string {
             <div class="space-y-6">
                 <!-- Search and Status Bar -->
                 <div class="flex flex-col gap-3 sm:flex-row">
-                    <div class="relative min-w-0 flex-1">
-                        <Search
-                            class="absolute top-2.5 left-3 size-4 text-slate-500"
-                        />
-                        <Input
-                            v-model="searchQuery"
-                            placeholder="Buscar por título, código o contenido..."
-                            class="pl-9 font-medium text-slate-900 dark:text-slate-100"
-                            @keydown.enter="applyFilters"
-                        />
-                    </div>
+                    <form
+                        class="flex min-w-0 flex-1 gap-2"
+                        @submit.prevent="applyFilters"
+                    >
+                        <div class="relative min-w-0 flex-1">
+                            <Search
+                                class="absolute top-2.5 left-3 size-4 text-slate-500"
+                            />
+                            <Input
+                                v-model="searchQuery"
+                                type="search"
+                                placeholder="Buscar por título, código o contenido..."
+                                class="pl-9 font-medium text-slate-900 dark:text-slate-100"
+                            />
+                        </div>
+                        <Button
+                            type="submit"
+                            size="sm"
+                            class="h-9 shrink-0 cursor-pointer bg-[#3484a5] px-3.5 text-xs font-bold text-white hover:bg-[#256883]"
+                        >
+                            <Search class="size-3.5 sm:mr-1.5" />
+                            <span class="hidden sm:inline">Buscar</span>
+                        </Button>
+                    </form>
                     <div
                         class="custom-scrollbar flex max-w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:pb-0"
                     >
                         <button
                             v-for="st in [
-                                { value: 'all', label: 'Todos' },
+                                { value: 'todos', label: 'Todos' },
                                 ...statuses,
                             ]"
                             :key="st.value"
@@ -515,13 +559,17 @@ function instructorName(inst?: Instructor | null): string {
                                     size="icon-sm"
                                     class="size-10 text-slate-600 hover:text-slate-900 sm:size-8 dark:text-slate-400 dark:hover:text-white"
                                 >
-                                    <Link :href="`/cursos/${course.id}/editar`">
+                                    <Link
+                                        :href="`/cursos/${course.id}/editar`"
+                                        :aria-label="`Editar ${course.titulo}`"
+                                    >
                                         <Pencil class="size-3.5" />
                                     </Link>
                                 </Button>
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
+                                    :aria-label="`Eliminar ${course.titulo}`"
                                     class="size-10 text-red-600 hover:bg-red-50 hover:text-red-800 sm:size-8 dark:hover:bg-red-950/40"
                                     @click="deleteCourse(course)"
                                 >
@@ -543,7 +591,9 @@ function instructorName(inst?: Instructor | null): string {
                     >
                         No se encontraron capacitaciones
                     </h3>
-                    <p class="mt-1 text-xs font-medium text-slate-600">
+                    <p
+                        class="mt-1 text-xs font-medium text-slate-600 dark:text-neutral-400"
+                    >
                         Prueba ajustando los términos de búsqueda o el filtro de
                         estado.
                     </p>
@@ -571,24 +621,63 @@ function instructorName(inst?: Instructor | null): string {
                     v-if="courses.total > courses.data.length"
                     class="flex justify-center pt-4"
                 >
-                    <div class="flex gap-1">
+                    <div class="flex flex-wrap justify-center gap-1">
                         <template v-for="(link, i) in courses.links" :key="i">
                             <Link
                                 v-if="link.url"
                                 :href="link.url"
+                                :aria-label="
+                                    formatPaginationLink(link.label).isPrev
+                                        ? 'Página anterior'
+                                        : formatPaginationLink(link.label)
+                                                .isNext
+                                          ? 'Página siguiente'
+                                          : `Página ${formatPaginationLink(link.label).text}`
+                                "
                                 :class="[
-                                    'rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                                    'inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
                                     link.active
                                         ? 'border-[#3484a5] bg-[#3484a5] text-white shadow-xs'
                                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300',
                                 ]"
-                                v-html="link.label"
-                            />
+                            >
+                                <ChevronLeft
+                                    v-if="
+                                        formatPaginationLink(link.label).isPrev
+                                    "
+                                    class="size-4"
+                                />
+                                <ChevronRight
+                                    v-else-if="
+                                        formatPaginationLink(link.label).isNext
+                                    "
+                                    class="size-4"
+                                />
+                                <span v-else>{{
+                                    formatPaginationLink(link.label).text
+                                }}</span>
+                            </Link>
                             <span
                                 v-else
-                                class="rounded-xl border border-neutral-200 px-3 py-1.5 text-xs text-neutral-400 dark:border-neutral-800"
-                                v-html="link.label"
-                            />
+                                :aria-hidden="true"
+                                class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-neutral-200 px-3 py-1.5 text-xs text-neutral-400 dark:border-neutral-800"
+                            >
+                                <ChevronLeft
+                                    v-if="
+                                        formatPaginationLink(link.label).isPrev
+                                    "
+                                    class="size-4"
+                                />
+                                <ChevronRight
+                                    v-else-if="
+                                        formatPaginationLink(link.label).isNext
+                                    "
+                                    class="size-4"
+                                />
+                                <span v-else>{{
+                                    formatPaginationLink(link.label).text
+                                }}</span>
+                            </span>
                         </template>
                     </div>
                 </div>

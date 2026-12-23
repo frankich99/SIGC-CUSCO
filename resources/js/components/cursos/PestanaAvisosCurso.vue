@@ -108,11 +108,23 @@ function applyQuickTemplate(preset: 'sesion' | 'horario' | 'evaluacion'): void {
 function submitAnnouncement(): void {
     form.post(guardar.url(props.courseId), {
         preserveScroll: true,
-        onSuccess: () => {
+        onSuccess: (page) => {
+            const flash = page.props.flash as
+                | Record<string, string | null>
+                | undefined;
+            if (flash?.error) {
+                notify.error('No se pudo enviar el aviso', flash.error);
+                return;
+            }
+            if (flash?.warning) {
+                notify.warning('Atención', flash.warning);
+                return;
+            }
             form.reset('titulo', 'mensaje');
             notify.success(
                 'Comunicado enviado',
-                'Los participantes inscritos recibieron la notificación.',
+                flash?.success ||
+                    'Los participantes inscritos recibieron la notificación.',
             );
         },
         onError: () => {
@@ -411,8 +423,9 @@ function formatSentAt(iso: string): string {
                             <button
                                 v-if="canManage"
                                 type="button"
-                                class="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                                class="inline-flex size-8 min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
                                 title="Eliminar del historial"
+                                aria-label="Eliminar aviso"
                                 @click="deleteAnnouncement(item.id)"
                             >
                                 <Trash2 class="size-3.5" />

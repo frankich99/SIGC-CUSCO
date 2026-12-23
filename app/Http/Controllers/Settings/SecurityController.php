@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,12 +58,22 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+        $nuevaContrasena = (string) $request->validated('password');
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        $usuario->forceFill([
+            'password' => $nuevaContrasena,
+            'remember_token' => Str::random(60),
+        ])->save();
 
-        return back();
+        $request->session()->regenerate(true);
+
+        DB::table((string) config('session.table', 'sessions'))
+            ->where('user_id', $usuario->id)
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+
+        return back()->with('success', 'Contraseña actualizada correctamente.');
     }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -19,6 +20,13 @@ type Props = {
     ManageTwoFactorProps;
 
 const props = defineProps<Props>();
+const page = usePage();
+const politicaContrasena = computed(() => {
+    const politica = page.props.politica_contrasena;
+    return typeof politica === 'string' && politica.trim()
+        ? politica
+        : 'Mínimo 8 caracteres';
+});
 
 defineOptions({
     layout: {
@@ -88,6 +96,9 @@ defineOptions({
                         placeholder="Nueva contraseña"
                         :passwordrules="props.passwordRules"
                     />
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ politicaContrasena }}
+                    </p>
                     <InputError :message="errors.password" />
                 </div>
 

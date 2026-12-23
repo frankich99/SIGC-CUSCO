@@ -188,6 +188,35 @@ export function hexToHsl(hex: string): { h: number; s: number; l: number } {
     };
 }
 
+let isThemeObserverInitialized = false;
+
+function isDarkModeActive(): boolean {
+    return (
+        typeof document !== 'undefined' &&
+        document.documentElement.classList.contains('dark')
+    );
+}
+
+function ensureThemeObserver(): void {
+    if (
+        typeof window === 'undefined' ||
+        typeof MutationObserver === 'undefined' ||
+        isThemeObserverInitialized
+    ) {
+        return;
+    }
+
+    isThemeObserverInitialized = true;
+    const observer = new MutationObserver(() => {
+        applyBrandingCssVariables(primaryColor.value);
+    });
+
+    observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+    });
+}
+
 /**
  * Apply all branding CSS variables directly to :root / documentElement
  */
@@ -196,34 +225,38 @@ export function applyBrandingCssVariables(color: string) {
 
     const root = document.documentElement;
     const hsl = hexToHsl(color);
+    const isDark = isDarkModeActive();
+
+    const hoverColor = isDark ? adjustHex(color, 14) : adjustHex(color, -12);
+    const darkColor = isDark ? adjustHex(color, -52) : adjustHex(color, -35);
+    const deepColor = isDark ? adjustHex(color, -68) : adjustHex(color, -60);
+    const lightColor = isDark ? adjustHex(color, -45) : adjustHex(color, 82);
+    const borderColor = isDark ? adjustHex(color, -18) : adjustHex(color, 55);
 
     // Core institutional tokens
     root.style.setProperty('--institutional', color);
-    root.style.setProperty('--institutional-hover', adjustHex(color, -12));
-    root.style.setProperty('--institutional-dark', adjustHex(color, -35));
-    root.style.setProperty('--institutional-deep', adjustHex(color, -60));
-    root.style.setProperty('--institutional-light', adjustHex(color, 82));
-    root.style.setProperty('--institutional-border', adjustHex(color, 55));
+    root.style.setProperty('--institutional-hover', hoverColor);
+    root.style.setProperty('--institutional-dark', darkColor);
+    root.style.setProperty('--institutional-deep', deepColor);
+    root.style.setProperty('--institutional-light', lightColor);
+    root.style.setProperty('--institutional-border', borderColor);
 
     // Tailwind compatibility mapping
     root.style.setProperty('--color-institutional', color);
-    root.style.setProperty(
-        '--color-institutional-hover',
-        adjustHex(color, -12),
-    );
-    root.style.setProperty('--color-institutional-dark', adjustHex(color, -35));
-    root.style.setProperty('--color-institutional-deep', adjustHex(color, -60));
-    root.style.setProperty('--color-institutional-light', adjustHex(color, 82));
-    root.style.setProperty(
-        '--color-institutional-border',
-        adjustHex(color, 55),
-    );
+    root.style.setProperty('--color-institutional-hover', hoverColor);
+    root.style.setProperty('--color-institutional-dark', darkColor);
+    root.style.setProperty('--color-institutional-deep', deepColor);
+    root.style.setProperty('--color-institutional-light', lightColor);
+    root.style.setProperty('--color-institutional-border', borderColor);
 
     // Update primary token dynamically to match branding
     root.style.setProperty('--primary', `hsl(${hsl.h} ${hsl.s}% ${hsl.l}%)`);
-    root.style.setProperty('--ring', `hsl(${hsl.h} ${hsl.s}% ${hsl.l}%)`);
+    root.style.setProperty(
+        '--ring',
+        isDark ? hoverColor : `hsl(${hsl.h} ${hsl.s}% ${hsl.l}%)`,
+    );
     root.style.setProperty('--color-primary', color);
-    root.style.setProperty('--color-ring', color);
+    root.style.setProperty('--color-ring', isDark ? hoverColor : color);
 }
 
 /**
@@ -256,6 +289,7 @@ export function loadBranding() {
         // Fallback to defaults
     }
 
+    ensureThemeObserver();
     applyBrandingCssVariables(primaryColor.value);
     isInitialized.value = true;
 }

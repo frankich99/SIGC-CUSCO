@@ -37,10 +37,19 @@ class ControladorPanel extends Controller
         }
 
         $inscripcionesParticipante = Inscripcion::with(['curso.docente:id,name,paterno,materno'])
+            ->withCount([
+                'registrosAsistencia as asistencias_contabilizadas_count' => fn ($consulta) => $consulta
+                    ->whereIn('estado', EstadoAsistencia::valoresContabilizados()),
+            ])
             ->where('usuario_id', $usuario->id)
             ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
             ->latest('id')
-            ->get();
+            ->get()
+            ->each(function (Inscripcion $inscripcion): void {
+                $conteo = $inscripcion->getAttribute('asistencias_contabilizadas_count');
+                $inscripcion->sesiones_asistidas = is_numeric($conteo) ? (int) $conteo : 0;
+                $inscripcion->makeHidden('asistencias_contabilizadas_count');
+            });
 
         $cursosAbiertos = Curso::with('docente:id,name,paterno,materno')
             ->withCount(['inscripciones' => fn ($consulta) => $consulta->where('estado', '!=', EstadoInscripcion::Cancelado->value)])

@@ -36,7 +36,7 @@ const { systemName, institutionName } = useBranding();
                 class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8"
             >
                 <div
-                    class="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-200"
+                    class="flex flex-wrap items-center justify-center gap-2 text-center font-bold text-slate-900 dark:text-slate-200"
                 >
                     <GraduationCap
                         class="size-4 text-[#3484a5] dark:text-[#88c0d7]"

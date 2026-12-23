@@ -44,16 +44,25 @@ class ProfileController extends Controller
 
         $usuario->fill($datosValidados);
 
-        if ($usuario->isDirty('email')) {
+        $correoCambio = $usuario->isDirty('email');
+
+        if ($correoCambio) {
             $usuario->email_verified_at = null;
         }
 
         $usuario->save();
         $usuario->vincularInscripcionesPorDni();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Perfil actualizado correctamente.']);
+        if ($correoCambio) {
+            $usuario->sendEmailVerificationNotification();
 
-        return to_route('profile.edit');
+            return to_route('profile.edit')->with(
+                'warning',
+                'Perfil actualizado. Hemos enviado un enlace de verificación a tu nuevo correo electrónico.',
+            );
+        }
+
+        return to_route('profile.edit')->with('success', 'Perfil actualizado correctamente.');
     }
 
     public function destroy(ProfileDeleteRequest $solicitud): RedirectResponse
@@ -61,7 +70,9 @@ class ProfileController extends Controller
         /** @var Usuario $usuario */
         $usuario = $solicitud->user();
 
-        $puedeEliminar = DB::transaction(function () use ($usuario): bool {
+        $usuarioId = $usuario->id;
+
+        $puedeEliminar = DB::transaction(function () use ($usuario, $usuarioId): bool {
             if ($usuario->esAdmin()) {
                 $totalAdmins = Usuario::query()
                     ->where('rol', 'admin')
@@ -74,6 +85,10 @@ class ProfileController extends Controller
             }
 
             $usuario->delete();
+
+            DB::table((string) config('session.table', 'sessions'))
+                ->where('user_id', $usuarioId)
+                ->delete();
 
             return true;
         });

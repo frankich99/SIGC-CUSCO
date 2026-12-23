@@ -1,3 +1,4 @@
+import type { Page, Router, createHeadManager } from '@inertiajs/core';
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
 import type { CargaNotificacionesCompartidas } from '@/types/cursos';

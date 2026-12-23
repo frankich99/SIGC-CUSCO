@@ -75,10 +75,10 @@ const paterno = ref('');
 const materno = ref('');
 const email = ref('');
 const phone = ref('');
-const organizationalUnit = ref('OTI');
+const organizationalUnit = ref('');
 const position = ref('');
-const employmentRegime = ref('CAS');
-const termsAccepted = ref(true);
+const employmentRegime = ref('');
+const termsAccepted = ref(false);
 
 const MUNICIPAL_UNITS_FALLBACK = [
     { value: 'OTI', label: 'Oficina de Tecnologías de la Información (OTI)' },
@@ -215,7 +215,7 @@ watch(
             dniLookupError.value = null;
             manualEntry.value = false;
             lastAutoQueriedDni.value = '';
-            termsAccepted.value = true;
+            termsAccepted.value = false;
 
             // Pre-fill if user is logged in
             if (authUser.value) {
@@ -225,11 +225,9 @@ watch(
                 materno.value = authUser.value.materno || '';
                 email.value = String(authUser.value.email || '');
                 phone.value = String(authUser.value.telefono || '');
-                organizationalUnit.value =
-                    (authUser.value as any).unidad_organica || 'OTI';
-                position.value = (authUser.value as any).position || '';
-                employmentRegime.value =
-                    (authUser.value as any).regimen_laboral || 'CAS';
+                organizationalUnit.value = authUser.value.unidad_organica || '';
+                position.value = authUser.value.cargo || '';
+                employmentRegime.value = authUser.value.regimen_laboral || '';
                 const cleanAuthDni = dni.value.trim();
                 const hasValidDni = /^[0-9]{8}$/.test(cleanAuthDni);
                 const hasCompleteName =
@@ -251,9 +249,9 @@ watch(
                 materno.value = '';
                 email.value = '';
                 phone.value = '';
-                organizationalUnit.value = 'OTI';
+                organizationalUnit.value = '';
                 position.value = '';
-                employmentRegime.value = 'CAS';
+                employmentRegime.value = '';
                 dniLookupSuccess.value = false;
             }
         }
@@ -515,7 +513,7 @@ function closeModal() {
                         class="mx-auto max-w-lg space-y-2.5 rounded-2xl border border-sky-200 bg-sky-50/80 p-5 text-left text-xs font-semibold text-slate-900 shadow-xs dark:border-[#296d88] dark:bg-[#153542]/40 dark:text-slate-200"
                     >
                         <div
-                            class="flex justify-between border-b border-sky-200/80 pb-2"
+                            class="flex flex-wrap justify-between gap-1 border-b border-sky-200/80 pb-2"
                         >
                             <span
                                 class="font-medium text-slate-600 dark:text-slate-400"
@@ -528,7 +526,7 @@ function closeModal() {
                             >
                         </div>
                         <div
-                            class="flex justify-between border-b border-sky-200/80 pb-2"
+                            class="flex flex-wrap justify-between gap-1 border-b border-sky-200/80 pb-2"
                         >
                             <span
                                 class="font-medium text-slate-600 dark:text-slate-400"
@@ -540,20 +538,20 @@ function closeModal() {
                             >
                         </div>
                         <div
-                            class="flex justify-between border-b border-sky-200/80 pb-2"
+                            class="flex flex-wrap justify-between gap-1 border-b border-sky-200/80 pb-2"
                         >
                             <span
                                 class="font-medium text-slate-600 dark:text-slate-400"
                                 >Correo Electrónico:</span
                             >
                             <span
-                                class="font-bold text-slate-950 dark:text-white"
+                                class="font-bold break-all text-slate-950 dark:text-white"
                                 >{{ email }}</span
                             >
                         </div>
                         <div
                             v-if="phone"
-                            class="flex justify-between border-b border-sky-200/80 pb-2"
+                            class="flex flex-wrap justify-between gap-1 border-b border-sky-200/80 pb-2"
                         >
                             <span
                                 class="font-medium text-slate-600 dark:text-slate-400"
@@ -591,17 +589,6 @@ function closeModal() {
                     @submit.prevent="submitEnrollment"
                     class="space-y-5 py-2"
                 >
-                    <!-- Banner de Error General -->
-                    <div
-                        v-if="submitError"
-                        class="flex items-start gap-2.5 rounded-xl border border-sky-300 bg-sky-100 p-3 text-xs font-bold text-sky-950 dark:border-[#3484a5] dark:bg-[#153542]/60 dark:text-sky-200"
-                    >
-                        <AlertCircle
-                            class="mt-0.5 size-4 shrink-0 text-[#296d88]"
-                        />
-                        <span>{{ submitError }}</span>
-                    </div>
-
                     <!-- Grilla Principal: Izquierda (Resumen) + Derecha (Formulario) -->
                     <div
                         class="grid grid-cols-1 items-start gap-6 md:grid-cols-12"
@@ -750,7 +737,9 @@ function closeModal() {
                             <div
                                 class="space-y-2.5 rounded-xl border border-sky-200/90 bg-sky-50/40 p-4 dark:border-[#3484a5]/60 dark:bg-[#153542]/20"
                             >
-                                <div class="flex items-center justify-between">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-1.5"
+                                >
                                     <Label
                                         for="dni-input"
                                         class="flex items-center gap-1.5 text-xs font-black text-slate-950 dark:text-white"
@@ -759,7 +748,10 @@ function closeModal() {
                                         <span
                                             >Paso 1: DNI del Participante</span
                                         >
-                                        <span class="text-[#296d88]">*</span>
+                                        <span
+                                            class="text-[#296d88] dark:text-sky-400"
+                                            >*</span
+                                        >
                                     </Label>
                                     <span
                                         class="rounded bg-[#3484a5] px-2 py-0.5 text-[10px] font-black text-white"
@@ -768,7 +760,7 @@ function closeModal() {
                                     </span>
                                 </div>
 
-                                <div class="flex gap-2">
+                                <div class="flex flex-col gap-2 sm:flex-row">
                                     <Input
                                         id="dni-input"
                                         v-model="dni"
@@ -792,7 +784,7 @@ function closeModal() {
                                             isLookingUpDni || !isDniFormatValid
                                         "
                                         @click="lookupDni"
-                                        class="shrink-0 bg-[#3484a5] px-4 text-xs font-black text-white shadow-xs hover:bg-[#153542]"
+                                        class="w-full shrink-0 bg-[#3484a5] px-4 text-xs font-black text-white shadow-xs hover:bg-[#153542] sm:w-auto"
                                     >
                                         <Loader2
                                             v-if="isLookingUpDni"
@@ -810,7 +802,7 @@ function closeModal() {
                                         variant="outline"
                                         size="sm"
                                         @click="resetDni"
-                                        class="shrink-0 border-slate-300 text-xs font-bold text-[#3484a5] hover:bg-sky-50"
+                                        class="w-full shrink-0 border-slate-300 text-xs font-bold text-[#3484a5] hover:bg-sky-50 sm:w-auto dark:border-slate-700 dark:text-[#88c0d7] dark:hover:bg-slate-800"
                                     >
                                         <RefreshCw class="mr-1.5 size-3.5" />
                                         Cambiar DNI
@@ -951,7 +943,8 @@ function closeModal() {
                                         >
                                             <span
                                                 >Nombres Completos
-                                                <span class="text-[#296d88]"
+                                                <span
+                                                    class="text-[#296d88] dark:text-sky-400"
                                                     >*</span
                                                 ></span
                                             >
@@ -1003,7 +996,8 @@ function closeModal() {
                                         >
                                             <span
                                                 >Apellido Paterno
-                                                <span class="text-[#296d88]"
+                                                <span
+                                                    class="text-[#296d88] dark:text-sky-400"
                                                     >*</span
                                                 ></span
                                             >
@@ -1113,7 +1107,8 @@ function closeModal() {
                                                     class="size-3 text-[#296d88]"
                                                 />
                                                 Correo Electrónico
-                                                <span class="text-[#296d88]"
+                                                <span
+                                                    class="text-[#296d88] dark:text-sky-400"
                                                     >*</span
                                                 >
                                             </span>
@@ -1223,7 +1218,7 @@ function closeModal() {
                                                 class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
                                                 <SelectValue
-                                                    placeholder="Seleccionar unidad"
+                                                    placeholder="Seleccionar..."
                                                 />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1268,7 +1263,7 @@ function closeModal() {
                                                 class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
                                                 <SelectValue
-                                                    placeholder="Seleccionar régimen"
+                                                    placeholder="Seleccionar..."
                                                 />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1324,6 +1319,14 @@ function closeModal() {
                                 <span>{{ submitError }}</span>
                             </div>
 
+                            <p
+                                v-if="!canSubmit && !isSubmitting"
+                                class="text-right text-[11px] font-medium text-amber-800 dark:text-amber-300"
+                            >
+                                Completa DNI validado, nombres, correo válido y
+                                acepta la declaración jurada para continuar.
+                            </p>
+
                             <!-- Botones de Acción -->
                             <div
                                 class="flex flex-col-reverse items-center justify-end gap-3 pt-2 sm:flex-row"
@@ -1342,10 +1345,10 @@ function closeModal() {
                                     type="submit"
                                     size="default"
                                     :class="[
-                                        'h-10 w-full cursor-pointer px-6 text-xs font-black shadow-md sm:w-auto',
+                                        'h-10 w-full cursor-pointer px-6 text-xs font-black shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto',
                                         BOTONES_TEMA.primario,
                                     ]"
-                                    :disabled="isSubmitting"
+                                    :disabled="!canSubmit || isSubmitting"
                                 >
                                     <Loader2
                                         v-if="isSubmitting"

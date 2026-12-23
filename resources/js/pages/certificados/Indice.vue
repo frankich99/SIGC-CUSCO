@@ -525,7 +525,7 @@ onMounted(() => {
                                             :placeholder="
                                                 searchMode === 'dni'
                                                     ? 'Ingrese número de DNI (8 dígitos)'
-                                                    : 'Ej: CERT-2026-13396200'
+                                                    : 'Ej: CERT-2026-UNSAAC-001-0001'
                                             "
                                             class="h-12 w-full rounded-xl border border-slate-300 bg-white pr-14 pl-10 text-sm font-bold tracking-normal text-slate-950 shadow-2xs transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-[#1a6b8a] focus:ring-2 focus:ring-[#1a6b8a]/20 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             :class="
@@ -918,7 +918,21 @@ onMounted(() => {
                                             >
                                                 ({{
                                                     record.nota_final_texto ||
-                                                    'Aprobado con Excelencia'
+                                                    (Number.isFinite(
+                                                        parseFloat(
+                                                            String(
+                                                                record.nota_final ??
+                                                                    '',
+                                                            ),
+                                                        ),
+                                                    ) &&
+                                                    parseFloat(
+                                                        String(
+                                                            record.nota_final,
+                                                        ),
+                                                    ) >= 18
+                                                        ? 'Excelencia Académica'
+                                                        : 'Aprobado')
                                                 }})
                                             </span>
                                         </div>
@@ -936,9 +950,9 @@ onMounted(() => {
                                         </div>
                                     </div>
 
-                                    <!-- Ficha Técnica Proporcionada en 3 Bloques -->
+                                    <!-- Ficha Técnica Proporcionada -->
                                     <div
-                                        class="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3"
+                                        class="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2"
                                     >
                                         <!-- Ponente / Docente Responsable -->
                                         <div
@@ -979,7 +993,7 @@ onMounted(() => {
 
                                         <!-- Período de Capacitación -->
                                         <div
-                                            class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
+                                            class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:col-span-2 dark:border-slate-800 dark:bg-slate-800/50"
                                         >
                                             <div
                                                 class="mb-0.5 text-[10px] font-black tracking-wider text-slate-500 uppercase dark:text-slate-400"
@@ -990,7 +1004,7 @@ onMounted(() => {
                                                 class="flex items-center gap-1 font-bold text-slate-900 dark:text-white"
                                             >
                                                 <Calendar
-                                                    class="size-3 text-slate-500"
+                                                    class="size-3 shrink-0 text-slate-500"
                                                 />
                                                 {{
                                                     formatearRangoFechas(
@@ -1033,6 +1047,7 @@ onMounted(() => {
                                                     "
                                                     class="cursor-pointer text-slate-400 hover:text-slate-700 dark:hover:text-white"
                                                     title="Copiar código"
+                                                    :aria-label="`Copiar código ${record.codigo_certificado}`"
                                                 >
                                                     <Check
                                                         v-if="

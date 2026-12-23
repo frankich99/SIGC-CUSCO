@@ -70,7 +70,7 @@ const emit = defineEmits<{
 
                 <div
                     v-else-if="sessionQrSvg"
-                    class="rounded-2xl border-4 border-[#3484a5]/30 bg-white p-4 shadow-md"
+                    class="flex w-full max-w-[260px] justify-center rounded-2xl border-4 border-[#3484a5]/30 bg-white p-4 shadow-md [&>svg]:h-auto [&>svg]:w-full"
                     v-html="sessionQrSvg"
                 ></div>
 

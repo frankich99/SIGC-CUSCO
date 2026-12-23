@@ -29,6 +29,26 @@ class SanearDatosAcademicosCommand extends Command
             $curso->update(['estado' => 'concluido']);
         }
 
+        $credencialesActualizadas = 0;
+        $inscripcionesSinCredencial = Inscripcion::query()
+            ->where(function ($consulta): void {
+                $consulta->whereNull('codigo_credencial')
+                    ->orWhere('codigo_credencial', '');
+            })
+            ->get();
+
+        foreach ($inscripcionesSinCredencial as $inscripcion) {
+            $inscripcion->update([
+                'codigo_credencial' => Inscripcion::generarCodigoCredencial(
+                    (int) $inscripcion->curso_id,
+                    $inscripcion->dni,
+                ),
+            ]);
+            $credencialesActualizadas++;
+        }
+
+        $this->info("Credenciales generadas para inscripciones sin código: {$credencialesActualizadas}.");
+
         $inscripcionesActivas = Inscripcion::query()
             ->with(['curso', 'registrosAsistencia'])
             ->where('estado', '!=', 'cancelado')

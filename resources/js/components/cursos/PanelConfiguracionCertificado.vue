@@ -651,9 +651,7 @@ function submitConfig(): void {
     fd.append('texto_cuerpo', form.texto_cuerpo.trim());
     fd.append('texto_mencion', form.texto_mencion.trim());
     fd.append('ciudad_emision', form.ciudad_emision.trim() || 'Cusco');
-    if (form.fecha_emision_manual.trim()) {
-        fd.append('fecha_emision_manual', form.fecha_emision_manual.trim());
-    }
+    fd.append('fecha_emision_manual', form.fecha_emision_manual.trim());
     fd.append('nota_pie', form.nota_pie.trim());
     fd.append('nombre_firmante_docente', form.nombre_firmante_docente.trim());
     fd.append('cargo_firmante_docente', form.cargo_firmante_docente.trim());
