@@ -94,12 +94,23 @@ class Inscripcion extends Model
         ];
     }
 
+    public static function generarCodigoCredencial(int $cursoId, ?string $dni = null): string
+    {
+        $sufijo = ($dni !== null && trim($dni) !== '')
+            ? trim($dni)
+            : strtoupper(substr(md5(uniqid('', true)), 0, 8));
+
+        return "INS-{$cursoId}-{$sufijo}";
+    }
+
     protected static function booted(): void
     {
         static::creating(function (Inscripcion $inscripcion): void {
             if (empty($inscripcion->codigo_credencial)) {
-                $sufijo = $inscripcion->dni ?: strtoupper(substr(md5(uniqid('', true)), 0, 8));
-                $inscripcion->codigo_credencial = "INS-{$inscripcion->curso_id}-{$sufijo}";
+                $inscripcion->codigo_credencial = self::generarCodigoCredencial(
+                    (int) $inscripcion->curso_id,
+                    $inscripcion->dni,
+                );
             }
         });
     }

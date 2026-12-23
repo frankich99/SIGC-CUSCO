@@ -604,7 +604,27 @@ function registerManualAttendance() {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    attendanceFeedback.value = {
+                        type: 'error',
+                        text: flash.error,
+                    };
+                    notify.error('No se pudo registrar', flash.error, 3000);
+                    return;
+                }
+                if (flash?.warning) {
+                    attendanceFeedback.value = {
+                        type: 'warning',
+                        text: flash.warning,
+                    };
+                    notify.warning('Atención', flash.warning, 3000);
+                    return;
+                }
+
                 manualIdentifier.value = '';
 
                 void sessionRosterPanel.value?.refresh(true);
@@ -612,13 +632,16 @@ function registerManualAttendance() {
                 attendanceFeedback.value = {
                     type: 'success',
 
-                    text: `✓ Asistencia registrada para la sesión ${selectedSession.value}.`,
+                    text:
+                        flash?.success ||
+                        `✓ Asistencia registrada para la sesión ${selectedSession.value}.`,
                 };
 
                 notify.success(
                     'Asistencia registrada',
 
-                    `Sesión ${selectedSession.value} para ${id}`,
+                    flash?.success ||
+                        `Sesión ${selectedSession.value} para ${id}`,
 
                     1800,
                 );
@@ -658,6 +681,15 @@ async function syncOfflineQueue() {
             sincronizadas?: number;
             omitidas?: number;
             mensaje?: string;
+            resultados?: Array<{
+                identificador?: string;
+                numero_sesion?: number;
+                marca_tiempo?: string;
+                registrado_en?: string;
+                estado?: string;
+                resultado?: string;
+                removible?: boolean;
+            }>;
         }>(`/cursos/${props.curso.id}/asistencia/sincronizar`, {
             elementos: snapshot,
         });
@@ -675,8 +707,79 @@ async function syncOfflineQueue() {
         const sincronizadas = data.sincronizadas ?? 0;
         const omitidas = data.omitidas ?? 0;
 
-        // Solo retira el snapshot enviado cuando no hubo marcas omitidas; si no, avisa explícitamente.
-        if (omitidas === 0) {
+        if (Array.isArray(data.resultados) && data.resultados.length > 0) {
+            const removableKeys = new Set<string>();
+            const estadosRemovibles = new Set([
+                'sincronizada',
+                'duplicada',
+                'registrada',
+                'omitida_duplicada',
+                'no_encontrada',
+                'invalida',
+                'rechazada',
+            ]);
+
+            data.resultados.forEach((res, idx) => {
+                const status = String(res.estado ?? res.resultado ?? '');
+                const shouldRemove =
+                    res.removible === true ||
+                    (res.removible !== false &&
+                        (estadosRemovibles.has(status) ||
+                            res.estado === undefined));
+                if (!shouldRemove) {
+                    return;
+                }
+                const fallbackItem = snapshot[idx];
+                const keyId = res.identificador ?? fallbackItem?.identificador;
+                const keySession =
+                    res.numero_sesion ?? fallbackItem?.numero_sesion;
+                const keyTime =
+                    res.marca_tiempo ??
+                    res.registrado_en ??
+                    fallbackItem?.marca_tiempo;
+                if (
+                    keyId !== undefined &&
+                    keySession !== undefined &&
+                    keyTime !== undefined
+                ) {
+                    removableKeys.add(`${keyId}-${keySession}-${keyTime}`);
+                } else if (fallbackItem) {
+                    removableKeys.add(
+                        `${fallbackItem.identificador}-${fallbackItem.numero_sesion}-${fallbackItem.marca_tiempo}`,
+                    );
+                }
+            });
+
+            if (removableKeys.size > 0) {
+                offlineQueue.value = offlineQueue.value.filter(
+                    (el) =>
+                        !removableKeys.has(
+                            `${el.identificador}-${el.numero_sesion}-${el.marca_tiempo}`,
+                        ),
+                );
+                saveOfflineQueue();
+            }
+
+            if (omitidas === 0 && offlineQueue.value.length === 0) {
+                syncSuccessMessage.value =
+                    data.mensaje ||
+                    `¡Sincronización completada! Se registraron ${sincronizadas} asistencias.`;
+                notify.success(
+                    'Sincronización completada',
+                    `Se sincronizaron ${sincronizadas} registros guardados.`,
+                    2500,
+                );
+            } else {
+                syncSuccessMessage.value =
+                    data.mensaje ||
+                    `Sincronización procesada: ${sincronizadas} registradas y ${omitidas} omitidas.`;
+                notify.warning(
+                    'Sincronización procesada',
+                    `${sincronizadas} registradas y ${omitidas} omitidas (duplicadas o no válidas depuradas).`,
+                    4000,
+                );
+            }
+        } else if (omitidas === 0) {
             const idsEnviados = new Set(
                 snapshot.map(
                     (el) =>
@@ -733,13 +836,30 @@ function confirmCloseActa() {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error(
+                        'No se pudo cerrar el acta',
+                        flash.error,
+                        3500,
+                    );
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning, 3500);
+                    return;
+                }
+
                 isCloseActaModalOpen.value = false;
 
                 notify.success(
                     'Acta oficial cerrada',
 
-                    'Calificaciones y asistencias selladas con valor legal.',
+                    flash?.success ||
+                        'Calificaciones y asistencias selladas con valor legal.',
 
                     2500,
                 );
@@ -777,13 +897,30 @@ function confirmReopenActa() {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error(
+                        'No se pudo reabrir el acta',
+                        flash.error,
+                        3500,
+                    );
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning, 3500);
+                    return;
+                }
+
                 isReopenActaModalOpen.value = false;
 
                 notify.success(
                     'Acta oficial reactivada',
 
-                    'El acta se encuentra en modo edición para realizar correcciones o modificaciones.',
+                    flash?.success ||
+                        'El acta se encuentra en modo edición para realizar correcciones o modificaciones.',
 
                     3000,
                 );
@@ -827,11 +964,28 @@ function bulkIssueCertificates() {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error(
+                        'No se pudieron emitir certificados',
+                        flash.error,
+                        3500,
+                    );
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning, 3500);
+                    return;
+                }
+
                 notify.success(
                     'Certificados emitidos',
 
-                    'Certificados digitales oficiales generados para participantes aprobados.',
+                    flash?.success ||
+                        'Certificados digitales oficiales generados para participantes aprobados.',
 
                     2500,
                 );
@@ -972,7 +1126,7 @@ function openEditModal(enrollment: ElementoInscripcion) {
 }
 
 function saveEnrollment() {
-    if (!editingEnrollment.value) return;
+    if (!editingEnrollment.value || isActaClosed.value) return;
 
     isSaving.value = true;
 
@@ -983,13 +1137,10 @@ function saveEnrollment() {
 
         {
             estado: editForm.value.status,
-            sesiones_asistidas: Number(editForm.value.sesiones_asistidas) || 0,
             nota_final:
                 editForm.value.nota_final === ''
                     ? null
                     : Number(editForm.value.nota_final),
-            codigo_certificado:
-                editForm.value.codigo_certificado.trim() || null,
             correo: editForm.value.email.trim() || null,
             telefono: editForm.value.phone.trim() || null,
         },
@@ -997,13 +1148,27 @@ function saveEnrollment() {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    editError.value = flash.error;
+                    notify.error('No se pudo actualizar', flash.error, 3000);
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning, 3000);
+                    return;
+                }
+
                 isEditModalOpen.value = false;
 
                 notify.success(
                     'Matrícula actualizada',
 
-                    'Los datos del participante fueron guardados.',
+                    flash?.success ||
+                        'Los datos del participante fueron guardados.',
 
                     1800,
                 );
@@ -1039,13 +1204,41 @@ function quickRecordAttendance(enrollment: ElementoInscripcion) {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error(
+                        'No se pudo registrar asistencia',
+                        flash.error,
+                        3000,
+                    );
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning, 3000);
+                    return;
+                }
+
                 notify.success(
                     'Asistencia rápida (+1)',
 
-                    `Registrada para ${enrollment.nombres} ${enrollment.paterno}`,
+                    flash?.success ||
+                        `Registrada para ${enrollment.nombres} ${enrollment.paterno}`,
 
                     1500,
+                );
+            },
+
+            onError: (errors) => {
+                const msg =
+                    Object.values(errors)[0] ||
+                    'No se pudo registrar la asistencia rápida.';
+                notify.error(
+                    'Error al registrar asistencia',
+                    String(msg),
+                    3000,
                 );
             },
 
@@ -1078,14 +1271,38 @@ function issueSingleCertificate(enrollment: ElementoInscripcion) {
         {
             preserveScroll: true,
 
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error(
+                        'No se pudo emitir certificado',
+                        flash.error,
+                        3500,
+                    );
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning, 3500);
+                    return;
+                }
+
                 notify.success(
                     'Certificado generado',
 
-                    `Emitido para ${enrollment.nombres} ${enrollment.paterno}`,
+                    flash?.success ||
+                        `Emitido para ${enrollment.nombres} ${enrollment.paterno}`,
 
                     2000,
                 );
+            },
+
+            onError: (errors) => {
+                const msg =
+                    Object.values(errors)[0] ||
+                    'No se pudo emitir el certificado.';
+                notify.error('Error al emitir certificado', String(msg), 3000);
             },
 
             onFinish: () => {
@@ -1110,14 +1327,26 @@ function openDeleteModal(enrollment: ElementoInscripcion) {
 }
 
 function confirmDeleteEnrollment() {
-    if (!enrollmentToDelete.value) return;
+    if (!enrollmentToDelete.value || isActaClosed.value) return;
 
     isDeletingEnrollment.value = true;
 
     router.delete(`/inscripciones/${enrollmentToDelete.value.id}`, {
         preserveScroll: true,
 
-        onSuccess: () => {
+        onSuccess: (page) => {
+            const flash = page.props.flash as
+                | Record<string, string | null>
+                | undefined;
+            if (flash?.error) {
+                notify.error('No se pudo desmatricular', flash.error, 3500);
+                return;
+            }
+            if (flash?.warning) {
+                notify.warning('Atención', flash.warning, 3500);
+                return;
+            }
+
             isDeleteModalOpen.value = false;
 
             enrollmentToDelete.value = null;
@@ -1125,7 +1354,8 @@ function confirmDeleteEnrollment() {
             notify.success(
                 'Matrícula eliminada',
 
-                'El participante fue desmatriculado con éxito.',
+                flash?.success ||
+                    'El participante fue desmatriculado con éxito.',
 
                 2000,
             );
@@ -1395,7 +1625,7 @@ onUnmounted(() => {
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    class="h-6 cursor-pointer border-amber-600 bg-amber-50 px-2 text-[11px] font-bold text-amber-950 shadow-2xs hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-200"
+                                    class="h-6 cursor-pointer border-amber-600 bg-amber-50 px-2 text-[11px] font-bold text-amber-950 shadow-2xs hover:bg-amber-100 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
                                     title="Reabrir acta oficial para corregir calificaciones o asistencias"
                                     @click="isReopenActaModalOpen = true"
                                 >
@@ -1442,7 +1672,7 @@ onUnmounted(() => {
                                     {{ course.codigo_pdp }}
                                     <span
                                         v-if="course.categoria_pdp"
-                                        class="text-[11px] font-normal text-indigo-600"
+                                        class="text-[11px] font-normal text-indigo-600 dark:text-indigo-300"
                                         >({{ course.categoria_pdp }})</span
                                     ></span
                                 >
@@ -1606,8 +1836,8 @@ onUnmounted(() => {
                                 class="flex size-9 shrink-0 items-center justify-center rounded-full"
                                 :class="
                                     !isOnline
-                                        ? 'bg-amber-200 text-amber-900 dark:bg-amber-900'
-                                        : 'bg-sky-200 text-sky-900 dark:bg-sky-900'
+                                        ? 'bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200'
+                                        : 'bg-sky-200 text-sky-900 dark:bg-sky-900 dark:text-sky-200'
                                 "
                             >
                                 <WifiOff v-if="!isOnline" class="size-5" />
@@ -1842,14 +2072,14 @@ onUnmounted(() => {
                     class="z-30 -mx-4 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur-md sm:-mx-6 sm:px-6 md:sticky md:top-16 lg:-mx-8 lg:px-8 dark:border-slate-800/90 dark:bg-slate-950/95"
                 >
                     <nav
-                        class="flex flex-wrap items-center gap-1.5 sm:gap-2"
+                        class="custom-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:gap-2"
                         aria-label="Tabs"
                     >
                         <button
                             type="button"
                             @click="activeTab = 'matriculados'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
 
                                 activeTab === 'matriculados'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
@@ -1870,7 +2100,7 @@ onUnmounted(() => {
 
                             <span
                                 :class="[
-                                    'py-0.2 rounded-full px-1.5 text-[10px] font-bold',
+                                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
 
                                     activeTab === 'matriculados'
                                         ? 'bg-white/20 text-white'
@@ -1885,7 +2115,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'asistencia'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
 
                                 activeTab === 'asistencia'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
@@ -1909,7 +2139,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'auditorio'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
                                 activeTab === 'auditorio'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
                                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
@@ -1931,7 +2161,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'notas'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
 
                                 activeTab === 'notas'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
@@ -1960,7 +2190,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'certificados'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
 
                                 activeTab === 'certificados'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
@@ -1981,7 +2211,7 @@ onUnmounted(() => {
 
                             <span
                                 :class="[
-                                    'py-0.2 rounded-full px-1.5 text-[10px] font-bold',
+                                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
 
                                     activeTab === 'certificados'
                                         ? 'bg-white/20 text-white'
@@ -1996,7 +2226,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'materiales'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
                                 activeTab === 'materiales'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
                                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
@@ -2014,7 +2244,7 @@ onUnmounted(() => {
                             <span>Materiales y Grabaciones</span>
                             <span
                                 :class="[
-                                    'py-0.2 rounded-full px-1.5 text-[10px] font-bold',
+                                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
                                     activeTab === 'materiales'
                                         ? 'bg-white/20 text-white'
                                         : 'bg-sky-100 text-[#3484a5] dark:bg-[#153542] dark:text-sky-200',
@@ -2028,7 +2258,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'avisos'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
                                 activeTab === 'avisos'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
                                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
@@ -2046,7 +2276,7 @@ onUnmounted(() => {
                             <span>Avisos y Recordatorios</span>
                             <span
                                 :class="[
-                                    'py-0.2 rounded-full px-1.5 text-[10px] font-bold',
+                                    'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
                                     activeTab === 'avisos'
                                         ? 'bg-white/20 text-white'
                                         : 'bg-sky-100 text-[#3484a5] dark:bg-[#153542] dark:text-sky-200',
@@ -2060,7 +2290,7 @@ onUnmounted(() => {
                             type="button"
                             @click="activeTab = 'reportes'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black transition-all',
+                                'flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-black whitespace-nowrap transition-all',
 
                                 activeTab === 'reportes'
                                     ? 'text-white shadow-sm ring-1 ring-black/10'
@@ -2330,6 +2560,7 @@ onUnmounted(() => {
                                                             )
                                                         "
                                                         title="Ver Credencial con QR"
+                                                        aria-label="Ver Credencial con QR"
                                                         class="cursor-pointer rounded p-0.5 text-[#3484a5] hover:bg-sky-100 hover:text-[#22596f] dark:text-[#88c0d7] dark:hover:bg-[#153542]/60"
                                                     >
                                                         <QrCode
@@ -2533,6 +2764,7 @@ onUnmounted(() => {
                                                         variant="ghost"
                                                         class="min-h-10 min-w-10 p-0 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-950 sm:min-h-8 sm:min-w-8 dark:text-emerald-400"
                                                         title="Registrar +1 asistencia rápida"
+                                                        aria-label="Registrar +1 asistencia rápida"
                                                         :disabled="
                                                             isRecordingQuickAttendance ===
                                                             enrollment.id
@@ -2569,6 +2801,7 @@ onUnmounted(() => {
                                                         variant="ghost"
                                                         class="min-h-10 min-w-10 p-0 text-amber-800 hover:bg-amber-50 hover:text-amber-950 sm:min-h-8 sm:min-w-8 dark:text-amber-300 dark:hover:bg-amber-950/50 dark:hover:text-amber-200"
                                                         title="Emitir certificado oficial"
+                                                        aria-label="Emitir certificado oficial"
                                                         :disabled="
                                                             isIssuingSingleCert ===
                                                             enrollment.id
@@ -2600,6 +2833,7 @@ onUnmounted(() => {
                                                         variant="ghost"
                                                         class="min-h-10 min-w-10 p-0 text-slate-700 hover:bg-sky-50 hover:text-sky-950 sm:min-h-8 sm:min-w-8 dark:text-slate-300"
                                                         title="Editar matrícula"
+                                                        :aria-label="`Editar matrícula de ${enrollment.nombres} ${enrollment.paterno}`"
                                                         @click="
                                                             openEditModal(
                                                                 enrollment,
@@ -2618,6 +2852,8 @@ onUnmounted(() => {
                                                         variant="ghost"
                                                         class="min-h-10 min-w-10 p-0 text-[#22596f] hover:bg-sky-100 hover:text-sky-950 sm:min-h-8 sm:min-w-8 dark:text-[#88c0d7]"
                                                         title="Desmatricular participante"
+                                                        :aria-label="`Desmatricular a ${enrollment.nombres} ${enrollment.paterno}`"
+                                                        :disabled="isActaClosed"
                                                         @click="
                                                             openDeleteModal(
                                                                 enrollment,
@@ -2876,6 +3112,7 @@ onUnmounted(() => {
                                             variant="outline"
                                             class="min-h-10 min-w-10 px-3 text-xs font-bold text-slate-700 dark:text-slate-300"
                                             title="Editar matrícula"
+                                            :aria-label="`Editar matrícula de ${enrollment.nombres} ${enrollment.paterno}`"
                                             @click="openEditModal(enrollment)"
                                         >
                                             <Pencil class="size-3.5" />
@@ -2885,6 +3122,8 @@ onUnmounted(() => {
                                             variant="outline"
                                             class="min-h-10 min-w-10 px-3 text-xs font-bold text-[#22596f] dark:text-[#88c0d7]"
                                             title="Desmatricular participante"
+                                            :aria-label="`Desmatricular a ${enrollment.nombres} ${enrollment.paterno}`"
+                                            :disabled="isActaClosed"
                                             @click="openDeleteModal(enrollment)"
                                         >
                                             <Trash2 class="size-3.5" />
@@ -3024,7 +3263,7 @@ onUnmounted(() => {
                                     as-child
                                     size="sm"
                                     variant="outline"
-                                    class="h-8 shrink-0 border-slate-300 text-xs font-bold hover:text-rose-900 dark:border-slate-700 dark:text-slate-200 dark:hover:text-rose-300"
+                                    class="h-8 shrink-0 border-slate-300 text-xs font-bold hover:border-[#3484a5] hover:bg-sky-50 hover:text-[#153542] dark:border-slate-700 dark:text-slate-200 dark:hover:border-[#3484a5] dark:hover:bg-[#153542]/40 dark:hover:text-sky-200"
                                 >
                                     <Link
                                         :href="`/cursos/${course.id}/kiosco/${selectedSession}?modo=entrada`"
@@ -3308,7 +3547,7 @@ onUnmounted(() => {
                                                                     'presente',
                                                         )
                                                     "
-                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-black text-emerald-800"
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-black text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
                                                     title="Presente"
                                                     >✓</span
                                                 >
@@ -3323,7 +3562,7 @@ onUnmounted(() => {
                                                                     'tardanza',
                                                         )
                                                     "
-                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-amber-100 text-[11px] font-black text-amber-800"
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-amber-100 text-[11px] font-black text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
                                                     title="Tardanza"
                                                     >T</span
                                                 >
@@ -3338,7 +3577,7 @@ onUnmounted(() => {
                                                                     'parcial',
                                                         )
                                                     "
-                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-orange-100 text-[11px] font-black text-orange-800"
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-orange-100 text-[11px] font-black text-orange-800 dark:bg-orange-950/70 dark:text-orange-300"
                                                     title="Asistencia parcial (no suma)"
                                                     >P</span
                                                 >
@@ -3353,14 +3592,14 @@ onUnmounted(() => {
                                                                     'sin_salida',
                                                         )
                                                     "
-                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-rose-100 text-[10px] font-black text-rose-800"
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-rose-100 text-[10px] font-black text-rose-800 dark:bg-rose-950/70 dark:text-rose-300"
                                                     title="Sin salida (no suma)"
                                                     >S</span
                                                 >
 
                                                 <span
                                                     v-else
-                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-slate-100 text-[10px] text-slate-400"
+                                                    class="inline-flex size-5 items-center justify-center rounded-full bg-slate-100 text-[10px] text-slate-400 dark:bg-slate-800 dark:text-slate-500"
                                                     >·</span
                                                 >
                                             </td>
@@ -3803,8 +4042,8 @@ onUnmounted(() => {
                                                         :class="
                                                             item.accion_realizada ===
                                                             'entrada'
-                                                                ? 'bg-emerald-100 text-emerald-800'
-                                                                : 'bg-sky-100 text-sky-800'
+                                                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                                                : 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300'
                                                         "
                                                     >
                                                         {{
@@ -3924,7 +4163,7 @@ onUnmounted(() => {
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        class="cursor-pointer border-amber-600 bg-amber-50 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-200"
+                                        class="cursor-pointer border-amber-600 bg-amber-50 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
                                         title="Reabrir acta oficial para corregir o modificar notas y calificaciones"
                                         @click="isReopenActaModalOpen = true"
                                     >
@@ -3992,15 +4231,18 @@ onUnmounted(() => {
                             <div
                                 class="flex items-center gap-2 text-xs font-bold"
                             >
-                                <span class="text-emerald-700"
+                                <span
+                                    class="text-emerald-700 dark:text-emerald-400"
                                     >Aprobados:
 
                                     {{ approvedStudents.length }}</span
                                 >
 
-                                <span class="text-slate-300">|</span>
+                                <span class="text-slate-300 dark:text-slate-700"
+                                    >|</span
+                                >
 
-                                <span class="text-[#22596f]"
+                                <span class="text-rose-700 dark:text-rose-400"
                                     >Reprobados:
 
                                     {{ failedStudents.length }}</span
@@ -4170,9 +4412,10 @@ onUnmounted(() => {
                                                     class="min-h-10 min-w-10 cursor-pointer p-0 text-slate-700 hover:bg-sky-50 hover:text-sky-950 sm:min-h-8 sm:min-w-8 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                                                     :title="
                                                         isActaClosed
-                                                            ? 'Modificar calificación o condición'
+                                                            ? 'Acta cerrada: un administrador debe reabrirla para modificar'
                                                             : 'Editar calificación'
                                                     "
+                                                    :aria-label="`Editar calificación de ${enrollment.nombres} ${enrollment.paterno}`"
                                                     @click="
                                                         openEditModal(
                                                             enrollment,
@@ -4275,16 +4518,17 @@ onUnmounted(() => {
                     </DialogTitle>
 
                     <DialogDescription
-                        class="text-center text-xs leading-relaxed text-slate-600"
+                        class="text-center text-xs leading-relaxed text-slate-600 dark:text-slate-400"
                     >
-                        Esta acción es <strong>irreversible</strong> conforme a
-                        las normativas de certificación MDSJ. Se calcularán
-                        automáticamente las condiciones de los participantes
-                        (Aprobado si Asistencia >=
+                        Se calcularán automáticamente las condiciones de los
+                        participantes (Aprobado si Asistencia >=
 
                         {{ course.porcentaje_asistencia_minima }}% y Nota >=
                         11), se bloquearán futuras modificaciones y se
-                        habilitará la emisión de certificados.
+                        habilitará la emisión de certificados. Solo un
+                        <strong>Administrador</strong> podrá reabrir el acta
+                        posteriormente, y reabrirla invalidará los certificados
+                        ya emitidos.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -4390,13 +4634,13 @@ onUnmounted(() => {
 
         <Dialog :open="isEditModalOpen" @update:open="isEditModalOpen = $event">
             <DialogContent
-                class="w-[94vw] overflow-hidden rounded-2xl border bg-white p-0 shadow-2xl sm:max-w-lg dark:bg-slate-950"
+                class="max-h-[90dvh] w-[94vw] overflow-y-auto rounded-2xl border bg-white p-0 shadow-2xl sm:max-w-lg dark:bg-slate-950"
             >
                 <div class="border-b bg-slate-50 p-5 dark:bg-slate-900">
                     <DialogHeader class="space-y-1 text-left">
                         <div class="flex items-center gap-2">
                             <span
-                                class="rounded bg-sky-100 px-2 py-0.5 font-mono text-xs font-black text-sky-950"
+                                class="rounded bg-sky-100 px-2 py-0.5 font-mono text-xs font-black text-sky-950 dark:bg-[#153542] dark:text-sky-200"
                             >
                                 DNI: {{ editingEnrollment?.dni }}
                             </span>
@@ -4410,7 +4654,7 @@ onUnmounted(() => {
                         </div>
 
                         <DialogTitle
-                            class="pt-1 text-base font-black text-slate-950"
+                            class="pt-1 text-base font-black text-slate-950 dark:text-white"
                         >
                             Editar Matrícula: {{ editingEnrollment?.nombres }}
 
@@ -4435,15 +4679,19 @@ onUnmounted(() => {
                         class="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
                     >
                         <div class="flex items-center gap-1.5">
-                            <Lock class="size-3.5 shrink-0 text-amber-700" />
+                            <Lock
+                                class="size-3.5 shrink-0 text-amber-700 dark:text-amber-400"
+                            />
 
                             <span
-                                >Acta cerrada: puedes ajustar la calificación o
-                                reabrir el acta para edición global.</span
+                                >Acta cerrada: un administrador debe reabrir el
+                                acta para editar calificaciones o eliminar
+                                matrículas.</span
                             >
                         </div>
 
                         <Button
+                            v-if="can.reopen_acta"
                             type="button"
                             size="sm"
                             variant="ghost"
@@ -4464,6 +4712,7 @@ onUnmounted(() => {
                         >
 
                         <Select
+                            :disabled="isActaClosed"
                             :model-value="editForm.status"
                             @update:model-value="
                                 editForm.status = String(
@@ -4522,6 +4771,7 @@ onUnmounted(() => {
                                 id="edit-email"
                                 v-model="editForm.email"
                                 type="email"
+                                :disabled="isActaClosed"
                                 placeholder="correo@ejemplo.com"
                                 class="h-9 text-xs font-medium"
                             />
@@ -4536,6 +4786,7 @@ onUnmounted(() => {
                                 id="edit-phone"
                                 v-model="editForm.phone"
                                 type="tel"
+                                :disabled="isActaClosed"
                                 inputmode="numeric"
                                 pattern="[0-9]*"
                                 maxlength="9"
@@ -4584,12 +4835,18 @@ onUnmounted(() => {
 
                             <Input
                                 id="edit-sessions"
-                                v-model.number="editForm.sesiones_asistidas"
-                                type="number"
-                                min="0"
-                                max="100"
-                                class="h-9 text-xs font-bold"
+                                :model-value="editForm.sesiones_asistidas"
+                                type="text"
+                                readonly
+                                tabindex="-1"
+                                class="h-9 cursor-not-allowed bg-slate-100 font-mono text-xs font-bold text-slate-700 dark:bg-slate-900 dark:text-slate-300"
                             />
+                            <p
+                                class="text-[10px] leading-snug text-slate-500 dark:text-slate-400"
+                            >
+                                Solo lectura: la asistencia se registra en
+                                Asistencias o Kiosco.
+                            </p>
                         </div>
 
                         <div class="space-y-1.5">
@@ -4604,6 +4861,7 @@ onUnmounted(() => {
                                 step="0.1"
                                 min="0"
                                 max="20"
+                                :disabled="isActaClosed"
                                 placeholder="Ej: 16.5"
                                 class="h-9 text-xs font-bold"
                             />
@@ -4612,16 +4870,25 @@ onUnmounted(() => {
 
                     <div class="space-y-1.5">
                         <Label for="edit-cert" class="font-bold"
-                            >Código de Certificado (Opcional)</Label
+                            >Código de Certificado</Label
                         >
 
                         <Input
                             id="edit-cert"
-                            v-model="editForm.codigo_certificado"
+                            :model-value="
+                                editForm.codigo_certificado || 'Sin emitir'
+                            "
                             type="text"
-                            placeholder="Ej: CERT-2026-MDSJ-..."
-                            class="h-9 font-mono text-xs font-bold"
+                            readonly
+                            tabindex="-1"
+                            class="h-9 cursor-not-allowed bg-slate-100 font-mono text-xs font-bold text-slate-700 dark:bg-slate-900 dark:text-slate-300"
                         />
+                        <p
+                            class="text-[10px] leading-snug text-slate-500 dark:text-slate-400"
+                        >
+                            Solo lectura: los códigos se generan desde la
+                            pestaña Certificados.
+                        </p>
                     </div>
 
                     <DialogFooter class="flex justify-end gap-2 border-t pt-3">
@@ -4637,11 +4904,11 @@ onUnmounted(() => {
                         <Button
                             type="submit"
                             size="sm"
-                            :disabled="isSaving"
+                            :disabled="isSaving || isActaClosed"
                             :class="[
                                 BOTONES_TEMA.primario,
 
-                                'text-xs font-black',
+                                'text-xs font-black disabled:cursor-not-allowed disabled:opacity-60',
                             ]"
                         >
                             <Loader2
@@ -4715,7 +4982,7 @@ onUnmounted(() => {
                         variant="destructive"
                         size="sm"
                         class="w-full text-xs font-black text-white shadow-md sm:w-auto"
-                        :disabled="isDeletingEnrollment"
+                        :disabled="isDeletingEnrollment || isActaClosed"
                         @click="confirmDeleteEnrollment"
                     >
                         <Loader2
@@ -4770,18 +5037,25 @@ onUnmounted(() => {
 
                 <form @submit.prevent="submitMaterial" class="space-y-4 py-2">
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold"
+                        <Label for="material-titulo" class="text-xs font-bold"
                             >Título del Recurso *</Label
                         >
                         <Input
+                            id="material-titulo"
                             v-model="materialForm.titulo"
                             placeholder="Ej: Diapositivas Sesión 1 - Gestión Pública"
                             required
                         />
+                        <p
+                            v-if="materialForm.errors.titulo"
+                            class="text-xs font-semibold text-red-600 dark:text-red-400"
+                        >
+                            {{ materialForm.errors.titulo }}
+                        </p>
                     </div>
 
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold"
+                        <Label for="material-tipo" class="text-xs font-bold"
                             >Tipo de Recurso *</Label
                         >
                         <Select
@@ -4797,6 +5071,7 @@ onUnmounted(() => {
                             "
                         >
                             <SelectTrigger
+                                id="material-tipo"
                                 class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                             >
                                 <SelectValue />
@@ -4828,30 +5103,52 @@ onUnmounted(() => {
                                 </SelectItem>
                             </SelectContent>
                         </Select>
+                        <p
+                            v-if="materialForm.errors.tipo"
+                            class="text-xs font-semibold text-red-600 dark:text-red-400"
+                        >
+                            {{ materialForm.errors.tipo }}
+                        </p>
                     </div>
 
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold"
+                        <Label for="material-enlace" class="text-xs font-bold"
                             >Enlace o URL del Recurso *</Label
                         >
                         <Input
+                            id="material-enlace"
                             v-model="materialForm.enlace"
                             type="url"
                             placeholder="https://drive.google.com/... o https://youtube.com/..."
                             required
                         />
+                        <p
+                            v-if="materialForm.errors.enlace"
+                            class="text-xs font-semibold text-red-600 dark:text-red-400"
+                        >
+                            {{ materialForm.errors.enlace }}
+                        </p>
                     </div>
 
                     <div class="space-y-1.5">
-                        <Label class="text-xs font-bold"
+                        <Label
+                            for="material-descripcion"
+                            class="text-xs font-bold"
                             >Descripción / Observación (Opcional)</Label
                         >
                         <textarea
+                            id="material-descripcion"
                             v-model="materialForm.descripcion"
                             rows="2"
                             placeholder="Breve detalle del contenido..."
                             class="w-full rounded-md border border-slate-300 bg-white p-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                         ></textarea>
+                        <p
+                            v-if="materialForm.errors.descripcion"
+                            class="text-xs font-semibold text-red-600 dark:text-red-400"
+                        >
+                            {{ materialForm.errors.descripcion }}
+                        </p>
                     </div>
 
                     <DialogFooter class="gap-2 pt-2">

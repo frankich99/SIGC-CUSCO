@@ -17,8 +17,8 @@ class ControladorSgd extends Controller
     public function legajoServidor(Request $solicitud, string $dni): JsonResponse
     {
         $usuario = $solicitud->user();
-        $esAdmin = $usuario instanceof Usuario && $usuario->esAdmin();
-        $esDocente = $usuario instanceof Usuario && $usuario->esDocente();
+        $esAdmin = $usuario instanceof Usuario && $usuario->hasVerifiedEmail() && $usuario->esAdmin();
+        $esDocente = $usuario instanceof Usuario && $usuario->hasVerifiedEmail() && $usuario->esDocente();
         $tokenConfigurado = (string) config('services.sigc.sgd_token', '');
         $tokenRecibido = (string) ($solicitud->bearerToken() ?: $solicitud->header('X-SGD-Token', ''));
         $tieneTokenValido = $tokenConfigurado !== '' && $tokenRecibido !== '' && hash_equals($tokenConfigurado, $tokenRecibido);
@@ -39,20 +39,47 @@ class ControladorSgd extends Controller
         }
 
         $soloCursosDocente = $esDocente && ! $esAdmin && ! $tieneTokenValido;
+        $docenteId = $usuario instanceof Usuario ? $usuario->id : null;
 
-        $inscripciones = Inscripcion::with(['curso.docente:id,name,paterno,materno'])
+        $inscripciones = Inscripcion::with([
+            'curso.docente:id,name,paterno,materno',
+            'usuario:id,name,paterno,materno,unidad_organica,cargo',
+        ])
             ->where('dni', $dniLimpio)
             ->where('estado', '!=', EstadoInscripcion::Cancelado->value)
             ->whereNotNull('codigo_certificado')
             ->whereNotNull('hash_certificado')
+            ->whereNotNull('certificado_emitido_en')
             ->when($soloCursosDocente, fn ($consulta) => $consulta->whereHas(
                 'curso',
-                fn ($subconsulta) => $subconsulta->where('docente_id', $usuario->id),
+                fn ($subconsulta) => $subconsulta->where('docente_id', $docenteId),
             ))
             ->latest('id')
             ->get()
             ->filter(fn (Inscripcion $inscripcion): bool => ServicioCertificado::verificarFirma($inscripcion))
             ->values();
+
+        $usuarioCanonico = $inscripciones
+            ->map(fn (Inscripcion $inscripcion): ?Usuario => $inscripcion->usuario)
+            ->first(fn (?Usuario $cuenta): bool => $cuenta instanceof Usuario);
+
+        $nombreServidor = $usuarioCanonico !== null
+            ? $usuarioCanonico->nombre_completo
+            : $inscripciones
+                ->map(fn (Inscripcion $inscripcion): string => $inscripcion->nombre_completo)
+                ->first(fn (string $valor): bool => trim($valor) !== '');
+
+        $unidadOrganica = ($usuarioCanonico !== null && $usuarioCanonico->unidad_organica !== null && trim($usuarioCanonico->unidad_organica) !== '')
+            ? $usuarioCanonico->unidad_organica
+            : $inscripciones
+                ->map(fn (Inscripcion $inscripcion): ?string => $inscripcion->unidad_organica)
+                ->first(fn (?string $valor): bool => $valor !== null && trim($valor) !== '');
+
+        $cargo = ($usuarioCanonico !== null && $usuarioCanonico->cargo !== null && trim($usuarioCanonico->cargo) !== '')
+            ? $usuarioCanonico->cargo
+            : $inscripciones
+                ->map(fn (Inscripcion $inscripcion): ?string => $inscripcion->cargo)
+                ->first(fn (?string $valor): bool => $valor !== null && trim($valor) !== '');
 
         $totalHoras = (int) $inscripciones->sum(fn (Inscripcion $elemento): int => (int) ($elemento->curso->horas ?: 0));
 
@@ -61,9 +88,9 @@ class ControladorSgd extends Controller
             'institucion' => 'Municipalidad Distrital de San Jerónimo',
             'sistema' => 'SIGC-CUSCO Interoperabilidad SGD Cero Papel',
             'dni' => $dniLimpio,
-            'nombre_servidor' => $inscripciones->first()?->nombre_completo,
-            'unidad_organica' => $inscripciones->first()?->unidad_organica,
-            'cargo' => $inscripciones->first()?->cargo,
+            'nombre_servidor' => $nombreServidor,
+            'unidad_organica' => $unidadOrganica,
+            'cargo' => $cargo,
             'total_horas_acreditadas' => $totalHoras,
             'cantidad_certificados' => $inscripciones->count(),
             'registros' => $inscripciones->map(fn (Inscripcion $elemento): array => [

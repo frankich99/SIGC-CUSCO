@@ -77,7 +77,7 @@ describe('utilidades de fechas de plantillaCertificado', () => {
 
     it('formatearRangoFechasEspanol cubre todas las combinaciones de fechas', () => {
         expect(formatearRangoFechasEspanol(null, null)).toBe(
-            'del 19 de enero al 28 de febrero de 2026',
+            'Fechas por definir',
         );
         expect(formatearRangoFechasEspanol('2026-05-10', null)).toBe(
             'a partir del 10 de mayo de 2026',

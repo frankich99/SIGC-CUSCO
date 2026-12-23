@@ -7,6 +7,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Dialog,
     DialogContent,
@@ -283,7 +284,12 @@ defineExpose({ refresh });
                     Lista en vivo · Sesión {{ session }}
                 </h3>
                 <p class="mt-0.5 text-[11px] text-slate-500">
-                    Se actualiza cada {{ Math.round(pollMs / 1000) }} s.
+                    <template v-if="pollMs > 0">
+                        Se actualiza cada {{ Math.round(pollMs / 1000) }} s.
+                    </template>
+                    <template v-else>
+                        Actualización automática desactivada.
+                    </template>
                     <template v-if="roster">
                         Duración programada:
                         {{ roster.duracion_minutos }} min · permanencia mínima
@@ -401,7 +407,7 @@ defineExpose({ refresh });
                         <tr
                             v-for="p in visibleParticipants"
                             :key="p.id"
-                            class="hover:bg-rose-50/40 dark:hover:bg-rose-950/20"
+                            class="hover:bg-sky-50/40 dark:hover:bg-slate-800/40"
                         >
                             <td class="px-2.5 py-2 font-mono font-bold">
                                 {{ p.dni }}
@@ -570,8 +576,16 @@ defineExpose({ refresh });
                     </DialogDescription>
                 </DialogHeader>
                 <form class="space-y-2" @submit.prevent="submitJustify">
+                    <Label
+                        for="justify-reason"
+                        class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                    >
+                        Motivo de justificación
+                    </Label>
                     <textarea
+                        id="justify-reason"
                         v-model="justifyReason"
+                        aria-label="Motivo de justificación"
                         rows="3"
                         maxlength="500"
                         required

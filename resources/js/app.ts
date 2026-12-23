@@ -6,7 +6,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { setupInertiaFlashListener } from '@/lib/notify';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'SIGC-MDSJ';
 
 function obtenerMetaContenido(nombre: string): string {
     if (typeof document === 'undefined') {

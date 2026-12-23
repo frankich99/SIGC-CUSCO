@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
     Palette,
     Check,
@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useBranding } from '@/composables/useBranding';
 import { notify } from '@/lib/notify';
+import { urlRecursoSeguro } from '@/lib/sanitizar';
 import { edit } from '@/routes/appearance';
 
 defineOptions({
@@ -53,6 +54,17 @@ const formSystemSubtitle = ref(systemSubtitle.value);
 const formLogoUrl = ref(logoUrl.value);
 const formPrimaryColor = ref(primaryColor.value);
 
+const HEX_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+const safePrimaryColor = computed(() => {
+    const limpio = formPrimaryColor.value.trim();
+    return HEX_COLOR_REGEX.test(limpio) ? limpio : primaryColor.value;
+});
+
+const safeLogoPreviewUrl = computed(
+    () => urlRecursoSeguro(formLogoUrl.value) ?? '/images/escudo.png',
+);
+
 const availableLogos = [
     { label: 'Escudo MDSJ', url: '/images/mdsj/escudo_sm.webp' },
     { label: 'Logo MDSJ', url: '/images/mdsj/logo_mdsj_sm.webp' },
@@ -74,20 +86,60 @@ function selectPreset(preset: (typeof presets)[0]) {
     );
 }
 
+function applyManualColorIfValid(valor: string): void {
+    const limpio = valor.trim();
+    if (
+        HEX_COLOR_REGEX.test(limpio) &&
+        limpio.toLowerCase() !== primaryColor.value.toLowerCase()
+    ) {
+        setManualColor(limpio);
+    }
+}
+
 function onManualColorInput(e: Event) {
     const target = e.target as HTMLInputElement;
     formPrimaryColor.value = target.value;
-    setManualColor(target.value);
+    applyManualColorIfValid(target.value);
+}
+
+function onHexTextInput() {
+    applyManualColorIfValid(formPrimaryColor.value);
 }
 
 function applyAllChanges() {
+    const colorLimpio = formPrimaryColor.value.trim();
+    if (!HEX_COLOR_REGEX.test(colorLimpio)) {
+        notify.error(
+            'Color inválido',
+            'Ingresa un código HEX válido (ej. #3484a5).',
+        );
+        return;
+    }
+
+    const logoLimpio = formLogoUrl.value.trim();
+    const logoSeguro = logoLimpio
+        ? urlRecursoSeguro(logoLimpio)
+        : '/images/escudo.png';
+    if (logoLimpio && !logoSeguro) {
+        notify.error(
+            'URL de logotipo inválida',
+            'Usa una ruta local (ej. /images/escudo.png) o una URL http/https válida.',
+        );
+        return;
+    }
+
+    formPrimaryColor.value = colorLimpio;
+    formLogoUrl.value = logoSeguro ?? '/images/escudo.png';
+
     setEntityNames({
         institutionName: formInstitutionName.value,
         systemName: formSystemName.value,
         systemSubtitle: formSystemSubtitle.value,
     });
     setLogoUrl(formLogoUrl.value);
-    setManualColor(formPrimaryColor.value);
+    if (colorLimpio.toLowerCase() !== primaryColor.value.toLowerCase()) {
+        setManualColor(colorLimpio);
+    }
     saveBranding();
 
     notify.success(
@@ -239,7 +291,7 @@ function handleReset() {
                         <div class="flex items-center gap-3">
                             <input
                                 type="color"
-                                :value="formPrimaryColor"
+                                :value="safePrimaryColor"
                                 @input="onManualColorInput"
                                 class="size-10 cursor-pointer rounded-xl border border-slate-300 p-0.5 shadow-xs dark:border-slate-700"
                                 title="Haz clic para abrir el selector de color"
@@ -250,7 +302,7 @@ function handleReset() {
                                     placeholder="#3484a5"
                                     maxlength="7"
                                     class="h-10 font-mono text-xs uppercase"
-                                    @input="setManualColor(formPrimaryColor)"
+                                    @input="onHexTextInput"
                                 />
                             </div>
                         </div>
@@ -336,7 +388,7 @@ function handleReset() {
                                     class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-800"
                                 >
                                     <img
-                                        :src="formLogoUrl"
+                                        :src="safeLogoPreviewUrl"
                                         alt="Vista Previa Logo"
                                         class="max-h-full max-w-full object-contain"
                                         @error="
@@ -394,7 +446,7 @@ function handleReset() {
                             </div>
                             <span
                                 class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase"
-                                :style="{ backgroundColor: formPrimaryColor }"
+                                :style="{ backgroundColor: safePrimaryColor }"
                             >
                                 <span
                                     class="size-1.5 animate-pulse rounded-full bg-white"
@@ -416,7 +468,7 @@ function handleReset() {
                                         class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-2xs dark:bg-slate-900"
                                     >
                                         <img
-                                            :src="formLogoUrl"
+                                            :src="safeLogoPreviewUrl"
                                             alt="Logo"
                                             class="size-full object-contain"
                                             @error="
@@ -436,7 +488,7 @@ function handleReset() {
                                         </div>
                                         <div
                                             class="truncate text-[10px] font-bold uppercase"
-                                            :style="{ color: formPrimaryColor }"
+                                            :style="{ color: safePrimaryColor }"
                                         >
                                             {{
                                                 formInstitutionName || 'Entidad'
@@ -447,7 +499,7 @@ function handleReset() {
                                 <div
                                     class="rounded-md px-2 py-0.5 text-[10px] font-black text-white"
                                     :style="{
-                                        backgroundColor: formPrimaryColor,
+                                        backgroundColor: safePrimaryColor,
                                     }"
                                 >
                                     Panel
@@ -467,7 +519,7 @@ function handleReset() {
                                     type="button"
                                     class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-xs"
                                     :style="{
-                                        backgroundColor: formPrimaryColor,
+                                        backgroundColor: safePrimaryColor,
                                     }"
                                 >
                                     <GraduationCap class="size-3.5" />
@@ -476,7 +528,7 @@ function handleReset() {
                                 <span
                                     class="rounded-full px-2.5 py-0.5 text-[10px] font-black text-white uppercase shadow-2xs"
                                     :style="{
-                                        backgroundColor: formPrimaryColor,
+                                        backgroundColor: safePrimaryColor,
                                     }"
                                 >
                                     <Award class="mr-0.5 inline size-3" />
@@ -485,8 +537,8 @@ function handleReset() {
                                 <span
                                     class="rounded-lg border px-2 py-1 text-[11px] font-bold"
                                     :style="{
-                                        borderColor: formPrimaryColor,
-                                        color: formPrimaryColor,
+                                        borderColor: safePrimaryColor,
+                                        color: safePrimaryColor,
                                     }"
                                 >
                                     20 hrs acad.
@@ -515,7 +567,7 @@ function handleReset() {
                         <Button
                             type="button"
                             class="h-11 w-full cursor-pointer justify-center text-xs font-black text-white shadow-sm transition-transform hover:scale-[1.01]"
-                            :style="{ backgroundColor: formPrimaryColor }"
+                            :style="{ backgroundColor: safePrimaryColor }"
                             @click="applyAllChanges"
                         >
                             <Check class="mr-1.5 size-4 stroke-[2.5]" />

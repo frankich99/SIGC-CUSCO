@@ -1,8 +1,18 @@
+import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 // Estado reactivo singleton global para los modales de autenticación
 const isLoginModalOpen = ref(false);
 const isRegisterModalOpen = ref(false);
+let mountedModalHosts = 0;
+
+export function registerModalHost(): void {
+    mountedModalHosts += 1;
+}
+
+export function unregisterModalHost(): void {
+    mountedModalHosts = Math.max(0, mountedModalHosts - 1);
+}
 
 export function useAuthModal() {
     function openLogin() {
@@ -91,10 +101,20 @@ if (typeof window !== 'undefined') {
 
     window.addEventListener('hashchange', checkUrlAuthIntent);
 
+    // Cerrar modales automáticamente al completar cualquier navegación Inertia y evaluar intención en URL
+    router.on('navigate', () => {
+        isLoginModalOpen.value = false;
+        isRegisterModalOpen.value = false;
+        checkUrlAuthIntent();
+    });
+
     // Interceptor global para enlaces hacia /login y /register en el portal público
     document.addEventListener(
         'click',
         (event: MouseEvent) => {
+            // Solo interceptar si existe al menos un modal de autenticación montado en la vista actual
+            if (mountedModalHosts <= 0) return;
+
             // Ignorar clics con modificadores (Ctrl, Cmd, Shift, etc.) o clic derecho/central
             if (
                 event.defaultPrevented ||
@@ -110,15 +130,27 @@ if (typeof window !== 'undefined') {
             const target = (event.target as HTMLElement)?.closest('a');
             if (!target) return;
 
+            if (target.hasAttribute('download')) return;
+
+            const linkTarget = target.getAttribute('target');
+            if (linkTarget && linkTarget !== '_self') return;
+
             const href = target.getAttribute('href');
-            if (!href) return;
+            if (!href || href.startsWith('#')) return;
+
+            let parsedUrl: URL;
+            try {
+                parsedUrl = new URL(href, window.location.origin);
+            } catch {
+                return;
+            }
+
+            if (parsedUrl.origin !== window.location.origin) return;
+
+            const pathname = parsedUrl.pathname;
 
             // Si el enlace apunta exactamente a /login
-            if (
-                href === '/login' ||
-                href === 'login' ||
-                href.endsWith('/login')
-            ) {
+            if (pathname === '/login') {
                 // Si la URL actual ya es /login, permitir comportamiento normal
                 if (window.location.pathname === '/login') return;
 
@@ -128,11 +160,7 @@ if (typeof window !== 'undefined') {
                 isLoginModalOpen.value = true;
             }
             // Si el enlace apunta exactamente a /register
-            else if (
-                href === '/register' ||
-                href === 'register' ||
-                href.endsWith('/register')
-            ) {
+            else if (pathname === '/register') {
                 // Si la URL actual ya es /register, permitir comportamiento normal
                 if (window.location.pathname === '/register') return;
 

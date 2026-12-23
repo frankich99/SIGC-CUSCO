@@ -7,12 +7,14 @@ use App\Enums\RolUsuario;
 use App\Enums\UnidadMunicipal;
 use App\Models\Curso;
 use App\Models\Inscripcion;
+use App\Models\MarcaAsistencia;
 use App\Models\MaterialCurso;
 use App\Models\RegistroAsistencia;
 use App\Models\Usuario;
 use App\Services\ServicioCertificado;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 
 class DatabaseSeeder extends Seeder
 {
@@ -36,7 +38,6 @@ class DatabaseSeeder extends Seeder
                 'paterno' => 'Choquenaira',
                 'materno' => 'Quispe',
                 'dni' => '13396200',
-                'rol' => RolUsuario::Admin,
                 'unidad_organica' => UnidadMunicipal::OTI->value,
                 'cargo' => 'Líder Técnico OTI',
                 'regimen_laboral' => 'CAS',
@@ -44,6 +45,9 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
             ],
         );
+        if ($administrador->rol !== RolUsuario::Admin) {
+            $administrador->forceFill(['rol' => RolUsuario::Admin])->save();
+        }
 
         $docente1 = Usuario::firstOrCreate(
             ['email' => 'docente@sigc.unsaac.edu.pe'],
@@ -52,7 +56,6 @@ class DatabaseSeeder extends Seeder
                 'paterno' => 'Yaranga',
                 'materno' => 'Achahui',
                 'dni' => '10317900',
-                'rol' => RolUsuario::Docente,
                 'unidad_organica' => UnidadMunicipal::OTI->value,
                 'cargo' => 'Especialista en Infraestructura OTI',
                 'regimen_laboral' => 'CAS',
@@ -60,6 +63,9 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
             ],
         );
+        if ($docente1->rol !== RolUsuario::Docente) {
+            $docente1->forceFill(['rol' => RolUsuario::Docente])->save();
+        }
 
         $docente2 = Usuario::firstOrCreate(
             ['email' => 'carolay@sigc.unsaac.edu.pe'],
@@ -68,7 +74,6 @@ class DatabaseSeeder extends Seeder
                 'paterno' => 'Ccama',
                 'materno' => 'Enriquez',
                 'dni' => '21092100',
-                'rol' => RolUsuario::Docente,
                 'unidad_organica' => UnidadMunicipal::SOMA->value,
                 'cargo' => 'Coordinadora SOMA',
                 'regimen_laboral' => 'D.L. 728',
@@ -76,6 +81,9 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
             ],
         );
+        if ($docente2->rol !== RolUsuario::Docente) {
+            $docente2->forceFill(['rol' => RolUsuario::Docente])->save();
+        }
 
         $alumno = Usuario::firstOrCreate(
             ['email' => 'alumno@sigc.unsaac.edu.pe'],
@@ -84,7 +92,6 @@ class DatabaseSeeder extends Seeder
                 'paterno' => 'Perez',
                 'materno' => 'Condori',
                 'dni' => '70123456',
-                'rol' => RolUsuario::Participante,
                 'unidad_organica' => UnidadMunicipal::RRHH->value,
                 'cargo' => 'Asistente de Recursos Humanos',
                 'regimen_laboral' => 'CAS',
@@ -92,8 +99,15 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
             ],
         );
+        if ($alumno->rol !== RolUsuario::Participante) {
+            $alumno->forceFill(['rol' => RolUsuario::Participante])->save();
+        }
 
-        $curso1 = Curso::firstOrCreate(
+        $inicioCurso1 = Carbon::now()->subDays(30)->startOfDay();
+        $finCurso1 = Carbon::now()->subDays(10)->startOfDay();
+        $cierreActaCurso1 = $finCurso1->copy()->setTime(17, 0, 0);
+
+        $curso1 = Curso::updateOrCreate(
             ['codigo' => 'SIGC-2026-001'],
             [
                 'codigo_pdp' => 'PDP-2026-001',
@@ -106,19 +120,21 @@ class DatabaseSeeder extends Seeder
                 'descripcion' => 'Aprende a construir aplicaciones web completas utilizando la arquitectura monolítica moderna con Laravel 13, Inertia v3 y Vue 3.',
                 'docente_id' => $docente1->id,
                 'nombre_docente' => $docente1->nombre_completo,
-                'fecha_inicio' => now()->addDays(5)->format('Y-m-d'),
-                'fecha_fin' => now()->addDays(25)->format('Y-m-d'),
+                'fecha_inicio' => $inicioCurso1->format('Y-m-d'),
+                'fecha_fin' => $finCurso1->format('Y-m-d'),
                 'horas' => 40,
                 'total_sesiones' => 4,
                 'porcentaje_asistencia_minima' => 75,
                 'capacidad' => 30,
                 'presupuesto_asignado' => 3500.00,
                 'presupuesto_ejecutado' => 2800.00,
-                'estado' => EstadoCurso::Abierto,
+                'estado' => EstadoCurso::Concluido,
+                'acta_cerrada_en' => $cierreActaCurso1,
+                'acta_cerrada_por' => $administrador->id,
             ],
         );
 
-        Curso::firstOrCreate(
+        Curso::updateOrCreate(
             ['codigo' => 'SIGC-2026-002'],
             [
                 'codigo_pdp' => 'PDP-2026-002',
@@ -143,7 +159,9 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $curso3 = Curso::firstOrCreate(
+        $inicioCurso3 = now()->subDays(10)->startOfDay();
+
+        $curso3 = Curso::updateOrCreate(
             ['codigo' => 'SIGC-2026-003'],
             [
                 'codigo_pdp' => 'PDP-2026-003',
@@ -157,7 +175,7 @@ class DatabaseSeeder extends Seeder
                 'descripcion' => 'Capacitación oficial sobre interoperabilidad, firma digital y Sistema de Gestión Documental.',
                 'docente_id' => $administrador->id,
                 'nombre_docente' => $administrador->nombre_completo,
-                'fecha_inicio' => now()->subDays(10)->format('Y-m-d'),
+                'fecha_inicio' => $inicioCurso3->format('Y-m-d'),
                 'fecha_fin' => now()->addDays(10)->format('Y-m-d'),
                 'horas' => 20,
                 'total_sesiones' => 4,
@@ -169,63 +187,86 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $inscripcion1 = Inscripcion::firstOrCreate(
+        $inscripcion1 = Inscripcion::updateOrCreate(
             ['curso_id' => $curso1->id, 'dni' => '13396200'],
             [
                 'usuario_id' => $administrador->id,
-                'nombres' => 'FRANKI',
-                'paterno' => 'CHOQUENAIRA',
-                'materno' => 'QUISPE',
-                'correo' => 'heall2099@gmail.com',
+                'codigo_credencial' => Inscripcion::generarCodigoCredencial($curso1->id, '13396200'),
+                'nombres' => mb_strtoupper($administrador->name),
+                'paterno' => mb_strtoupper((string) $administrador->paterno),
+                'materno' => mb_strtoupper((string) $administrador->materno),
+                'correo' => $administrador->email,
                 'telefono' => '984123456',
-                'unidad_organica' => UnidadMunicipal::OTI->value,
-                'cargo' => 'Líder Técnico OTI',
-                'regimen_laboral' => 'CAS',
+                'unidad_organica' => $administrador->unidad_organica,
+                'cargo' => $administrador->cargo,
+                'regimen_laboral' => $administrador->regimen_laboral,
                 'estado' => 'aprobado',
                 'sesiones_asistidas' => 4,
                 'nota_final' => 20.00,
-                'codigo_certificado' => 'CERT-2026-13396200',
-                'certificado_emitido_en' => now(),
+                'certificado_emitido_en' => $cierreActaCurso1,
             ],
         );
         $inscripcion1->setRelation('curso', $curso1);
-        $inscripcion1->update(['hash_certificado' => ServicioCertificado::firmar($inscripcion1)]);
+        $inscripcion1->codigo_credencial = $inscripcion1->getRawOriginal('codigo_credencial')
+            ?: Inscripcion::generarCodigoCredencial($curso1->id, '13396200');
+        $inscripcion1->codigo_certificado = ($inscripcion1->codigo_certificado && ! str_contains($inscripcion1->codigo_certificado, '13396200'))
+            ? $inscripcion1->codigo_certificado
+            : ServicioCertificado::generarCodigoCertificado($inscripcion1);
+        $inscripcion1->hash_certificado = ServicioCertificado::firmar($inscripcion1);
+        $inscripcion1->certificado_emitido_en = $cierreActaCurso1;
+        $inscripcion1->save();
 
-        $inscripcion2 = Inscripcion::firstOrCreate(
+        $inscripcion2 = Inscripcion::updateOrCreate(
             ['curso_id' => $curso1->id, 'dni' => '70123456'],
             [
                 'usuario_id' => $alumno->id,
-                'nombres' => 'JUAN CARLOS',
-                'paterno' => 'PEREZ',
-                'materno' => 'CONDORI',
-                'correo' => 'alumno@sigc.unsaac.edu.pe',
+                'codigo_credencial' => Inscripcion::generarCodigoCredencial($curso1->id, '70123456'),
+                'nombres' => mb_strtoupper($alumno->name),
+                'paterno' => mb_strtoupper((string) $alumno->paterno),
+                'materno' => mb_strtoupper((string) $alumno->materno),
+                'correo' => $alumno->email,
                 'telefono' => '984000111',
-                'unidad_organica' => UnidadMunicipal::RRHH->value,
-                'cargo' => 'Asistente de Recursos Humanos',
-                'regimen_laboral' => 'CAS',
+                'unidad_organica' => $alumno->unidad_organica,
+                'cargo' => $alumno->cargo,
+                'regimen_laboral' => $alumno->regimen_laboral,
                 'estado' => 'aprobado',
                 'sesiones_asistidas' => 4,
                 'nota_final' => 18.00,
-                'codigo_certificado' => 'CERT-2026-70123456',
-                'certificado_emitido_en' => now(),
+                'certificado_emitido_en' => $cierreActaCurso1,
             ],
         );
         $inscripcion2->setRelation('curso', $curso1);
-        $inscripcion2->update(['hash_certificado' => ServicioCertificado::firmar($inscripcion2)]);
+        $inscripcion2->codigo_credencial = $inscripcion2->getRawOriginal('codigo_credencial')
+            ?: Inscripcion::generarCodigoCredencial($curso1->id, '70123456');
+        $inscripcion2->codigo_certificado = ($inscripcion2->codigo_certificado && ! str_contains($inscripcion2->codigo_certificado, '70123456'))
+            ? $inscripcion2->codigo_certificado
+            : ServicioCertificado::generarCodigoCertificado($inscripcion2);
+        $inscripcion2->hash_certificado = ServicioCertificado::firmar($inscripcion2);
+        $inscripcion2->certificado_emitido_en = $cierreActaCurso1;
+        $inscripcion2->save();
 
-        Inscripcion::firstOrCreate(
+        $inscripcion3 = Inscripcion::updateOrCreate(
             ['curso_id' => $curso3->id, 'dni' => '70123456'],
             [
                 'usuario_id' => $alumno->id,
-                'nombres' => 'JUAN CARLOS',
-                'paterno' => 'PEREZ',
-                'materno' => 'CONDORI',
-                'correo' => 'alumno@sigc.unsaac.edu.pe',
+                'codigo_credencial' => Inscripcion::generarCodigoCredencial($curso3->id, '70123456'),
+                'nombres' => mb_strtoupper($alumno->name),
+                'paterno' => mb_strtoupper((string) $alumno->paterno),
+                'materno' => mb_strtoupper((string) $alumno->materno),
+                'correo' => $alumno->email,
                 'telefono' => '984000111',
+                'unidad_organica' => $alumno->unidad_organica,
+                'cargo' => $alumno->cargo,
+                'regimen_laboral' => $alumno->regimen_laboral,
                 'estado' => 'en_curso',
                 'sesiones_asistidas' => 2,
             ],
         );
+        if (empty($inscripcion3->getRawOriginal('codigo_credencial'))) {
+            $inscripcion3->update([
+                'codigo_credencial' => Inscripcion::generarCodigoCredencial($curso3->id, '70123456'),
+            ]);
+        }
 
         MaterialCurso::firstOrCreate(
             [
@@ -251,9 +292,43 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
+        $desplazamientosCurso1 = [1 => 0, 2 => 6, 3 => 12, 4 => 18];
+
         foreach ([$inscripcion1, $inscripcion2] as $inscripcion) {
-            for ($sesion = 1; $sesion <= 4; $sesion++) {
-                RegistroAsistencia::firstOrCreate(
+            foreach ($desplazamientosCurso1 as $sesion => $diasDespues) {
+                $fechaSesion = $inicioCurso1->copy()->addDays($diasDespues);
+                $horaEntrada = $fechaSesion->copy()->setTime(8, 10, 0);
+                $horaSalida = $fechaSesion->copy()->setTime(12, 10, 0);
+
+                MarcaAsistencia::updateOrCreate(
+                    [
+                        'inscripcion_id' => $inscripcion->id,
+                        'numero_sesion' => $sesion,
+                        'tipo' => MarcaAsistencia::TIPO_ENTRADA,
+                    ],
+                    [
+                        'curso_id' => $curso1->id,
+                        'origen' => MarcaAsistencia::ORIGEN_QR,
+                        'marcado_en' => $horaEntrada,
+                        'registrado_por' => $administrador->id,
+                    ],
+                );
+
+                MarcaAsistencia::updateOrCreate(
+                    [
+                        'inscripcion_id' => $inscripcion->id,
+                        'numero_sesion' => $sesion,
+                        'tipo' => MarcaAsistencia::TIPO_SALIDA,
+                    ],
+                    [
+                        'curso_id' => $curso1->id,
+                        'origen' => MarcaAsistencia::ORIGEN_QR,
+                        'marcado_en' => $horaSalida,
+                        'registrado_por' => $administrador->id,
+                    ],
+                );
+
+                RegistroAsistencia::updateOrCreate(
                     [
                         'curso_id' => $curso1->id,
                         'inscripcion_id' => $inscripcion->id,
@@ -262,15 +337,69 @@ class DatabaseSeeder extends Seeder
                     [
                         'estado' => 'presente',
                         'metodo' => 'qr_proyeccion',
-                        'hora_entrada' => now()->setTime(8, 10, 0),
-                        'hora_salida' => now()->setTime(12, 10, 0),
+                        'hora_entrada' => $horaEntrada,
+                        'hora_salida' => $horaSalida,
                         'minutos_asistidos' => 240,
                         'minutos_presente' => 240,
-                        'registrado_en' => now(),
+                        'registrado_en' => $horaSalida,
                         'registrado_por' => $administrador->id,
                     ],
                 );
             }
+        }
+
+        $desplazamientosCurso3 = [1 => 2, 2 => 6];
+
+        foreach ($desplazamientosCurso3 as $sesion => $diasDespues) {
+            $fechaSesion = $inicioCurso3->copy()->addDays($diasDespues);
+            $horaEntrada = $fechaSesion->copy()->setTime(9, 0, 0);
+            $horaSalida = $fechaSesion->copy()->setTime(13, 0, 0);
+
+            MarcaAsistencia::updateOrCreate(
+                [
+                    'inscripcion_id' => $inscripcion3->id,
+                    'numero_sesion' => $sesion,
+                    'tipo' => MarcaAsistencia::TIPO_ENTRADA,
+                ],
+                [
+                    'curso_id' => $curso3->id,
+                    'origen' => MarcaAsistencia::ORIGEN_QR,
+                    'marcado_en' => $horaEntrada,
+                    'registrado_por' => $administrador->id,
+                ],
+            );
+
+            MarcaAsistencia::updateOrCreate(
+                [
+                    'inscripcion_id' => $inscripcion3->id,
+                    'numero_sesion' => $sesion,
+                    'tipo' => MarcaAsistencia::TIPO_SALIDA,
+                ],
+                [
+                    'curso_id' => $curso3->id,
+                    'origen' => MarcaAsistencia::ORIGEN_QR,
+                    'marcado_en' => $horaSalida,
+                    'registrado_por' => $administrador->id,
+                ],
+            );
+
+            RegistroAsistencia::updateOrCreate(
+                [
+                    'curso_id' => $curso3->id,
+                    'inscripcion_id' => $inscripcion3->id,
+                    'numero_sesion' => $sesion,
+                ],
+                [
+                    'estado' => 'presente',
+                    'metodo' => 'qr_proyeccion',
+                    'hora_entrada' => $horaEntrada,
+                    'hora_salida' => $horaSalida,
+                    'minutos_asistidos' => 240,
+                    'minutos_presente' => 240,
+                    'registrado_en' => $horaSalida,
+                    'registrado_por' => $administrador->id,
+                ],
+            );
         }
     }
 }

@@ -183,7 +183,7 @@ function modalityBadgeClass(modality: string): string {
                                 <Input
                                     id="schedule-search"
                                     v-model="searchQuery"
-                                    placeholder="Ej: Laravel, SIGC-2026, Carolay..."
+                                    placeholder="Ej: Laravel, SIGC-2026, Gestión Pública..."
                                     class="h-9 pl-9 text-xs font-medium"
                                 />
                             </div>

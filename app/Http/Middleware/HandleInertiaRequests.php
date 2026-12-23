@@ -7,6 +7,7 @@ use Carbon\CarbonInterface;
 use DateTimeInterface;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Log;
 use Inertia\Middleware;
 use Throwable;
 
@@ -31,6 +32,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'csrf_token' => fn (): string => (string) $request->session()->token(),
+            'politica_contrasena' => app()->isProduction()
+                ? 'Mínimo 12 caracteres, incluyendo mayúsculas, minúsculas, números y símbolos.'
+                : 'Mínimo 8 caracteres.',
             'auth' => [
                 'user' => $request->user(),
             ],
@@ -101,7 +105,12 @@ class HandleInertiaRequests extends Middleware
                 'no_leidas' => $noLeidas,
                 'elementos' => $elementos,
             ];
-        } catch (Throwable) {
+        } catch (Throwable $excepcion) {
+            Log::warning('No se pudieron cargar las notificaciones compartidas de Inertia.', [
+                'usuario_id' => $usuario->id,
+                'error' => $excepcion->getMessage(),
+            ]);
+
             return [
                 'no_leidas' => 0,
                 'elementos' => [],

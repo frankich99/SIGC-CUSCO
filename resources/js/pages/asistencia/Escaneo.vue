@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,7 +10,9 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { notify } from '@/lib/notify';
 import {
+    ArrowLeft,
     CheckCircle2,
     Clock3,
     Loader2,
@@ -39,7 +41,9 @@ const processing = ref(false);
 const completed = ref(false);
 
 function registerAttendance(): void {
-    if (processing.value || completed.value) return;
+    if (processing.value || completed.value) {
+        return;
+    }
 
     processing.value = true;
     router.post(
@@ -47,8 +51,28 @@ function registerAttendance(): void {
         {},
         {
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error('No se pudo registrar', flash.error);
+                    return;
+                }
+                if (flash?.warning) {
+                    notify.warning('Atención', flash.warning);
+                    return;
+                }
                 completed.value = true;
+                if (flash?.success) {
+                    notify.success('Asistencia registrada', flash.success);
+                }
+            },
+            onError: (errors) => {
+                const msg =
+                    Object.values(errors)[0] ||
+                    'No se pudo registrar la asistencia. Intenta nuevamente.';
+                notify.error('Error al registrar', String(msg));
             },
             onFinish: () => {
                 processing.value = false;
@@ -130,6 +154,26 @@ function registerAttendance(): void {
                                 Tu asistencia para la sesión {{ session }} fue
                                 guardada correctamente.
                             </p>
+                        </div>
+                        <div
+                            class="flex flex-col justify-center gap-2 pt-2 sm:flex-row"
+                        >
+                            <Button
+                                as-child
+                                variant="outline"
+                                class="text-xs font-bold"
+                            >
+                                <Link :href="`/cursos/${course.id}`">
+                                    <ArrowLeft class="mr-1.5 size-3.5" />
+                                    Volver al curso
+                                </Link>
+                            </Button>
+                            <Button
+                                as-child
+                                class="bg-[#3484a5] text-xs font-bold text-white hover:bg-[#153542]"
+                            >
+                                <Link href="/panel">Ir al panel</Link>
+                            </Button>
                         </div>
                     </div>
 

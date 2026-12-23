@@ -17,7 +17,12 @@ class ServicioAsistencia
     /**
      * Registra un evento de asistencia serializando escrituras concurrentes.
      *
-     * @param  array{minutos_presente?: int|null}  $atributosExtra
+     * @param  array{
+     *     hora_entrada?: CarbonInterface|null,
+     *     hora_salida?: CarbonInterface|null,
+     *     minutos_presente?: int|null,
+     *     minutos_asistidos?: int|null
+     * }  $atributosExtra
      */
     public function registrar(
         Curso $curso,
@@ -130,36 +135,82 @@ class ServicioAsistencia
                 ->lockForUpdate()
                 ->first();
 
+            /** @var MarcaAsistencia|null $marcaEntradaExistente */
+            $marcaEntradaExistente = MarcaAsistencia::query()
+                ->where('inscripcion_id', $inscripcionBloqueada->getKey())
+                ->where('numero_sesion', $sesion)
+                ->where('tipo', MarcaAsistencia::TIPO_ENTRADA)
+                ->lockForUpdate()
+                ->first();
+
             $ahora = $instante ? Carbon::instance($instante) : Carbon::now();
+            $horaEntradaBase = $registro->hora_entrada ?? $marcaEntradaExistente?->marcado_en;
             $accionEfectiva = $accion;
 
             if ($accion === 'auto') {
-                $accionEfectiva = (! $registro || $registro->hora_entrada === null) ? 'entrada' : 'salida';
+                $accionEfectiva = $horaEntradaBase === null ? 'entrada' : 'salida';
             }
 
             if (! $registro) {
                 if ($accionEfectiva === 'salida') {
-                    throw ValidationException::withMessages([
-                        'accion' => 'No registra marca de ingreso en esta sesión. Registre primero el ingreso.',
+                    if ($marcaEntradaExistente === null) {
+                        throw ValidationException::withMessages([
+                            'accion' => 'No registra marca de ingreso en esta sesión. Registre primero el ingreso.',
+                        ]);
+                    }
+
+                    $minutos = (int) max(0, floor($marcaEntradaExistente->marcado_en->diffInSeconds($ahora, false) / 60));
+                    $minutosEsperados = $cursoBloqueado->minutosProgramadosPorSesion();
+                    $porcentaje = round(min(100, ($minutos / $minutosEsperados) * 100), 1);
+
+                    $registro = RegistroAsistencia::create([
+                        'curso_id' => $cursoBloqueado->getKey(),
+                        'inscripcion_id' => $inscripcionBloqueada->getKey(),
+                        'numero_sesion' => $sesion,
+                        'estado' => $porcentaje >= ServicioPermanenciaAsistencia::PORCENTAJE_PERMANENCIA_MINIMA
+                            ? 'presente'
+                            : 'parcial',
+                        'metodo' => $metodo,
+                        'hora_entrada' => $marcaEntradaExistente->marcado_en,
+                        'hora_salida' => $ahora,
+                        'minutos_asistidos' => $minutos,
+                        'minutos_presente' => $minutos,
+                        'registrado_en' => $ahora,
+                        'registrado_por' => $registradoPor !== null ? (int) $registradoPor : null,
+                    ]);
+                } elseif ($marcaEntradaExistente !== null) {
+                    $registroVirtual = new RegistroAsistencia([
+                        'curso_id' => $cursoBloqueado->getKey(),
+                        'inscripcion_id' => $inscripcionBloqueada->getKey(),
+                        'numero_sesion' => $sesion,
+                        'hora_entrada' => $marcaEntradaExistente->marcado_en,
+                        'hora_salida' => null,
+                        'minutos_asistidos' => 0,
+                    ]);
+
+                    return [
+                        'registro' => $registroVirtual,
+                        'accion_realizada' => 'duplicada',
+                        'minutos' => 0,
+                    ];
+                } else {
+                    $registro = RegistroAsistencia::create([
+                        'curso_id' => $cursoBloqueado->getKey(),
+                        'inscripcion_id' => $inscripcionBloqueada->getKey(),
+                        'numero_sesion' => $sesion,
+                        'estado' => 'sin_salida',
+                        'metodo' => $metodo,
+                        'hora_entrada' => $ahora,
+                        'hora_salida' => null,
+                        'minutos_asistidos' => 0,
+                        'minutos_presente' => null,
+                        'registrado_en' => $ahora,
+                        'registrado_por' => $registradoPor !== null ? (int) $registradoPor : null,
                     ]);
                 }
-
-                $registro = RegistroAsistencia::create([
-                    'curso_id' => $cursoBloqueado->getKey(),
-                    'inscripcion_id' => $inscripcionBloqueada->getKey(),
-                    'numero_sesion' => $sesion,
-                    'estado' => 'sin_salida',
-                    'metodo' => $metodo,
-                    'hora_entrada' => $ahora,
-                    'hora_salida' => null,
-                    'minutos_asistidos' => 0,
-                    'minutos_presente' => null,
-                    'registrado_en' => $ahora,
-                    'registrado_por' => $registradoPor !== null ? (int) $registradoPor : null,
-                ]);
             } else {
                 if ($accionEfectiva === 'entrada') {
-                    if ($registro->hora_entrada !== null) {
+                    if ($registro->hora_entrada !== null || $marcaEntradaExistente !== null) {
                         return [
                             'registro' => $registro,
                             'accion_realizada' => 'duplicada',
@@ -178,9 +229,13 @@ class ServicioAsistencia
                     }
 
                     if ($registro->hora_entrada === null) {
-                        throw ValidationException::withMessages([
-                            'accion' => 'No registra marca de ingreso en esta sesión. Registre primero el ingreso.',
-                        ]);
+                        if ($marcaEntradaExistente === null) {
+                            throw ValidationException::withMessages([
+                                'accion' => 'No registra marca de ingreso en esta sesión. Registre primero el ingreso.',
+                            ]);
+                        }
+
+                        $registro->hora_entrada = $marcaEntradaExistente->marcado_en;
                     }
 
                     if ($registro->estado !== 'sin_salida') {
@@ -294,7 +349,12 @@ class ServicioAsistencia
     }
 
     /**
-     * @param  array{minutos_presente?: int|null}  $atributosExtra
+     * @param  array{
+     *     hora_entrada?: CarbonInterface|null,
+     *     hora_salida?: CarbonInterface|null,
+     *     minutos_presente?: int|null,
+     *     minutos_asistidos?: int|null
+     * }  $atributosExtra
      */
     private function crearRegistro(
         Curso $curso,
@@ -317,6 +377,13 @@ class ServicioAsistencia
         }
 
         $ahora = $registradoEn ?? now();
+        $horaEntrada = array_key_exists('hora_entrada', $atributosExtra)
+            ? $atributosExtra['hora_entrada']
+            : ($estado === 'falta' ? null : $ahora);
+        $horaSalida = $atributosExtra['hora_salida'] ?? null;
+        $minutosAsistidos = isset($atributosExtra['minutos_asistidos'])
+            ? (int) $atributosExtra['minutos_asistidos']
+            : 0;
 
         $registro = RegistroAsistencia::create([
             'curso_id' => $curso->getKey(),
@@ -324,7 +391,9 @@ class ServicioAsistencia
             'numero_sesion' => $sesion,
             'estado' => $estado,
             'metodo' => $metodo,
-            'hora_entrada' => $estado === 'falta' ? null : $ahora,
+            'hora_entrada' => $horaEntrada,
+            'hora_salida' => $horaSalida,
+            'minutos_asistidos' => $minutosAsistidos,
             'registrado_en' => $ahora,
             'registrado_por' => $registradoPor !== null ? (int) $registradoPor : null,
             'minutos_presente' => $atributosExtra['minutos_presente'] ?? null,

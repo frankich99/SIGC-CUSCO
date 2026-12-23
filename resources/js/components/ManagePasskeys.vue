@@ -6,6 +6,7 @@ import Heading from '@/components/Heading.vue';
 import PasskeyItem from '@/components/PasskeyItem.vue';
 import PasskeyRegister from '@/components/PasskeyRegister.vue';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
+import { notify } from '@/lib/notify';
 
 export type Props = {
     canManagePasskeys?: boolean;
@@ -20,7 +21,13 @@ withDefaults(defineProps<Props>(), {
 const handleDelete = (id: number, onError: () => void) => {
     router.delete(destroy.url(id), {
         preserveScroll: true,
-        onError,
+        onError: () => {
+            onError();
+            notify.error(
+                'No se pudo eliminar la llave de acceso',
+                'Inténtalo nuevamente en unos momentos.',
+            );
+        },
     });
 };
 

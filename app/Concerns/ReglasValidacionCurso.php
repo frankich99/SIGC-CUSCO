@@ -77,6 +77,38 @@ trait ReglasValidacionCurso
         ];
     }
 
+    protected function aplicarValorPorDefectoAnioPdp(?int $valorActual = null): void
+    {
+        if (! $this->has('anio_pdp') || $this->input('anio_pdp') === null || $this->input('anio_pdp') === '') {
+            $this->merge([
+                'anio_pdp' => $valorActual ?: now()->year,
+            ]);
+        }
+    }
+
+    protected function aplicarValoresPorDefectoColumnasNoNulas(?Curso $cursoActual = null): void
+    {
+        $valoresPorDefecto = [
+            'categoria_pdp' => $cursoActual?->categoria_pdp ?: 'Desarrollo de Competencias',
+            'modalidad' => $cursoActual?->modalidad ?: 'presencial',
+            'tipo_curso' => $cursoActual?->tipo_curso ?: 'interno',
+            'presupuesto_asignado' => $cursoActual !== null ? $cursoActual->presupuesto_asignado : 0,
+            'presupuesto_ejecutado' => $cursoActual !== null ? $cursoActual->presupuesto_ejecutado : 0,
+        ];
+
+        $fusiones = [];
+        foreach ($valoresPorDefecto as $campo => $porDefecto) {
+            $valor = $this->input($campo);
+            if (! $this->has($campo) || $valor === null || (is_string($valor) && trim($valor) === '')) {
+                $fusiones[$campo] = $porDefecto;
+            }
+        }
+
+        if ($fusiones !== []) {
+            $this->merge($fusiones);
+        }
+    }
+
     protected function completarNombreDocenteDesdeId(): void
     {
         if (empty($this->nombre_docente) && is_numeric($this->docente_id)) {

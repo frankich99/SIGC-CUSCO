@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Enums\EstadoAsistencia;
-use App\Models\Curso;
 use App\Models\Inscripcion;
 use App\Models\RegistroAsistencia;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -20,11 +19,17 @@ class RegistroAsistenciaFactory extends Factory
      */
     public function definition(): array
     {
-        $cursoFactory = Curso::factory();
-
         return [
-            'curso_id' => $cursoFactory,
-            'inscripcion_id' => Inscripcion::factory()->for($cursoFactory, 'curso'),
+            'inscripcion_id' => static function (array $atributos): int {
+                $cursoId = $atributos['curso_id'] ?? null;
+
+                return Inscripcion::factory()
+                    ->create(is_numeric($cursoId) ? ['curso_id' => (int) $cursoId] : [])
+                    ->id;
+            },
+            'curso_id' => static fn (array $atributos): int => (int) Inscripcion::query()
+                ->whereKey($atributos['inscripcion_id'])
+                ->value('curso_id'),
             'numero_sesion' => 1,
             'estado' => EstadoAsistencia::Presente->value,
             'metodo' => 'manual',

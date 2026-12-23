@@ -74,7 +74,7 @@ async function handleCopy(): Promise<void> {
 
             <div class="space-y-4 p-6 text-center">
                 <div
-                    class="mx-auto inline-block rounded-2xl border-2 border-dashed border-slate-200 bg-white p-4 shadow-inner dark:border-slate-700"
+                    class="mx-auto flex w-full max-w-[292px] flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-4 shadow-inner dark:border-slate-700"
                 >
                     <div
                         v-if="isLoading"
@@ -86,7 +86,7 @@ async function handleCopy(): Promise<void> {
                     <div
                         v-else-if="qrSvg"
                         v-html="qrSvg"
-                        class="flex justify-center"
+                        class="flex w-full max-w-[260px] justify-center [&>svg]:h-auto [&>svg]:w-full"
                     />
 
                     <div

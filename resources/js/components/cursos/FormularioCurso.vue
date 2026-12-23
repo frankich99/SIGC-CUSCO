@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertCircle,
     BookOpen,
@@ -34,22 +34,60 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { formatearNombrePersona } from '@/lib/formateadores';
 import { notify } from '@/lib/notify';
 import { INSIGNIAS_TEMA } from '@/lib/tema';
-import type { DatosEditablesCurso, ValorEstadoCurso } from '@/types/cursos';
+import type {
+    DatosEditablesCurso,
+    ResumenDocente,
+    ValorEstadoCurso,
+} from '@/types/cursos';
 
-const props = defineProps<{
-    mode: 'create' | 'edit';
-    course?: DatosEditablesCurso;
-    suggestedCode?: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        mode: 'create' | 'edit';
+        course?: DatosEditablesCurso;
+        suggestedCode?: string;
+        docentes?: ResumenDocente[];
+    }>(),
+    {
+        docentes: () => [],
+    },
+);
 
+const page = usePage();
+const authUser = computed(() => page.props.auth?.user);
+const isAdmin = computed(() => authUser.value?.rol === 'admin');
 const isEdit = computed(() => props.mode === 'edit' && !!props.course);
+
+const defaultDocenteId = computed<number | null>(() => {
+    if (isEdit.value) {
+        return props.course?.docente_id ?? null;
+    }
+    if (!isAdmin.value && authUser.value?.id) {
+        return Number(authUser.value.id);
+    }
+    return null;
+});
+
+const defaultDocenteName = computed<string>(() => {
+    const existing =
+        props.course?.nombre_docente ||
+        props.course?.nombre_docente_mostrar ||
+        '';
+    if (existing) {
+        return existing;
+    }
+    if (!isEdit.value && !isAdmin.value && authUser.value) {
+        return formatearNombrePersona(authUser.value, authUser.value.name);
+    }
+    return '';
+});
 
 const form = useForm({
     codigo: props.course?.codigo ?? props.suggestedCode ?? '',
     codigo_pdp: props.course?.codigo_pdp || '',
-    anio_pdp: props.course?.anio_pdp ?? 2026,
+    anio_pdp: props.course?.anio_pdp ?? new Date().getFullYear(),
     categoria_pdp: props.course?.categoria_pdp || 'Desarrollo de Competencias',
     modalidad: props.course?.modalidad || 'presencial',
     tipo_curso: props.course?.tipo_curso || 'interno',
@@ -60,11 +98,8 @@ const form = useForm({
     institucion:
         props.course?.institucion ?? 'Municipalidad Distrital de San Jerónimo',
     descripcion: props.course?.descripcion || '',
-    docente_id: props.course?.docente_id || null,
-    nombre_docente:
-        props.course?.nombre_docente ||
-        props.course?.nombre_docente_mostrar ||
-        '',
+    docente_id: defaultDocenteId.value,
+    nombre_docente: defaultDocenteName.value,
     fecha_inicio: props.course?.fecha_inicio ?? '',
     fecha_fin: props.course?.fecha_fin ?? '',
     horas: props.course?.horas ?? 30,
@@ -73,6 +108,50 @@ const form = useForm({
         props.course?.porcentaje_asistencia_minima ?? 75,
     capacidad: props.course?.capacidad ?? 30,
     estado: (props.course?.estado ?? 'abierto') as ValorEstadoCurso,
+});
+
+function docenteDisplayName(docente: ResumenDocente): string {
+    return (
+        docente.nombre_completo || formatearNombrePersona(docente, docente.name)
+    );
+}
+
+const docenteSelectValue = computed({
+    get: () =>
+        form.docente_id !== null && form.docente_id !== undefined
+            ? String(form.docente_id)
+            : '__none__',
+    set: (val: string) => {
+        if (!val || val === '__none__') {
+            form.docente_id = null;
+            return;
+        }
+        const parsed = Number(val);
+        if (!Number.isFinite(parsed)) {
+            form.docente_id = null;
+            return;
+        }
+        form.docente_id = parsed;
+        if (!form.nombre_docente.trim()) {
+            const match = props.docentes.find((d) => d.id === parsed);
+            if (match) {
+                form.nombre_docente = docenteDisplayName(match);
+            }
+        }
+    },
+});
+
+const assignedDocenteLabel = computed<string>(() => {
+    if (form.docente_id) {
+        const match = props.docentes.find((d) => d.id === form.docente_id);
+        if (match) {
+            return docenteDisplayName(match);
+        }
+    }
+    if (authUser.value) {
+        return formatearNombrePersona(authUser.value, authUser.value.name);
+    }
+    return 'Asignado automáticamente';
 });
 
 const statusOptions: Array<{
@@ -249,7 +328,10 @@ function submit() {
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
                                 >
                                     Estado de la Convocatoria
-                                    <span class="text-[#22596f]">*</span>
+                                    <span
+                                        class="text-[#22596f] dark:text-sky-400"
+                                        >*</span
+                                    >
                                 </Label>
                                 <Badge
                                     class="rounded-full px-2.5 py-0.5 text-[10px] font-bold capitalize"
@@ -310,7 +392,7 @@ function submit() {
                             </p>
                             <span
                                 v-if="form.errors.estado"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.estado }}
                             </span>
@@ -347,7 +429,7 @@ function submit() {
                                 />
                                 <span
                                     v-if="form.errors.codigo_pdp"
-                                    class="block text-xs font-semibold text-red-600"
+                                    class="block text-xs font-semibold text-red-600 dark:text-red-400"
                                 >
                                     {{ form.errors.codigo_pdp }}
                                 </span>
@@ -366,6 +448,12 @@ function submit() {
                                     placeholder="Ej: Seguridad SOMA, Cero Papel..."
                                     class="h-10 rounded-lg border-slate-300 text-xs font-medium dark:border-slate-700"
                                 />
+                                <span
+                                    v-if="form.errors.categoria_pdp"
+                                    class="block text-xs font-semibold text-red-600 dark:text-red-400"
+                                >
+                                    {{ form.errors.categoria_pdp }}
+                                </span>
                             </div>
                         </div>
 
@@ -407,6 +495,12 @@ function submit() {
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
+                                <span
+                                    v-if="form.errors.modalidad"
+                                    class="block text-xs font-semibold text-red-600 dark:text-red-400"
+                                >
+                                    {{ form.errors.modalidad }}
+                                </span>
                             </div>
 
                             <div class="space-y-1.5">
@@ -440,6 +534,12 @@ function submit() {
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
+                                <span
+                                    v-if="form.errors.tipo_curso"
+                                    class="block text-xs font-semibold text-red-600 dark:text-red-400"
+                                >
+                                    {{ form.errors.tipo_curso }}
+                                </span>
                             </div>
                         </div>
 
@@ -449,7 +549,7 @@ function submit() {
                                     for="presupuesto_asignado"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
                                 >
-                                    Presupuesto Programado (S/.)
+                                    Presupuesto Programado (S/)
                                 </Label>
                                 <Input
                                     id="presupuesto_asignado"
@@ -460,6 +560,12 @@ function submit() {
                                     placeholder="0.00"
                                     class="h-10 rounded-lg border-slate-300 font-mono text-xs font-bold dark:border-slate-700"
                                 />
+                                <span
+                                    v-if="form.errors.presupuesto_asignado"
+                                    class="block text-xs font-semibold text-red-600 dark:text-red-400"
+                                >
+                                    {{ form.errors.presupuesto_asignado }}
+                                </span>
                             </div>
 
                             <div class="space-y-1.5">
@@ -467,7 +573,7 @@ function submit() {
                                     for="presupuesto_ejecutado"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
                                 >
-                                    Presupuesto Ejecutado (S/.)
+                                    Presupuesto Ejecutado (S/)
                                 </Label>
                                 <Input
                                     id="presupuesto_ejecutado"
@@ -478,6 +584,12 @@ function submit() {
                                     placeholder="0.00"
                                     class="h-10 rounded-lg border-slate-300 font-mono text-xs font-bold dark:border-slate-700"
                                 />
+                                <span
+                                    v-if="form.errors.presupuesto_ejecutado"
+                                    class="block text-xs font-semibold text-red-600 dark:text-red-400"
+                                >
+                                    {{ form.errors.presupuesto_ejecutado }}
+                                </span>
                             </div>
                         </div>
 
@@ -499,7 +611,7 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.enlace_reunion_virtual"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.enlace_reunion_virtual }}
                             </span>
@@ -513,7 +625,9 @@ function submit() {
                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
                         >
                             Nombre Oficial de la Capacitación
-                            <span class="text-[#22596f]">*</span>
+                            <span class="text-[#22596f] dark:text-sky-400"
+                                >*</span
+                            >
                         </Label>
                         <Input
                             id="title"
@@ -524,7 +638,7 @@ function submit() {
                         />
                         <span
                             v-if="form.errors.titulo"
-                            class="block text-xs font-semibold text-red-600"
+                            class="block text-xs font-semibold text-red-600 dark:text-red-400"
                         >
                             {{ form.errors.titulo }}
                         </span>
@@ -548,9 +662,66 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.institucion"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.institucion }}
+                            </span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <Label
+                                for="docente_id"
+                                class="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
+                            >
+                                <GraduationCap
+                                    class="size-3.5 text-[#296d88]"
+                                />
+                                <span>Usuario Docente Responsable</span>
+                            </Label>
+                            <Select v-if="isAdmin" v-model="docenteSelectValue">
+                                <SelectTrigger
+                                    id="docente_id"
+                                    class="w-full cursor-pointer rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                >
+                                    <SelectValue
+                                        placeholder="Seleccionar usuario docente..."
+                                    />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem
+                                        value="__none__"
+                                        class="text-xs font-medium text-slate-500"
+                                    >
+                                        Sin usuario docente asignado
+                                    </SelectItem>
+                                    <SelectItem
+                                        v-for="docente in docentes"
+                                        :key="docente.id"
+                                        :value="String(docente.id)"
+                                        class="text-xs font-bold"
+                                    >
+                                        {{ docenteDisplayName(docente) }}
+                                        <span
+                                            v-if="docente.email"
+                                            class="text-slate-500"
+                                        >
+                                            — {{ docente.email }}
+                                        </span>
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <div
+                                v-else
+                                id="docente_id"
+                                class="flex h-10 items-center rounded-lg border border-slate-200 bg-slate-100/90 px-3 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+                            >
+                                {{ assignedDocenteLabel }}
+                            </div>
+                            <span
+                                v-if="form.errors.docente_id"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
+                            >
+                                {{ form.errors.docente_id }}
                             </span>
                         </div>
 
@@ -564,7 +735,10 @@ function submit() {
                                 />
                                 <span
                                     >Ponente / Docente a Cargo
-                                    <span class="text-[#22596f]">*</span></span
+                                    <span
+                                        class="text-[#22596f] dark:text-sky-400"
+                                        >*</span
+                                    ></span
                                 >
                             </Label>
                             <Input
@@ -576,15 +750,9 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.nombre_docente"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.nombre_docente }}
-                            </span>
-                            <span
-                                v-if="form.errors.docente_id"
-                                class="block text-xs font-semibold text-red-600"
-                            >
-                                {{ form.errors.docente_id }}
                             </span>
                         </div>
                     </div>
@@ -611,7 +779,7 @@ function submit() {
                         ></textarea>
                         <span
                             v-if="form.errors.descripcion"
-                            class="block text-xs font-semibold text-red-600"
+                            class="block text-xs font-semibold text-red-600 dark:text-red-400"
                         >
                             {{ form.errors.descripcion }}
                         </span>
@@ -655,7 +823,9 @@ function submit() {
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <span>Fecha de Inicio</span>
-                                <span class="text-[#22596f]">*</span>
+                                <span class="text-[#22596f] dark:text-sky-400"
+                                    >*</span
+                                >
                             </Label>
                             <Input
                                 id="fecha_inicio"
@@ -666,7 +836,7 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.fecha_inicio"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.fecha_inicio }}
                             </span>
@@ -678,7 +848,9 @@ function submit() {
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <span>Fecha de Fin</span>
-                                <span class="text-[#22596f]">*</span>
+                                <span class="text-[#22596f] dark:text-sky-400"
+                                    >*</span
+                                >
                             </Label>
                             <Input
                                 id="fecha_fin"
@@ -689,7 +861,7 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.fecha_fin"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.fecha_fin }}
                             </span>
@@ -700,9 +872,13 @@ function submit() {
                                 for="hours"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
-                                <Clock class="size-3.5 text-amber-700" />
+                                <Clock
+                                    class="size-3.5 text-amber-700 dark:text-amber-400"
+                                />
                                 <span>Horas Lectivas</span>
-                                <span class="text-[#22596f]">*</span>
+                                <span class="text-[#22596f] dark:text-sky-400"
+                                    >*</span
+                                >
                             </Label>
                             <Input
                                 id="hours"
@@ -715,7 +891,7 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.horas"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.horas }}
                             </span>
@@ -728,7 +904,9 @@ function submit() {
                             >
                                 <Users class="size-3.5 text-[#296d88]" />
                                 <span>Aforo / Vacantes</span>
-                                <span class="text-[#22596f]">*</span>
+                                <span class="text-[#22596f] dark:text-sky-400"
+                                    >*</span
+                                >
                             </Label>
                             <Input
                                 id="capacity"
@@ -741,7 +919,7 @@ function submit() {
                             />
                             <span
                                 v-if="form.errors.capacidad"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.capacidad }}
                             </span>
@@ -771,7 +949,9 @@ function submit() {
                             >
                                 <BookOpen class="size-3.5 text-[#296d88]" />
                                 <span>N° Sesiones Programadas</span>
-                                <span class="text-[#22596f]">*</span>
+                                <span class="text-[#22596f] dark:text-sky-400"
+                                    >*</span
+                                >
                             </Label>
                             <Input
                                 id="total_sesiones"
@@ -791,7 +971,7 @@ function submit() {
                             </p>
                             <span
                                 v-if="form.errors.total_sesiones"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.total_sesiones }}
                             </span>
@@ -803,10 +983,12 @@ function submit() {
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <CheckCircle2
-                                    class="size-3.5 text-emerald-700"
+                                    class="size-3.5 text-emerald-700 dark:text-emerald-400"
                                 />
                                 <span>Asistencia Mínima Exigida (%)</span>
-                                <span class="text-[#22596f]">*</span>
+                                <span class="text-[#22596f] dark:text-sky-400"
+                                    >*</span
+                                >
                             </Label>
                             <Input
                                 id="porcentaje_asistencia_minima"
@@ -827,7 +1009,7 @@ function submit() {
                             </p>
                             <span
                                 v-if="form.errors.porcentaje_asistencia_minima"
-                                class="block text-xs font-semibold text-red-600"
+                                class="block text-xs font-semibold text-red-600 dark:text-red-400"
                             >
                                 {{ form.errors.porcentaje_asistencia_minima }}
                             </span>

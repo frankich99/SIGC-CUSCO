@@ -221,6 +221,7 @@ class ServicioCertificado
         Inscripcion $inscripcion,
         bool $incluirNota = true,
         bool $ocultarDni = false,
+        bool $incluirFirmaQr = true,
     ): array {
         $curso = $inscripcion->curso;
         $configuracion = app(ServicioConfiguracionCertificado::class)->resolverParaRenderizar($curso);
@@ -251,7 +252,7 @@ class ServicioCertificado
             ? $inscripcion->certificado_emitido_en->format('d/m/Y')
             : (! empty($configuracion['fecha_emision_manual']) ? $fechaBaseEmision->format('d/m/Y') : $finFormateado);
 
-        $firmaQr = (! empty($inscripcion->codigo_certificado) && ! empty($inscripcion->hash_certificado))
+        $firmaQr = ($incluirFirmaQr && ! empty($inscripcion->codigo_certificado) && ! empty($inscripcion->hash_certificado))
             ? self::generarFirmaQr($inscripcion)
             : '';
 

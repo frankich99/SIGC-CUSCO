@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoCurso;
+use App\Enums\EstadoInscripcion;
 use Database\Factories\CursoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -169,17 +170,25 @@ class Curso extends Model
      */
     public static function generarSiguienteCodigo(?string $anio = null): string
     {
-        $anioResuelto = $anio ?? date('Y');
+        $anioResuelto = $anio ?? (string) now()->year;
         $prefijo = "SIGC-{$anioResuelto}-";
-        $ultimoCodigo = static::where('codigo', 'like', "{$prefijo}%")
-            ->orderByDesc('id')
-            ->value('codigo');
+        $codigos = static::query()
+            ->where('codigo', 'like', "{$prefijo}%")
+            ->pluck('codigo');
 
-        if ($ultimoCodigo && preg_match('/SIGC-\d{4}-(\d+)/', (string) $ultimoCodigo, $coincidencias)) {
-            $siguienteNumero = ((int) $coincidencias[1]) + 1;
-        } else {
-            $siguienteNumero = ((int) (static::max('id') ?: 0)) + 1;
+        $maxNumero = 0;
+        $patron = '/^'.preg_quote($prefijo, '/').'(\d+)$/';
+
+        foreach ($codigos as $codigo) {
+            if (preg_match($patron, (string) $codigo, $coincidencias) === 1) {
+                $numero = (int) $coincidencias[1];
+                if ($numero > $maxNumero) {
+                    $maxNumero = $numero;
+                }
+            }
         }
+
+        $siguienteNumero = $maxNumero + 1;
 
         return $prefijo.str_pad((string) $siguienteNumero, 3, '0', STR_PAD_LEFT);
     }
@@ -253,7 +262,9 @@ class Curso extends Model
      */
     public function getVacantesDisponiblesAttribute(): int
     {
-        $inscritos = $this->inscripciones()->where('estado', '!=', 'cancelado')->count();
+        $inscritos = $this->inscripciones_count !== null
+            ? (int) $this->inscripciones_count
+            : $this->inscripciones()->where('estado', '!=', EstadoInscripcion::Cancelado->value)->count();
 
         return max(0, $this->capacidad - $inscritos);
     }

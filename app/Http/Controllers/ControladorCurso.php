@@ -17,6 +17,7 @@ use App\Services\ServicioCertificado;
 use App\Services\ServicioConfiguracionCertificado;
 use App\Services\ServicioNotificacionCurso;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,13 +47,15 @@ class ControladorCurso extends Controller
      */
     public function indice(Request $solicitud): Response
     {
+        $busquedaCruda = $solicitud->query('busqueda', $solicitud->query('search'));
+        $estadoCrudo = $solicitud->query('estado', $solicitud->query('status', 'todos'));
         $filtros = [
-            'busqueda' => $solicitud->query('busqueda', $solicitud->query('search')),
-            'estado' => $solicitud->query('estado', $solicitud->query('status', 'todos')),
+            'busqueda' => is_string($busquedaCruda) ? trim($busquedaCruda) : '',
+            'estado' => is_string($estadoCrudo) && trim($estadoCrudo) !== '' ? trim($estadoCrudo) : 'todos',
         ];
 
         $cursos = Curso::query()
-            ->with(['docente:id,name,paterno,materno,email,rol'])
+            ->with(['docente:id,name,paterno,materno'])
             ->withCount(['inscripciones' => fn ($consulta) => $consulta->where('estado', '!=', EstadoInscripcion::Cancelado->value)])
             ->filtrar($filtros)
             ->latest('id')
@@ -104,13 +107,38 @@ class ControladorCurso extends Controller
      */
     public function guardar(GuardarCursoRequest $solicitud): RedirectResponse
     {
-        $datosValidados = $this->normalizarDatosDocente($solicitud->validated());
+        $usuario = $solicitud->user();
+        $datosValidados = $solicitud->validated();
 
-        if (empty($datosValidados['codigo'])) {
-            $datosValidados['codigo'] = Curso::generarSiguienteCodigo();
+        if ($usuario instanceof Usuario && $usuario->esDocente() && ! $usuario->esAdmin()) {
+            $datosValidados['docente_id'] = $usuario->id;
         }
 
-        Curso::create($datosValidados);
+        $datosValidados = $this->normalizarDatosDocente($datosValidados);
+        $codigoManual = trim((string) ($datosValidados['codigo'] ?? ''));
+
+        if ($codigoManual !== '') {
+            $datosValidados['codigo'] = $codigoManual;
+            Curso::create($datosValidados);
+        } else {
+            $maxIntentos = 5;
+
+            for ($intento = 1; $intento <= $maxIntentos; $intento++) {
+                try {
+                    DB::transaction(function () use ($datosValidados): void {
+                        $datos = $datosValidados;
+                        $datos['codigo'] = Curso::generarSiguienteCodigo();
+                        Curso::create($datos);
+                    });
+
+                    break;
+                } catch (UniqueConstraintViolationException $excepcion) {
+                    if ($intento === $maxIntentos) {
+                        throw $excepcion;
+                    }
+                }
+            }
+        }
 
         return redirect()->route('cursos.indice')->with('success', 'Capacitación creada exitosamente.');
     }
@@ -131,7 +159,7 @@ class ControladorCurso extends Controller
 
         $camposDocente = $esPersonalAutorizado
             ? 'id,name,paterno,materno,email,rol,dni'
-            : 'id,name,paterno,materno,email,rol';
+            : 'id,name,paterno,materno';
 
         $curso->load([
             'docente:'.$camposDocente,
@@ -262,11 +290,22 @@ class ControladorCurso extends Controller
         Curso $curso,
         ServicioNotificacionCurso $servicioNotificacion,
     ): RedirectResponse {
+        $usuario = $solicitud->user();
         $atributosOriginales = $curso->getOriginal();
-        $datosValidados = $this->normalizarDatosDocente($solicitud->validated());
+        $datosValidados = $solicitud->validated();
+
+        if ($usuario instanceof Usuario && ! $usuario->esAdmin()) {
+            $datosValidados['docente_id'] = $curso->docente_id;
+        }
+
+        if (array_key_exists('codigo', $datosValidados) && trim((string) $datosValidados['codigo']) === '') {
+            $datosValidados['codigo'] = $curso->codigo;
+        }
+
+        $datosValidados = $this->normalizarDatosDocente($datosValidados);
 
         $curso->update($datosValidados);
-        $servicioNotificacion->notificarCursoModificado($curso->refresh(), $atributosOriginales, $solicitud->user()?->id);
+        $servicioNotificacion->notificarCursoModificado($curso->refresh(), $atributosOriginales, $usuario?->id);
 
         return redirect()->route('cursos.mostrar', $curso)->with('success', 'Capacitación actualizada exitosamente.');
     }
@@ -328,15 +367,6 @@ class ControladorCurso extends Controller
     {
         if (empty($datosValidados['docente_id'])) {
             $datosValidados['docente_id'] = null;
-
-            return $datosValidados;
-        }
-
-        if (empty($datosValidados['nombre_docente'])) {
-            $usuario = Usuario::find($datosValidados['docente_id']);
-            if ($usuario instanceof Usuario) {
-                $datosValidados['nombre_docente'] = $usuario->nombre_completo;
-            }
         }
 
         return $datosValidados;

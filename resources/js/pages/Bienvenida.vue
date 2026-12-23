@@ -53,6 +53,8 @@ type CourseItem = ResumenCurso & {
     descripcion: string | null;
 };
 
+const currentYear = new Date().getFullYear();
+
 const { institutionName, systemName, systemSubtitle, primaryColor } =
     useBranding();
 
@@ -152,7 +154,10 @@ function statusBadgeInfo(status: string) {
                         <Sparkles
                             class="size-3.5 text-emerald-700 dark:text-emerald-400"
                         />
-                        <span>Convocatorias 2026 • {{ institutionName }}</span>
+                        <span
+                            >Convocatorias {{ currentYear }} •
+                            {{ institutionName }}</span
+                        >
                     </div>
                     <PeruGeoBadge />
                 </div>
@@ -652,18 +657,20 @@ function statusBadgeInfo(status: string) {
             <div
                 class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8"
             >
-                <div class="flex items-center gap-2 font-medium">
+                <div
+                    class="flex flex-wrap items-center justify-center gap-2 text-center font-medium"
+                >
                     <GraduationCap
-                        class="size-4 text-emerald-600 dark:text-emerald-400"
+                        class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                     />
                     <span class="font-bold text-slate-900 dark:text-white">
                         {{ systemName }}
                     </span>
                     <span>— {{ systemSubtitle }} • {{ institutionName }}</span>
                 </div>
-                <div class="font-medium">
+                <div class="text-center font-medium sm:text-right">
                     Gestión Institucional y Comunitaria • San Jerónimo, Cusco
-                    2026
+                    {{ currentYear }}
                 </div>
             </div>
         </footer>

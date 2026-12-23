@@ -180,5 +180,11 @@ return [
         'time' => 'hora',
         'available' => 'disponible',
         'size' => 'tamaño',
+        'dni' => 'DNI',
+        'paterno' => 'apellido paterno',
+        'materno' => 'apellido materno',
+        'rol' => 'rol',
+        'code' => 'código de verificación',
+        'recovery_code' => 'código de recuperación',
     ],
 ];

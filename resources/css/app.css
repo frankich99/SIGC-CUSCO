@@ -98,16 +98,6 @@
     --color-granate-950: #0b1e27;
 }
 
-@layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
-    }
-}
-
 @layer utilities {
     body,
     html {
@@ -283,6 +273,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 }
 
 .dark {
+    color-scheme: dark;
     --institutional: #3484a5;
     --institutional-hover: #4ea3c7;
     --institutional-dark: #0b1e27;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
+import InputError from '@/components/InputError.vue';
 import {
     Dialog,
     DialogContent,
@@ -11,10 +12,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { UserPlus, Loader2, AlertCircle, Eye, EyeOff } from '@lucide/vue';
+import { Eye, EyeOff, Loader2, UserPlus } from '@lucide/vue';
+import { soloDigitos } from '@/lib/formateadores';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
-import { useAuthModal } from '@/composables/useAuthModal';
+import {
+    registerModalHost,
+    unregisterModalHost,
+    useAuthModal,
+} from '@/composables/useAuthModal';
 import { notify } from '@/lib/notify';
+import { store as registerStore } from '@/routes/register';
 
 const props = withDefaults(
     defineProps<{
@@ -30,8 +37,24 @@ const emit = defineEmits<{
     (e: 'switchToLogin'): void;
 }>();
 
+const page = usePage();
+const politicaContrasena = computed(() => {
+    const politica = page.props.politica_contrasena;
+    return typeof politica === 'string' && politica.trim()
+        ? politica
+        : 'Mín. 8 caracteres';
+});
+
 const { isRegisterModalOpen, switchToLogin: composableSwitchToLogin } =
     useAuthModal();
+
+onMounted(() => {
+    registerModalHost();
+});
+
+onUnmounted(() => {
+    unregisterModalHost();
+});
 
 watch(
     () => props.open,
@@ -57,6 +80,8 @@ const showConfirmPassword = ref(false);
 
 const form = useForm({
     name: '',
+    paterno: '',
+    materno: '',
     email: '',
     dni: '',
     password: '',
@@ -69,14 +94,14 @@ function handleSwitchToLogin() {
 }
 
 function submitRegister() {
-    form.post('/register', {
+    form.post(registerStore.url(), {
         onSuccess: () => {
             isOpen.value = false;
             form.reset('password', 'password_confirmation');
             notify.success(
                 '¡Registro Exitoso!',
-                'Bienvenido a la plataforma SIGC-MDSJ.',
-                2000,
+                'Revisa tu correo electrónico para verificar tu cuenta.',
+                5000,
             );
         },
         onError: () => {
@@ -133,33 +158,62 @@ function submitRegister() {
                 class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
             >
                 <form @submit.prevent="submitRegister" class="space-y-3 py-1">
-                    <!-- Validation error alert -->
-                    <div
-                        v-if="Object.keys(form.errors).length > 0"
-                        class="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs font-bold text-red-900 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
-                    >
-                        <AlertCircle
-                            class="size-4 shrink-0 text-red-600 dark:text-red-400"
-                        />
-                        <span>{{ Object.values(form.errors)[0] }}</span>
-                    </div>
-
                     <div class="space-y-1">
                         <Label
                             for="register-modal-name"
                             class="text-xs font-bold text-slate-900 dark:text-white"
                         >
-                            Nombre Completo
+                            Nombres
                         </Label>
                         <Input
                             id="register-modal-name"
                             v-model="form.name"
                             type="text"
-                            placeholder="Nombres y Apellidos"
+                            autocomplete="given-name"
+                            placeholder="Nombres"
                             class="h-9 text-xs font-medium"
                             required
                             autofocus
                         />
+                        <InputError :message="form.errors.name" />
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div class="space-y-1">
+                            <Label
+                                for="register-modal-paterno"
+                                class="text-xs font-bold text-slate-900 dark:text-white"
+                            >
+                                Apellido paterno (opcional)
+                            </Label>
+                            <Input
+                                id="register-modal-paterno"
+                                v-model="form.paterno"
+                                type="text"
+                                autocomplete="family-name"
+                                placeholder="Ej: Quispe"
+                                class="h-9 text-xs font-medium"
+                            />
+                            <InputError :message="form.errors.paterno" />
+                        </div>
+
+                        <div class="space-y-1">
+                            <Label
+                                for="register-modal-materno"
+                                class="text-xs font-bold text-slate-900 dark:text-white"
+                            >
+                                Apellido materno (opcional)
+                            </Label>
+                            <Input
+                                id="register-modal-materno"
+                                v-model="form.materno"
+                                type="text"
+                                autocomplete="additional-name"
+                                placeholder="Ej: Condori"
+                                class="h-9 text-xs font-medium"
+                            />
+                            <InputError :message="form.errors.materno" />
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -174,10 +228,12 @@ function submitRegister() {
                                 id="register-modal-email"
                                 v-model="form.email"
                                 type="email"
+                                autocomplete="email"
                                 placeholder="correo@ejemplo.com"
                                 class="h-9 text-xs font-medium"
                                 required
                             />
+                            <InputError :message="form.errors.email" />
                         </div>
 
                         <div class="space-y-1">
@@ -192,16 +248,16 @@ function submitRegister() {
                                 :model-value="form.dni"
                                 @update:model-value="
                                     (val) =>
-                                        (form.dni = String(val)
-                                            .replace(/\D/g, '')
-                                            .slice(0, 8))
+                                        (form.dni = soloDigitos(String(val), 8))
                                 "
                                 type="text"
                                 inputmode="numeric"
                                 maxlength="8"
+                                pattern="[0-9]{8}"
                                 placeholder="8 dígitos (para QR)"
                                 class="h-9 font-mono text-xs font-medium"
                             />
+                            <InputError :message="form.errors.dni" />
                         </div>
                     </div>
 
@@ -218,7 +274,8 @@ function submitRegister() {
                                     id="register-modal-password"
                                     v-model="form.password"
                                     :type="showPassword ? 'text' : 'password'"
-                                    placeholder="Mín. 8 caracteres"
+                                    autocomplete="new-password"
+                                    placeholder="••••••••"
                                     class="h-9 pr-8 text-xs font-medium"
                                     required
                                 />
@@ -226,7 +283,16 @@ function submitRegister() {
                                     type="button"
                                     class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                     tabindex="-1"
-                                    :title="showPassword ? 'Ocultar' : 'Ver'"
+                                    :aria-label="
+                                        showPassword
+                                            ? 'Ocultar contraseña'
+                                            : 'Mostrar contraseña'
+                                    "
+                                    :title="
+                                        showPassword
+                                            ? 'Ocultar contraseña'
+                                            : 'Mostrar contraseña'
+                                    "
                                     @click="showPassword = !showPassword"
                                 >
                                     <EyeOff
@@ -236,6 +302,7 @@ function submitRegister() {
                                     <Eye v-else class="size-3.5" />
                                 </button>
                             </div>
+                            <InputError :message="form.errors.password" />
                         </div>
 
                         <div class="space-y-1">
@@ -254,6 +321,7 @@ function submitRegister() {
                                             ? 'text'
                                             : 'password'
                                     "
+                                    autocomplete="new-password"
                                     placeholder="Repetir clave"
                                     class="h-9 pr-8 text-xs font-medium"
                                     required
@@ -262,8 +330,15 @@ function submitRegister() {
                                     type="button"
                                     class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                     tabindex="-1"
+                                    :aria-label="
+                                        showConfirmPassword
+                                            ? 'Ocultar confirmación de contraseña'
+                                            : 'Mostrar confirmación de contraseña'
+                                    "
                                     :title="
-                                        showConfirmPassword ? 'Ocultar' : 'Ver'
+                                        showConfirmPassword
+                                            ? 'Ocultar confirmación de contraseña'
+                                            : 'Mostrar confirmación de contraseña'
                                     "
                                     @click="
                                         showConfirmPassword =
@@ -277,8 +352,15 @@ function submitRegister() {
                                     <Eye v-else class="size-3.5" />
                                 </button>
                             </div>
+                            <InputError
+                                :message="form.errors.password_confirmation"
+                            />
                         </div>
                     </div>
+
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ politicaContrasena }}
+                    </p>
 
                     <Button
                         type="submit"

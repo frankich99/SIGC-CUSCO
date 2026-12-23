@@ -6,10 +6,11 @@ import PageContainer from '@/components/PageContainer.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem } from '@/types';
-import type { DatosEditablesCurso } from '@/types/cursos';
+import type { DatosEditablesCurso, ResumenDocente } from '@/types/cursos';
 
 const props = defineProps<{
     curso: DatosEditablesCurso;
+    docentes?: ResumenDocente[];
 }>();
 const course = props.curso;
 
@@ -77,7 +78,11 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </div>
             </div>
 
-            <FormularioCurso mode="edit" :course="course" />
+            <FormularioCurso
+                mode="edit"
+                :course="course"
+                :docentes="docentes ?? []"
+            />
         </PageContainer>
     </AppLayout>
 </template>

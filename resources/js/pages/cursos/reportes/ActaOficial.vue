@@ -33,14 +33,24 @@ const participants = computed(() => props.participantes);
 function printDocument(): void {
     window.print();
 }
+
+function formatGrade(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+        return String(value);
+    }
+    return parsed.toFixed(2);
+}
 </script>
 
 <template>
-    <Head :title="`Acta Oficial - ${course.codigo} - ${course.titulo}`" />
-
     <div
         class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100 print:bg-white print:text-black"
     >
+        <Head :title="`Acta Oficial - ${course.codigo} - ${course.titulo}`" />
         <!-- BARRA SUPERIOR DE ACCIONES (OCULTA AL IMPRIMIR) -->
         <header
             class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-xs backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 print:hidden"
@@ -64,7 +74,7 @@ function printDocument(): void {
                         class="hidden h-4 w-px bg-slate-300 sm:block dark:bg-slate-700"
                     />
                     <span
-                        class="hidden rounded border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-xs font-black text-sky-950 sm:inline"
+                        class="hidden rounded border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-xs font-black text-sky-950 sm:inline dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                     >
                         {{ course.codigo }}
                     </span>
@@ -92,7 +102,7 @@ function printDocument(): void {
         <!-- CONTENIDO DEL DOCUMENTO A4 IMPRIMIBLE -->
         <main class="mx-auto max-w-5xl p-4 sm:p-8 print:max-w-none print:p-0">
             <article
-                class="rounded-xl border border-slate-200 bg-white p-8 text-slate-950 shadow-md sm:p-12 print:rounded-none print:border-none print:p-0 print:shadow-none"
+                class="rounded-xl border border-slate-200 bg-white p-4 text-slate-950 shadow-md sm:p-8 lg:p-12 print:rounded-none print:border-none print:p-0 print:shadow-none"
             >
                 <!-- MEMBRETE OFICIAL MUNICIPALIDAD DE SAN JERÓNIMO -->
                 <header class="mb-6 border-b-2 border-[#3484a5] pb-6">
@@ -137,7 +147,7 @@ function printDocument(): void {
                             </div>
                         </div>
 
-                        <div class="shrink-0 text-right">
+                        <div class="shrink-0 text-left sm:text-right">
                             <div
                                 class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black tracking-wider uppercase"
                                 :class="
@@ -181,7 +191,7 @@ function printDocument(): void {
 
                 <!-- METADATOS DEL CURSO -->
                 <section
-                    class="mb-6 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs md:grid-cols-4 print:bg-slate-50"
+                    class="mb-6 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs min-[420px]:grid-cols-2 md:grid-cols-4 print:bg-slate-50"
                 >
                     <div>
                         <span
@@ -226,7 +236,7 @@ function printDocument(): void {
                     </div>
                     <div
                         v-if="course.codigo_pdp"
-                        class="col-span-2 border-t border-slate-200 pt-2"
+                        class="border-t border-slate-200 pt-2 min-[420px]:col-span-2"
                     >
                         <span
                             class="block text-[10px] font-bold text-sky-800 uppercase"
@@ -243,7 +253,7 @@ function printDocument(): void {
                     </div>
                     <div
                         v-if="course.modalidad"
-                        class="col-span-2 border-t border-slate-200 pt-2"
+                        class="border-t border-slate-200 pt-2 min-[420px]:col-span-2"
                     >
                         <span
                             class="block text-[10px] font-bold text-slate-500 uppercase"
@@ -259,7 +269,9 @@ function printDocument(): void {
                 <section
                     class="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5"
                 >
-                    <div class="rounded-lg border bg-slate-50 p-3 text-center">
+                    <div
+                        class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center"
+                    >
                         <div
                             class="text-[10px] font-bold text-slate-500 uppercase"
                         >
@@ -282,14 +294,14 @@ function printDocument(): void {
                         </div>
                     </div>
                     <div
-                        class="rounded-lg border border-sky-200 bg-sky-50 p-3 text-center"
+                        class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-center"
                     >
                         <div
-                            class="text-[10px] font-bold text-[#296d88] uppercase"
+                            class="text-[10px] font-bold text-rose-800 uppercase"
                         >
                             Reprobados
                         </div>
-                        <div class="text-lg font-black text-[#3484a5]">
+                        <div class="text-lg font-black text-rose-900">
                             {{ stats.cantidad_reprobados }}
                         </div>
                     </div>
@@ -306,7 +318,7 @@ function printDocument(): void {
                         </div>
                     </div>
                     <div
-                        class="col-span-2 rounded-lg border bg-slate-50 p-3 text-center sm:col-span-1"
+                        class="col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-center sm:col-span-1"
                     >
                         <div
                             class="text-[10px] font-bold text-slate-500 uppercase"
@@ -407,7 +419,7 @@ function printDocument(): void {
                                         >
                                             <span
                                                 v-if="p.unidad_organica"
-                                                class="py-0.2 rounded bg-slate-100 px-1 font-semibold text-slate-700"
+                                                class="rounded bg-slate-100 px-1 py-0.5 font-semibold text-slate-700"
                                                 >{{ p.unidad_organica }}</span
                                             >
                                             <span v-if="p.cargo">{{
@@ -425,10 +437,12 @@ function printDocument(): void {
                                         :class="
                                             p.estado === 'aprobado'
                                                 ? 'text-emerald-700'
-                                                : 'text-[#22596f]'
+                                                : p.estado === 'reprobado'
+                                                  ? 'text-rose-700'
+                                                  : 'text-slate-700'
                                         "
                                     >
-                                        {{ p.nota_final }}
+                                        {{ formatGrade(p.nota_final) }}
                                     </td>
                                     <td
                                         class="border border-slate-300 px-3 py-1.5 text-[10px] text-slate-700 capitalize"
@@ -444,7 +458,7 @@ function printDocument(): void {
                                                 p.estado === 'aprobado'
                                                     ? 'bg-emerald-100 text-emerald-900'
                                                     : p.estado === 'reprobado'
-                                                      ? 'bg-sky-100 text-[#3484a5]'
+                                                      ? 'bg-rose-100 text-rose-800'
                                                       : 'bg-slate-100 text-slate-700'
                                             "
                                         >
@@ -555,11 +569,11 @@ function printDocument(): void {
     </div>
 </template>
 
-<style scoped>
+<style>
 @media print {
     @page {
-        size: A4 portrait;
-        margin: 12mm 10mm;
+        size: A4 landscape;
+        margin: 10mm;
     }
 
     body {

@@ -21,7 +21,7 @@ onUnmounted(() => {
 
 <template>
     <div
-        class="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/90 px-3 py-1 text-[11px] font-bold text-slate-800 shadow-2xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+        class="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-slate-300 bg-white/90 px-3 py-1 text-center text-[11px] font-bold text-slate-800 shadow-2xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
     >
         <div class="flex items-center gap-1 text-[#3484a5] dark:text-[#88c0d7]">
             <MapPin class="size-3.5 shrink-0" />

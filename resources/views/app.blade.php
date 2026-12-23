@@ -32,12 +32,43 @@
                     const raw = localStorage.getItem('sigc_branding');
                     if (raw) {
                         const b = JSON.parse(raw);
-                        if (typeof b.primaryColor === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(b.primaryColor)) {
+                        if (typeof b.primaryColor === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(b.primaryColor.trim())) {
+                            const color = b.primaryColor.trim();
+                            const adjust = function(hex, percent) {
+                                let c = hex.replace('#', '');
+                                if (c.length === 3) {
+                                    c = c.split('').map(function(ch) { return ch + ch; }).join('');
+                                }
+                                const num = parseInt(c, 16);
+                                if (isNaN(num)) return hex;
+                                const delta = Math.round(255 * (percent / 100));
+                                const clamp = function(v) { return Math.min(255, Math.max(0, v)); };
+                                const r = clamp((num >> 16) + delta);
+                                const g = clamp(((num >> 8) & 0x00ff) + delta);
+                                const bl = clamp((num & 0x0000ff) + delta);
+                                return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+                            };
                             const root = document.documentElement;
-                            root.style.setProperty('--institutional', b.primaryColor);
-                            root.style.setProperty('--color-institutional', b.primaryColor);
-                            root.style.setProperty('--primary', b.primaryColor);
-                            root.style.setProperty('--ring', b.primaryColor);
+                            const isDark = root.classList.contains('dark');
+                            const hover = isDark ? adjust(color, 14) : adjust(color, -12);
+                            const dark = isDark ? adjust(color, -52) : adjust(color, -35);
+                            const light = isDark ? adjust(color, -45) : adjust(color, 82);
+                            const border = isDark ? adjust(color, -18) : adjust(color, 55);
+                            const ring = isDark ? hover : color;
+                            root.style.setProperty('--institutional', color);
+                            root.style.setProperty('--institutional-hover', hover);
+                            root.style.setProperty('--institutional-dark', dark);
+                            root.style.setProperty('--institutional-light', light);
+                            root.style.setProperty('--institutional-border', border);
+                            root.style.setProperty('--color-institutional', color);
+                            root.style.setProperty('--color-institutional-hover', hover);
+                            root.style.setProperty('--color-institutional-dark', dark);
+                            root.style.setProperty('--color-institutional-light', light);
+                            root.style.setProperty('--color-institutional-border', border);
+                            root.style.setProperty('--primary', color);
+                            root.style.setProperty('--color-primary', color);
+                            root.style.setProperty('--ring', ring);
+                            root.style.setProperty('--color-ring', ring);
                         }
                     }
                 } catch (e) {}

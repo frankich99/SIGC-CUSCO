@@ -6,6 +6,8 @@ import {
     BookOpen,
     Check,
     CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
     Clock,
     Filter,
     GraduationCap,
@@ -227,6 +229,35 @@ function formatearFecha(dateStr?: string): string {
     if (!dateStr) return '-';
     return formatearFechaSegura(dateStr);
 }
+
+function formatPaginationLink(label: string): {
+    isPrev: boolean;
+    isNext: boolean;
+    text: string;
+} {
+    const normalized = label.toLowerCase();
+    if (
+        normalized.includes('previous') ||
+        normalized.includes('anterior') ||
+        normalized.includes('&laquo;') ||
+        normalized.includes('«')
+    ) {
+        return { isPrev: true, isNext: false, text: 'Anterior' };
+    }
+    if (
+        normalized.includes('next') ||
+        normalized.includes('siguiente') ||
+        normalized.includes('&raquo;') ||
+        normalized.includes('»')
+    ) {
+        return { isPrev: false, isNext: true, text: 'Siguiente' };
+    }
+    return {
+        isPrev: false,
+        isNext: false,
+        text: label.replace(/<[^>]*>/g, '').trim(),
+    };
+}
 </script>
 
 <template>
@@ -272,7 +303,7 @@ function formatearFecha(dateStr?: string): string {
 
                 <!-- SELECTOR DE PESTAÑAS OVALADAS -->
                 <div
-                    class="inline-flex shrink-0 self-start rounded-2xl border border-slate-200 bg-slate-100 p-1 shadow-2xs sm:self-auto dark:border-slate-800 dark:bg-slate-900"
+                    class="flex w-full shrink-0 flex-wrap gap-1 self-start rounded-2xl border border-slate-200 bg-slate-100 p-1 shadow-2xs sm:inline-flex sm:w-auto sm:self-auto dark:border-slate-800 dark:bg-slate-900"
                 >
                     <button
                         type="button"
@@ -834,14 +865,60 @@ function formatearFecha(dateStr?: string): string {
                                     <Link
                                         :href="link.url"
                                         preserve-scroll
-                                        v-html="link.label"
-                                    />
+                                        :aria-label="
+                                            formatPaginationLink(link.label)
+                                                .isPrev
+                                                ? 'Página anterior'
+                                                : formatPaginationLink(
+                                                        link.label,
+                                                    ).isNext
+                                                  ? 'Página siguiente'
+                                                  : `Página ${formatPaginationLink(link.label).text}`
+                                        "
+                                    >
+                                        <ChevronLeft
+                                            v-if="
+                                                formatPaginationLink(link.label)
+                                                    .isPrev
+                                            "
+                                            class="size-4"
+                                        />
+                                        <ChevronRight
+                                            v-else-if="
+                                                formatPaginationLink(link.label)
+                                                    .isNext
+                                            "
+                                            class="size-4"
+                                        />
+                                        <span v-else>{{
+                                            formatPaginationLink(link.label)
+                                                .text
+                                        }}</span>
+                                    </Link>
                                 </Button>
                                 <span
                                     v-else
                                     class="flex min-h-10 min-w-10 items-center justify-center px-2 text-xs text-slate-300 sm:min-h-8 sm:min-w-8"
-                                    v-html="link.label"
-                                />
+                                    :aria-hidden="true"
+                                >
+                                    <ChevronLeft
+                                        v-if="
+                                            formatPaginationLink(link.label)
+                                                .isPrev
+                                        "
+                                        class="size-4"
+                                    />
+                                    <ChevronRight
+                                        v-else-if="
+                                            formatPaginationLink(link.label)
+                                                .isNext
+                                        "
+                                        class="size-4"
+                                    />
+                                    <span v-else>{{
+                                        formatPaginationLink(link.label).text
+                                    }}</span>
+                                </span>
                             </template>
                         </div>
                     </div>
@@ -1194,12 +1271,14 @@ function formatearFecha(dateStr?: string): string {
                     <!-- Selector de Nuevo Rol -->
                     <div class="space-y-2">
                         <label
+                            for="new-role-select"
                             class="text-xs font-black text-slate-800 dark:text-slate-200"
                         >
                             Nuevo Rol a Asignar:
                         </label>
                         <Select v-model="newRole">
                             <SelectTrigger
+                                id="new-role-select"
                                 class="h-10 w-full rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <SelectValue placeholder="Seleccione un rol" />

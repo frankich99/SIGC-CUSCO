@@ -147,9 +147,9 @@ async function handleFileChange(event: Event) {
             .map((b) => b.toString(16).padStart(2, '0'))
             .join('');
 
-        // Extraer código oficial (CERT-... o SIGC-...) y huella HMAC si están presentes en texto del PDF
+        // Extraer código oficial (CERT-...) y huella HMAC si están presentes en texto del PDF
         const textSample = new TextDecoder('latin1').decode(arrayBuffer);
-        const codeMatch = textSample.match(/\b((?:CERT|SIGC)-[A-Z0-9-]{6,})\b/);
+        const codeMatch = textSample.match(/\b(CERT-[A-Z0-9-]{6,})\b/);
         const hashMatch = textSample.match(/\b([a-f0-9]{64})\b/i);
 
         if (codeMatch?.[1]) {

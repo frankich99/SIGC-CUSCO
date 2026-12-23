@@ -125,7 +125,7 @@ function marcarTodasLeidas(): void {
         <DropdownMenuContent
             align="end"
             :collision-padding="12"
-            class="w-80 rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md sm:w-96 dark:border-slate-800 dark:bg-slate-900/95"
+            class="w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl backdrop-blur-md sm:w-96 dark:border-slate-800 dark:bg-slate-900/95"
         >
             <DropdownMenuLabel
                 class="flex items-center justify-between gap-2 px-2.5 py-1.5"

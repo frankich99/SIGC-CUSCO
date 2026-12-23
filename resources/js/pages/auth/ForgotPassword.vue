@@ -50,6 +50,7 @@ defineProps<{
                     id="email"
                     type="email"
                     name="email"
+                    required
                     autocomplete="off"
                     v-focus
                     placeholder="correo@ejemplo.com"

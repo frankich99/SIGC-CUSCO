@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class ControladorAcademicoCurso extends Controller
@@ -125,8 +126,9 @@ class ControladorAcademicoCurso extends Controller
 
         $sincronizadas = 0;
         $omitidas = 0;
+        $resultados = [];
 
-        foreach ($datosValidados['elementos'] as $elemento) {
+        foreach (array_values($datosValidados['elementos']) as $indice => $elemento) {
             $identificador = trim((string) $elemento['identificador']);
             $sesion = (int) $elemento['numero_sesion'];
 
@@ -134,6 +136,13 @@ class ControladorAcademicoCurso extends Controller
 
             if (! $inscripcion) {
                 $omitidas++;
+                $resultados[] = [
+                    'indice' => $indice,
+                    'dni' => $identificador,
+                    'numero_sesion' => $sesion,
+                    'estado' => 'omitida',
+                    'mensaje' => "No se encontró participante inscrito con identificador '{$identificador}'.",
+                ];
 
                 continue;
             }
@@ -144,9 +153,22 @@ class ControladorAcademicoCurso extends Controller
                     $parseado = Carbon::parse((string) $elemento['registrado_en'])->setTimezone($instanteRegistro->getTimezone());
                     if ($parseado->lessThanOrEqualTo($instanteRegistro->copy()->addMinutes(2)) && $parseado->greaterThanOrEqualTo($instanteRegistro->copy()->subDays(7))) {
                         $instanteRegistro = $parseado;
+                    } else {
+                        Log::warning('Sincronización offline: marca de tiempo fuera de rango', [
+                            'curso_id' => $curso->id,
+                            'inscripcion_id' => $inscripcion->id,
+                            'numero_sesion' => $sesion,
+                            'registrado_en' => (string) $elemento['registrado_en'],
+                        ]);
                     }
-                } catch (\Throwable) {
-                    // Conserva la hora del servidor si la marca local no es parseable.
+                } catch (\Throwable $excepcion) {
+                    Log::warning('Sincronización offline: marca de tiempo no parseable', [
+                        'curso_id' => $curso->id,
+                        'inscripcion_id' => $inscripcion->id,
+                        'numero_sesion' => $sesion,
+                        'registrado_en' => (string) $elemento['registrado_en'],
+                        'error' => $excepcion->getMessage(),
+                    ]);
                 }
             }
 
@@ -162,17 +184,32 @@ class ControladorAcademicoCurso extends Controller
 
             if ($registro === null) {
                 $omitidas++;
+                $resultados[] = [
+                    'indice' => $indice,
+                    'dni' => $inscripcion->dni,
+                    'numero_sesion' => $sesion,
+                    'estado' => 'duplicada',
+                    'mensaje' => "La sesión {$sesion} ya estaba registrada para {$inscripcion->nombre_completo}.",
+                ];
 
                 continue;
             }
 
             $sincronizadas++;
+            $resultados[] = [
+                'indice' => $indice,
+                'dni' => $inscripcion->dni,
+                'numero_sesion' => $sesion,
+                'estado' => 'sincronizada',
+                'mensaje' => "Asistencia sincronizada para {$inscripcion->nombre_completo} (sesión {$sesion}).",
+            ];
         }
 
         return response()->json([
             'exito' => true,
             'sincronizadas' => $sincronizadas,
             'omitidas' => $omitidas,
+            'resultados' => $resultados,
             'mensaje' => "Sincronización finalizada: {$sincronizadas} asistencias registradas con éxito.",
         ]);
     }

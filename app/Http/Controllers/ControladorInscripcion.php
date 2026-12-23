@@ -90,22 +90,46 @@ class ControladorInscripcion extends Controller
                 if (! empty($usuario->paterno)) {
                     $datosParticipante['nombres'] = $usuario->name;
                     $datosParticipante['paterno'] = $usuario->paterno;
-                    $datosParticipante['materno'] = $usuario->materno ?? $datosValidados['materno'] ?? null;
+                    $datosParticipante['materno'] = ($usuario->materno !== null && trim($usuario->materno) !== '')
+                        ? $usuario->materno
+                        : ($datosValidados['materno'] ?? null);
                 }
                 $datosParticipante['correo'] = $usuario->email;
-                $datosParticipante['telefono'] = $usuario->telefono ?? $datosValidados['telefono'] ?? null;
-                $datosParticipante['unidad_organica'] = $datosValidados['unidad_organica'] ?? $usuario->unidad_organica ?? null;
-                $datosParticipante['cargo'] = $datosValidados['cargo'] ?? $usuario->cargo ?? null;
-                $datosParticipante['regimen_laboral'] = $datosValidados['regimen_laboral'] ?? $usuario->regimen_laboral ?? null;
 
-                if (! $usuario->unidad_organica && ! empty($datosParticipante['unidad_organica'])) {
-                    $usuario->update([
-                        'unidad_organica' => $datosParticipante['unidad_organica'],
-                        'cargo' => $usuario->cargo ?: $datosParticipante['cargo'],
-                        'regimen_laboral' => $usuario->regimen_laboral ?: $datosParticipante['regimen_laboral'],
-                    ]);
+                $telefonoEnviado = is_string($datosValidados['telefono'] ?? null) ? trim($datosValidados['telefono']) : '';
+                $datosParticipante['telefono'] = ($usuario->telefono !== null && trim($usuario->telefono) !== '')
+                    ? $usuario->telefono
+                    : ($telefonoEnviado !== '' ? $telefonoEnviado : null);
+
+                $unidadEnviada = is_string($datosValidados['unidad_organica'] ?? null) ? trim($datosValidados['unidad_organica']) : '';
+                $cargoEnviado = is_string($datosValidados['cargo'] ?? null) ? trim($datosValidados['cargo']) : '';
+                $regimenEnviado = is_string($datosValidados['regimen_laboral'] ?? null) ? trim($datosValidados['regimen_laboral']) : '';
+
+                $datosParticipante['unidad_organica'] = $unidadEnviada !== '' ? $unidadEnviada : $usuario->unidad_organica;
+                $datosParticipante['cargo'] = $cargoEnviado !== '' ? $cargoEnviado : $usuario->cargo;
+                $datosParticipante['regimen_laboral'] = $regimenEnviado !== '' ? $regimenEnviado : $usuario->regimen_laboral;
+
+                $camposPerfilActualizar = [];
+                if (($usuario->unidad_organica === null || trim($usuario->unidad_organica) === '') && $unidadEnviada !== '') {
+                    $camposPerfilActualizar['unidad_organica'] = $unidadEnviada;
+                }
+                if (($usuario->cargo === null || trim($usuario->cargo) === '') && $cargoEnviado !== '') {
+                    $camposPerfilActualizar['cargo'] = $cargoEnviado;
+                }
+                if (($usuario->regimen_laboral === null || trim($usuario->regimen_laboral) === '') && $regimenEnviado !== '') {
+                    $camposPerfilActualizar['regimen_laboral'] = $regimenEnviado;
+                }
+
+                if ($camposPerfilActualizar !== []) {
+                    $usuario->update($camposPerfilActualizar);
                 }
             }
+
+            $maternoNormalizado = is_string($datosParticipante['materno'] ?? null) ? trim($datosParticipante['materno']) : '';
+            $telefonoNormalizado = is_string($datosParticipante['telefono'] ?? null) ? trim($datosParticipante['telefono']) : '';
+            $unidadNormalizada = is_string($datosParticipante['unidad_organica'] ?? null) ? trim($datosParticipante['unidad_organica']) : '';
+            $cargoNormalizado = is_string($datosParticipante['cargo'] ?? null) ? trim($datosParticipante['cargo']) : '';
+            $regimenNormalizado = is_string($datosParticipante['regimen_laboral'] ?? null) ? trim($datosParticipante['regimen_laboral']) : '';
 
             return Inscripcion::create([
                 'curso_id' => $cursoBloqueado->id,
@@ -113,12 +137,12 @@ class ControladorInscripcion extends Controller
                 'dni' => $datosParticipante['dni'],
                 'nombres' => mb_strtoupper($datosParticipante['nombres']),
                 'paterno' => mb_strtoupper($datosParticipante['paterno']),
-                'materno' => ! empty($datosParticipante['materno']) ? mb_strtoupper($datosParticipante['materno']) : null,
+                'materno' => $maternoNormalizado !== '' ? mb_strtoupper($maternoNormalizado) : null,
                 'correo' => $datosParticipante['correo'],
-                'telefono' => $datosParticipante['telefono'] ?? null,
-                'unidad_organica' => $datosParticipante['unidad_organica'] ?? null,
-                'cargo' => $datosParticipante['cargo'] ?? null,
-                'regimen_laboral' => $datosParticipante['regimen_laboral'] ?? null,
+                'telefono' => $telefonoNormalizado !== '' ? $telefonoNormalizado : null,
+                'unidad_organica' => $unidadNormalizada !== '' ? $unidadNormalizada : null,
+                'cargo' => $cargoNormalizado !== '' ? $cargoNormalizado : null,
+                'regimen_laboral' => $regimenNormalizado !== '' ? $regimenNormalizado : null,
                 'estado' => 'inscrito',
                 'sesiones_asistidas' => 0,
             ]);

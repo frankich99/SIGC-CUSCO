@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     GraduationCap,
@@ -42,7 +42,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { useAuthModal } from '@/composables/useAuthModal';
 import { obtenerInsigniaRolUsuario } from '@/lib/tema';
-import { dashboard } from '@/routes';
+import { logout, panel } from '@/routes';
 import type { BreadcrumbItem } from '@/types';
 
 type Props = {
@@ -56,7 +56,7 @@ withDefaults(defineProps<Props>(), {
 const page = usePage();
 const auth = computed(() => page.props.auth);
 const user = computed(() => page.props.auth?.user);
-const { isCurrentUrl } = useCurrentUrl();
+const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 const { openLogin, openRegister } = useAuthModal();
 const isMobileMenuOpen = ref(false);
 
@@ -65,20 +65,25 @@ const isHomeActive = computed(() => {
 });
 
 const isCoursesActive = computed(() => {
-    return isCurrentUrl('/cursos') || isCurrentUrl('/cursos/*');
+    return isCurrentOrParentUrl('/cursos');
 });
 
 const isSchedulesActive = computed(() => {
-    return isCurrentUrl('/horarios') || isCurrentUrl('/horarios/*');
+    return isCurrentOrParentUrl('/horarios');
 });
 
 const isCertificatesActive = computed(() => {
-    return isCurrentUrl('/certificados') || isCurrentUrl('/certificados/*');
+    return isCurrentOrParentUrl('/certificados');
 });
 
 const isUsersActive = computed(() => {
-    return isCurrentUrl('/usuarios') || isCurrentUrl('/usuarios/*');
+    return isCurrentOrParentUrl('/usuarios');
 });
+
+function handleLogout(): void {
+    isMobileMenuOpen.value = false;
+    router.flushAll();
+}
 
 const canCreateCourse = computed(() => {
     return user.value?.rol === 'admin' || user.value?.rol === 'docente';
@@ -99,10 +104,12 @@ function roleBadge(role?: string) {
         class="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 shadow-xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95"
     >
         <div
-            class="mx-auto flex h-16 w-full max-w-7xl min-w-0 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8"
+            class="mx-auto flex h-16 w-full max-w-7xl min-w-0 items-center justify-between gap-2 px-3 sm:gap-3 lg:px-4 xl:gap-4 xl:px-8"
         >
             <!-- 1. GRUPO IZQUIERDO: BOTÓN MÓVIL + LOGO + NAVEGACIÓN DOCKING -->
-            <div class="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-4">
+            <div
+                class="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-2 xl:gap-4"
+            >
                 <!-- Mobile Trigger (< lg) -->
                 <div class="lg:hidden">
                     <Sheet v-model:open="isMobileMenuOpen">
@@ -133,7 +140,7 @@ function roleBadge(role?: string) {
                             </SheetHeader>
 
                             <div
-                                class="flex h-full flex-col justify-between space-y-6 overflow-y-auto py-4"
+                                class="flex min-h-0 flex-1 flex-col justify-between space-y-6 overflow-y-auto py-4"
                             >
                                 <nav class="space-y-4">
                                     <!-- SI ES USUARIO AUTENTICADO: NAVEGACIÓN INTRANET -->
@@ -145,10 +152,10 @@ function roleBadge(role?: string) {
                                                 Navegación
                                             </div>
                                             <Link
-                                                :href="dashboard()"
+                                                :href="panel()"
                                                 class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold text-slate-900 hover:bg-sky-50 dark:text-white dark:hover:bg-[#256883]/40"
                                                 :class="
-                                                    isCurrentUrl(dashboard())
+                                                    isCurrentUrl(panel())
                                                         ? 'bg-sky-100/80 text-sky-950 dark:bg-sky-950 dark:text-sky-200'
                                                         : ''
                                                 "
@@ -157,7 +164,7 @@ function roleBadge(role?: string) {
                                                 "
                                             >
                                                 <LayoutGrid
-                                                    class="size-4 text-[#296d88]"
+                                                    class="size-4 text-[#296d88] dark:text-[#88c0d7]"
                                                 />
                                                 <span>Panel de Control</span>
                                             </Link>
@@ -174,7 +181,7 @@ function roleBadge(role?: string) {
                                                 "
                                             >
                                                 <GraduationCap
-                                                    class="size-4 text-[#296d88]"
+                                                    class="size-4 text-[#296d88] dark:text-[#88c0d7]"
                                                 />
                                                 <span>Capacitaciones</span>
                                             </Link>
@@ -191,7 +198,7 @@ function roleBadge(role?: string) {
                                                 "
                                             >
                                                 <Calendar
-                                                    class="size-4 text-[#296d88]"
+                                                    class="size-4 text-[#296d88] dark:text-[#88c0d7]"
                                                 />
                                                 <span>Horarios</span>
                                             </Link>
@@ -273,7 +280,7 @@ function roleBadge(role?: string) {
                                                 "
                                             >
                                                 <Home
-                                                    class="size-4 text-[#296d88]"
+                                                    class="size-4 text-[#296d88] dark:text-[#88c0d7]"
                                                 />
                                                 <span>Inicio</span>
                                             </Link>
@@ -290,7 +297,7 @@ function roleBadge(role?: string) {
                                                 "
                                             >
                                                 <GraduationCap
-                                                    class="size-4 text-[#296d88]"
+                                                    class="size-4 text-[#296d88] dark:text-[#88c0d7]"
                                                 />
                                                 <span>Capacitaciones</span>
                                             </Link>
@@ -307,7 +314,7 @@ function roleBadge(role?: string) {
                                                 "
                                             >
                                                 <Calendar
-                                                    class="size-4 text-[#296d88]"
+                                                    class="size-4 text-[#296d88] dark:text-[#88c0d7]"
                                                 />
                                                 <span>Horarios</span>
                                             </Link>
@@ -387,11 +394,11 @@ function roleBadge(role?: string) {
                                             {{ roleBadge(user.rol).label }}
                                         </span>
                                         <Link
-                                            href="/logout"
+                                            :href="logout()"
                                             method="post"
                                             as="button"
                                             class="cursor-pointer text-xs font-bold text-[#296d88] hover:text-sky-950 dark:text-[#88c0d7]"
-                                            @click="isMobileMenuOpen = false"
+                                            @click="handleLogout"
                                         >
                                             Cerrar sesión
                                         </Link>
@@ -441,25 +448,25 @@ function roleBadge(role?: string) {
 
                 <!-- Logotipo Principal -->
                 <Link
-                    :href="user ? dashboard() : '/'"
-                    class="flex shrink-0 items-center gap-x-2 transition-opacity hover:opacity-95"
+                    :href="user ? panel() : '/'"
+                    class="flex min-w-0 items-center gap-x-2 transition-opacity hover:opacity-95"
                 >
                     <AppLogo />
                 </Link>
 
                 <!-- Separador vertical sutil institucional -->
                 <div
-                    class="mx-1 hidden h-6 w-px shrink-0 bg-slate-200 lg:block dark:bg-slate-800"
+                    class="mx-0.5 hidden h-6 w-px shrink-0 bg-slate-200 lg:block xl:mx-1 dark:bg-slate-800"
                 />
 
                 <!-- CASO A: INVITADO PÚBLICO (UNIFICADO, LIMPIO Y SIN ELEMENTOS INTERNOS) -->
                 <nav
                     v-if="!user"
-                    class="hidden shrink-0 items-center space-x-1 lg:flex xl:space-x-1.5"
+                    class="hidden shrink-0 items-center space-x-0.5 lg:flex xl:space-x-1.5"
                 >
                     <Link
                         href="/"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isHomeActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -472,7 +479,7 @@ function roleBadge(role?: string) {
 
                     <Link
                         href="/cursos"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isCoursesActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -484,7 +491,7 @@ function roleBadge(role?: string) {
                             :class="
                                 isCoursesActive
                                     ? 'text-amber-300'
-                                    : 'text-[#296d88]'
+                                    : 'text-[#296d88] dark:text-[#88c0d7]'
                             "
                         />
                         <span>Capacitaciones</span>
@@ -492,7 +499,7 @@ function roleBadge(role?: string) {
 
                     <Link
                         href="/horarios"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isSchedulesActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -504,7 +511,7 @@ function roleBadge(role?: string) {
                             :class="
                                 isSchedulesActive
                                     ? 'text-amber-300'
-                                    : 'text-[#296d88]'
+                                    : 'text-[#296d88] dark:text-[#88c0d7]'
                             "
                         />
                         <span>Horarios</span>
@@ -512,7 +519,7 @@ function roleBadge(role?: string) {
 
                     <Link
                         href="/certificados"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
                             isCertificatesActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -534,14 +541,14 @@ function roleBadge(role?: string) {
                 <!-- CASO B: USUARIO AUTENTICADO (PANEL, MIS CURSOS, ROLES, ETC.) -->
                 <nav
                     v-else
-                    class="hidden shrink-0 items-center space-x-1 lg:flex xl:space-x-1.5"
+                    class="hidden shrink-0 items-center space-x-0.5 lg:flex xl:space-x-1.5"
                 >
                     <!-- Panel -->
                     <Link
-                        :href="dashboard()"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition-all"
+                        :href="panel()"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                         :class="
-                            isCurrentUrl(dashboard())
+                            isCurrentUrl(panel())
                                 ? 'bg-[#3484a5] text-white shadow-xs'
                                 : 'text-slate-800 hover:bg-sky-50 hover:text-[#3484a5] dark:text-slate-200 dark:hover:bg-[#256883]/40'
                         "
@@ -555,14 +562,21 @@ function roleBadge(role?: string) {
                         <DropdownMenuTrigger as-child>
                             <button
                                 type="button"
-                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition-all"
+                                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-3"
                                 :class="
                                     isCoursesActive
                                         ? 'bg-[#3484a5] text-white shadow-xs'
                                         : 'text-slate-800 hover:bg-sky-50 hover:text-[#3484a5] dark:text-slate-200 dark:hover:bg-[#256883]/40'
                                 "
                             >
-                                <GraduationCap class="size-4 text-amber-600" />
+                                <GraduationCap
+                                    class="size-4"
+                                    :class="
+                                        isCoursesActive
+                                            ? 'text-amber-300'
+                                            : 'text-amber-600'
+                                    "
+                                />
                                 <span>Capacitaciones</span>
                                 <ChevronDown class="size-3.5 opacity-70" />
                             </button>
@@ -623,7 +637,7 @@ function roleBadge(role?: string) {
                             </DropdownMenuItem>
                             <DropdownMenuItem as-child>
                                 <Link
-                                    :href="`${dashboard()}#mis-cursos`"
+                                    :href="`${panel.url()}#mis-cursos`"
                                     class="flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-sky-50 dark:hover:bg-[#256883]/40"
                                 >
                                     <BookOpen
@@ -676,7 +690,7 @@ function roleBadge(role?: string) {
                     <!-- Validar Certificados -->
                     <Link
                         href="/certificados"
-                        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"
                         :class="
                             isCertificatesActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -702,7 +716,7 @@ function roleBadge(role?: string) {
                     <Link
                         v-if="user?.rol === 'admin'"
                         href="/usuarios"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"
                         :class="
                             isUsersActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -728,7 +742,7 @@ function roleBadge(role?: string) {
                     <!-- Ir al Portal Web -->
                     <Link
                         href="/"
-                        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-black transition-all"
+                        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-black whitespace-nowrap transition-all xl:px-2.5"
                         :class="
                             isHomeActive
                                 ? 'bg-[#3484a5] text-white shadow-xs'
@@ -750,7 +764,7 @@ function roleBadge(role?: string) {
             </div>
 
             <!-- 2. GRUPO DERECHO: CONMUTADOR DE TEMA + NOTIFICACIONES + PERFIL DE USUARIO -->
-            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5 xl:gap-3">
                 <!-- Conmutador Interactivo Modo Oscuro / Claro -->
                 <ThemeToggle />
 
@@ -821,16 +835,22 @@ function roleBadge(role?: string) {
                             type="button"
                             variant="ghost"
                             size="sm"
+                            aria-label="Iniciar sesión"
                             class="min-h-11 cursor-pointer px-2 text-xs font-bold text-slate-800 hover:text-[#3484a5] sm:min-h-9 sm:px-3 dark:text-slate-200"
                             @click="openLogin"
                         >
-                            <LogIn class="size-3.5 text-[#3484a5] sm:mr-1" />
+                            <LogIn
+                                class="size-3.5 text-[#3484a5] min-[370px]:mr-1"
+                            />
                             <span class="hidden sm:inline">Iniciar Sesión</span>
-                            <span class="sm:hidden">Ingresar</span>
+                            <span class="hidden min-[370px]:inline sm:hidden"
+                                >Ingresar</span
+                            >
                         </Button>
                         <Button
                             type="button"
                             size="sm"
+                            aria-label="Registrarse"
                             class="min-h-11 cursor-pointer bg-[#3484a5] px-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#256883] sm:min-h-9 sm:px-3"
                             @click="openRegister"
                         >

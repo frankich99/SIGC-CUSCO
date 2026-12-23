@@ -17,11 +17,10 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): Usuario
     {
-        if (array_key_exists('dni', $input)) {
-            $dniCrudo = $input['dni'];
-            if (is_string($dniCrudo)) {
-                $dniLimpio = trim($dniCrudo);
-                $input['dni'] = $dniLimpio !== '' ? $dniLimpio : null;
+        foreach (['dni', 'paterno', 'materno'] as $campoOpcional) {
+            if (array_key_exists($campoOpcional, $input) && is_string($input[$campoOpcional])) {
+                $valorLimpio = trim($input[$campoOpcional]);
+                $input[$campoOpcional] = $valorLimpio !== '' ? $valorLimpio : null;
             }
         }
 
@@ -41,8 +40,8 @@ class CreateNewUser implements CreatesNewUsers
 
         $usuario = Usuario::create([
             'name' => trim((string) $input['name']),
-            'paterno' => isset($input['paterno']) && is_string($input['paterno']) ? trim($input['paterno']) : null,
-            'materno' => isset($input['materno']) && is_string($input['materno']) ? trim($input['materno']) : null,
+            'paterno' => isset($input['paterno']) && is_string($input['paterno']) ? $input['paterno'] : null,
+            'materno' => isset($input['materno']) && is_string($input['materno']) ? $input['materno'] : null,
             'email' => (string) $input['email'],
             'dni' => isset($input['dni']) && is_string($input['dni']) ? $input['dni'] : null,
             'password' => (string) $input['password'],

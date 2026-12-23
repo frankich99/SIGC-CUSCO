@@ -6,9 +6,11 @@ import PageContainer from '@/components/PageContainer.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem } from '@/types';
+import type { ResumenDocente } from '@/types/cursos';
 
 defineProps<{
     codigo_sugerido: string;
+    docentes?: ResumenDocente[];
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -74,7 +76,11 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </div>
             </div>
 
-            <FormularioCurso mode="create" :suggested-code="codigo_sugerido" />
+            <FormularioCurso
+                mode="create"
+                :suggested-code="codigo_sugerido"
+                :docentes="docentes ?? []"
+            />
         </PageContainer>
     </AppLayout>
 </template>

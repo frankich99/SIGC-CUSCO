@@ -5,7 +5,11 @@ use App\Enums\RolUsuario;
 use App\Models\Curso;
 use App\Models\Inscripcion;
 use App\Models\Usuario;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 
 it('registra usuarios recortando el DNI y normalizando el correo electrónico a minúsculas', function (): void {
@@ -421,4 +425,123 @@ it('exige confirmación de contraseña para acceder a seguridad y actualiza la c
         ->assertSessionHasNoErrors();
 
     expect(Hash::check('NuevaClave#2026', $usuario->refresh()->password))->toBeTrue();
+});
+
+it('rechaza arreglos en email y dni sin producir HTTP 500 en login y registro', function (): void {
+    $this->postJson('/login', [
+        'email' => ['atacante@ejemplo.pe'],
+        'password' => 'ClaveSegura#2026',
+    ])->assertUnprocessable();
+
+    $this->postJson('/register', [
+        'name' => 'Prueba',
+        'email' => ['atacante@ejemplo.pe'],
+        'dni' => ['74125896'],
+        'password' => 'ClaveSegura#2026',
+        'password_confirmation' => 'ClaveSegura#2026',
+    ])->assertUnprocessable();
+
+    $usuario = Usuario::factory()->create();
+    $this->actingAs($usuario)
+        ->postJson('/user/confirm-password', [
+            'password' => ['arreglo'],
+        ])
+        ->assertUnprocessable();
+
+    $this->postJson('/reset-password', [
+        'token' => ['arreglo'],
+        'email' => $usuario->email,
+        'password' => 'ClaveSegura#2026',
+        'password_confirmation' => 'ClaveSegura#2026',
+    ])->assertUnprocessable();
+});
+
+it('permite a un usuario no verificado acceder a apariencia y eliminar su propia cuenta', function (): void {
+    $usuario = Usuario::factory()->sinVerificar()->create([
+        'password' => 'ClavePropia#2026',
+    ]);
+
+    $this->actingAs($usuario)
+        ->get(route('appearance.edit'))
+        ->assertOk();
+
+    $this->actingAs($usuario)
+        ->delete(route('profile.destroy'), [
+            'password' => 'ClavePropia#2026',
+        ])
+        ->assertRedirect('/');
+
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['id' => $usuario->id]);
+});
+
+it('reenvía verificación con el nombre real al cambiar correo y vincula inscripciones al dispararse Verified', function (): void {
+    Notification::fake();
+
+    $curso = Curso::factory()->create();
+    $inscripcion = Inscripcion::factory()->for($curso, 'curso')->create([
+        'usuario_id' => null,
+        'dni' => '75554444',
+        'correo' => 'nuevo.correo@mdsj.gob.pe',
+    ]);
+
+    $usuario = Usuario::factory()->create([
+        'name' => 'Valeria',
+        'dni' => '75554444',
+        'email' => 'anterior.correo@mdsj.gob.pe',
+    ]);
+
+    $this->actingAs($usuario)
+        ->patch(route('profile.update'), [
+            'name' => 'Valeria',
+            'email' => 'nuevo.correo@mdsj.gob.pe',
+            'dni' => '75554444',
+        ])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHas('warning');
+
+    expect($usuario->refresh()->email_verified_at)->toBeNull();
+    expect($inscripcion->refresh()->usuario_id)->toBeNull();
+
+    Notification::assertSentTo($usuario, VerifyEmail::class, function (VerifyEmail $notificacion) use ($usuario): bool {
+        $correo = $notificacion->toMail($usuario);
+
+        return str_contains((string) $correo->greeting, 'Valeria');
+    });
+
+    $usuario->forceFill(['email_verified_at' => now()])->save();
+    event(new Verified($usuario));
+
+    expect($inscripcion->refresh()->usuario_id)->toBe($usuario->id);
+});
+
+it('rota remember_token, invalida otras sesiones y emite flash success al actualizar la contraseña', function (): void {
+    $usuario = Usuario::factory()->create([
+        'password' => 'ClaveInicial#2026',
+        'remember_token' => 'token-anterior-123456',
+    ]);
+
+    DB::table((string) config('session.table', 'sessions'))->insert([
+        'id' => 'sesion-otro-dispositivo-regresion',
+        'user_id' => $usuario->id,
+        'ip_address' => '10.0.0.5',
+        'user_agent' => 'OtroNavegador',
+        'payload' => base64_encode('datos'),
+        'last_activity' => now()->getTimestamp(),
+    ]);
+
+    $this->actingAs($usuario)
+        ->from(route('security.edit'))
+        ->put('/settings/password', [
+            'current_password' => 'ClaveInicial#2026',
+            'password' => 'ClaveNueva#2026',
+            'password_confirmation' => 'ClaveNueva#2026',
+        ])
+        ->assertRedirect(route('security.edit'))
+        ->assertSessionHas('success', 'Contraseña actualizada correctamente.');
+
+    expect($usuario->refresh()->remember_token)->not->toBe('token-anterior-123456');
+    $this->assertDatabaseMissing((string) config('session.table', 'sessions'), [
+        'id' => 'sesion-otro-dispositivo-regresion',
+    ]);
 });

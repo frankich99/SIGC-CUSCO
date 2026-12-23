@@ -110,7 +110,6 @@ export function obtenerInsigniaEstadoInscripcion(estado?: string | null): {
         case 'inscrito':
             return { etiqueta: 'Inscrito', clase: INSIGNIAS_TEMA.inscrito };
         case 'reprobado':
-        case 'desaprobado':
             return { etiqueta: 'Reprobado', clase: INSIGNIAS_TEMA.reprobado };
         case 'cancelado':
             return { etiqueta: 'Cancelado', clase: INSIGNIAS_TEMA.cancelado };
@@ -171,13 +170,13 @@ export function obtenerInsigniaRolUsuario(rol?: string | null): {
 
 export const MODAL_TEMA = {
     dialogoAutenticacion:
-        'w-[94vw] sm:max-w-md max-h-[92vh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[94vw] sm:max-w-md max-h-[92dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
     dialogoMediano:
-        'w-[94vw] sm:max-w-lg max-h-[90vh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[94vw] sm:max-w-lg max-h-[90dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
     dialogoInscripcion:
-        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90vh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
     dialogoFormulario:
-        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90vh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
 } as const;
 
 export const ENTRADA_TEMA = {

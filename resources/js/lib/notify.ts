@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
+import type { FlashToast } from '@/types/ui';
 
 export type ToastIcon = 'success' | 'error' | 'warning' | 'info' | 'question';
 export type ToastPosition =
@@ -110,7 +111,7 @@ export function clearToasts(): void {
     activeToasts.value = [];
 }
 
-// API de notificación SweetAlert2 compatible y simplificada (Estilo FUNDO_PARQUE)
+// API de notificación compatible y simplificada
 export const notify = {
     fire(options: ToastOptions | string): number {
         return addToast(options);
@@ -151,11 +152,45 @@ if (typeof window !== 'undefined') {
 // Listener global para mensajes flash de Laravel / Inertia
 let isListenerInitialized = false;
 
+const MENSAJES_ESTADO_FORTIFY: Record<string, string> = {
+    'verification-link-sent':
+        'Se ha enviado un nuevo enlace de verificación a tu correo electrónico.',
+    'passwords.sent':
+        'Te hemos enviado por correo electrónico el enlace para restablecer tu contraseña.',
+    'passwords.reset': 'Tu contraseña ha sido restablecida correctamente.',
+    'passwords.throttled':
+        'Por favor espera antes de volver a intentar restablecer tu contraseña.',
+    'passwords.token':
+        'El enlace para restablecer la contraseña no es válido o ha expirado.',
+    'passwords.user':
+        'No encontramos ningún usuario con esa dirección de correo electrónico.',
+    'profile-information-updated':
+        'La información de tu perfil ha sido actualizada.',
+    'password-updated': 'Tu contraseña ha sido actualizada.',
+    'recovery-codes-generated':
+        'Se han generado nuevos códigos de recuperación.',
+    'two-factor-authentication-enabled':
+        'La autenticación de dos factores ha sido habilitada.',
+    'two-factor-authentication-confirmed':
+        'La autenticación de dos factores ha sido confirmada.',
+    'two-factor-authentication-disabled':
+        'La autenticación de dos factores ha sido deshabilitada.',
+};
+
+const TIPOS_FLASH_VALIDOS = ['success', 'info', 'warning', 'error'] as const;
+
 export function setupInertiaFlashListener(): void {
     if (typeof window === 'undefined' || isListenerInitialized) return;
     isListenerInitialized = true;
 
-    function checkFlash(pageProps: any) {
+    let initialNavigateHandled = false;
+    let lastProcessedVisitToken: string | null = null;
+
+    function traducirEstado(estado: string): string {
+        return MENSAJES_ESTADO_FORTIFY[estado] ?? estado;
+    }
+
+    function checkFlash(pageProps: any, visitToken?: string | null) {
         const flash = pageProps?.flash as
             | Record<string, string | null>
             | undefined;
@@ -171,7 +206,12 @@ export function setupInertiaFlashListener(): void {
             return;
         }
 
-        if (flashKey === lastProcessedFlash) {
+        if (visitToken) {
+            if (visitToken === lastProcessedVisitToken) {
+                return;
+            }
+            lastProcessedVisitToken = visitToken;
+        } else if (flashKey === lastProcessedFlash) {
             return;
         }
 
@@ -188,45 +228,51 @@ export function setupInertiaFlashListener(): void {
         } else if (flash.message) {
             notify.info(flash.message);
         } else if (flash.status) {
-            notify.success(flash.status);
+            notify.success(traducirEstado(flash.status));
         }
     }
 
-    // En Inertia v3 solo `success` y `navigate` incluyen `event.detail.page` (`finish` solo trae `visit`).
+    // En Inertia v3 `Inertia::flash('toast', ...)` emite el evento `flash`.
+    router.on('flash', (event: any) => {
+        const data = event?.detail?.flash?.toast as FlashToast | undefined;
+
+        if (
+            !data ||
+            typeof data.message !== 'string' ||
+            !TIPOS_FLASH_VALIDOS.includes(data.type)
+        ) {
+            return;
+        }
+
+        notify[data.type](data.message);
+    });
+
+    let visitSequence = 0;
+
+    // En Inertia v3 `success` se dispara en cada respuesta exitosa del servidor (incluso con el mismo mensaje consecutivo).
     router.on('success', (event: any) => {
         const props = event?.detail?.page?.props;
         if (props) {
-            checkFlash(props);
+            visitSequence += 1;
+            const token = String(
+                event?.detail?.visitId ?? `success-${visitSequence}`,
+            );
+            checkFlash(props, token);
         }
     });
 
+    // `navigate` cubre la carga inicial en Inertia v3; ignoramos `popstate` posteriores para no repetir flashes cacheados.
     router.on('navigate', (event: any) => {
+        if (initialNavigateHandled) {
+            return;
+        }
+        initialNavigateHandled = true;
         const props = event?.detail?.page?.props;
         if (props) {
-            checkFlash(props);
+            const token = event?.detail?.visitId
+                ? String(event.detail.visitId)
+                : 'initial-navigate';
+            checkFlash(props, token);
         }
     });
-
-    // Revisar mensaje flash en la carga inicial de página (SSR o hidratación)
-    const checkInitialFlash = () => {
-        try {
-            const appEl = document.getElementById('app');
-            if (appEl?.dataset?.page) {
-                const parsed = JSON.parse(appEl.dataset.page);
-                if (parsed?.props) {
-                    checkFlash(parsed.props);
-                }
-            }
-        } catch {
-            // Silencioso
-        }
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', checkInitialFlash, {
-            once: true,
-        });
-    } else {
-        setTimeout(checkInitialFlash, 50);
-    }
 }

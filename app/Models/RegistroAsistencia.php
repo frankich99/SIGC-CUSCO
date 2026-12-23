@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property-read Curso $curso
  * @property-read Inscripcion $inscripcion
  * @property-read Usuario|null $registrador
+ * @property-read Usuario|null $justificador
  */
 class RegistroAsistencia extends Model
 {
@@ -114,5 +115,13 @@ class RegistroAsistencia extends Model
     public function registrador(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'registrado_por');
+    }
+
+    /**
+     * @return BelongsTo<Usuario, $this>
+     */
+    public function justificador(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'justificado_por');
     }
 }
