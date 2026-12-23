@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -22,10 +23,13 @@ defineOptions({
     },
 });
 
-defineProps<{
+const props = defineProps<{
     status?: string;
     canResetPassword: boolean;
+    emailInicial?: string | null;
 }>();
+
+const email = ref(props.emailInicial ?? '');
 </script>
 
 <template>
@@ -56,6 +60,7 @@ defineProps<{
                 </Label>
                 <Input
                     id="email"
+                    v-model="email"
                     type="text"
                     name="email"
                     required
@@ -68,7 +73,9 @@ defineProps<{
             </div>
 
             <div class="grid gap-1.5">
-                <div class="flex items-center justify-between">
+                <div
+                    class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                >
                     <Label
                         for="password"
                         class="text-xs font-bold text-slate-800 dark:text-slate-200"

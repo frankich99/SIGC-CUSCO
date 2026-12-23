@@ -9,6 +9,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Clock,
+    Crown,
     Filter,
     GraduationCap,
     IdCard,
@@ -98,9 +99,33 @@ interface Props {
         etiqueta: string;
         descripcion: string;
     }>;
+    es_superadmin?: boolean;
+    solicitudes_pendientes?: number;
+    tab_inicial?: 'directorio' | 'solicitudes' | 'matriz';
+    solicitudes_rol?: Array<{
+        id: number;
+        usuario_id: number;
+        solicitante_nombre: string;
+        solicitante_correo: string;
+        solicitante_dni: string | null;
+        rol_actual: string;
+        rol_solicitado: string;
+        motivo: string;
+        referencia: string | null;
+        estado: 'pendiente' | 'aprobada' | 'rechazada';
+        observacion_revision: string | null;
+        revisor_nombre: string | null;
+        revisado_en: string | null;
+        created_at: string;
+    }>;
 }
 
 const props = defineProps<Props>();
+const esSuperAdmin = computed(() => Boolean(props.es_superadmin));
+const solicitudesRol = computed(() => props.solicitudes_rol ?? []);
+const solicitudesPendientes = computed(
+    () => props.solicitudes_pendientes ?? 0,
+);
 const users = computed(() => props.usuarios);
 const filters = computed(() => ({
     search: props.filtros.busqueda,
@@ -126,15 +151,86 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Usuarios y Roles', href: '/usuarios' },
 ];
 
-const activeTab = ref<'directorio' | 'matriz'>('directorio');
+const activeTab = ref<'directorio' | 'solicitudes' | 'matriz'>(
+    props.tab_inicial || 'directorio',
+);
 const searchQuery = ref(props.filtros.busqueda || '');
 const selectedRoleFilter = ref(props.filtros.rol || 'all');
 
 // Modal de cambio de rol
 const isRoleModalOpen = ref(false);
 const userToEdit = ref<UserItem | null>(null);
-const newRole = ref<'admin' | 'docente' | 'participante'>('participante');
+const newRole = ref<'superadmin' | 'admin' | 'docente' | 'participante'>(
+    'participante',
+);
 const isUpdatingRole = ref(false);
+
+// Modal de resolución de solicitud de rol
+const isRequestModalOpen = ref(false);
+const requestToResolve = ref<
+    NonNullable<Props['solicitudes_rol']>[number] | null
+>(null);
+const requestAction = ref<'aprobar' | 'rechazar'>('aprobar');
+const requestObservation = ref('');
+const isResolvingRequest = ref(false);
+
+function openResolveModal(
+    item: NonNullable<Props['solicitudes_rol']>[number],
+    action: 'aprobar' | 'rechazar',
+) {
+    requestToResolve.value = item;
+    requestAction.value = action;
+    requestObservation.value = '';
+    isRequestModalOpen.value = true;
+}
+
+function submitResolveRequest() {
+    if (!requestToResolve.value) return;
+
+    isResolvingRequest.value = true;
+    const url = `/solicitudes-rol/${requestToResolve.value.id}/${requestAction.value}`;
+    router.post(
+        url,
+        {
+            observacion_revision: requestObservation.value.trim() || null,
+        },
+        {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const flash = page.props.flash as
+                    | Record<string, string | null>
+                    | undefined;
+                if (flash?.error) {
+                    notify.error('Operación denegada', flash.error);
+                    return;
+                }
+                isRequestModalOpen.value = false;
+                requestToResolve.value = null;
+                requestObservation.value = '';
+                notify.success(
+                    requestAction.value === 'aprobar'
+                        ? 'Solicitud aprobada'
+                        : 'Solicitud rechazada',
+                    flash?.success || 'La solicitud fue resuelta correctamente.',
+                );
+            },
+            onError: (errors) => {
+                const msg =
+                    Object.values(errors)[0] ||
+                    'No se pudo procesar la solicitud.';
+                notify.error('Error al resolver solicitud', String(msg));
+            },
+            onFinish: () => {
+                isResolvingRequest.value = false;
+            },
+        },
+    );
+}
+
+function puedeEditarUsuario(u: UserItem): boolean {
+    if (esSuperAdmin.value) return true;
+    return u.rol !== 'superadmin' && u.rol !== 'admin';
+}
 
 function applyFilters() {
     router.get(
@@ -214,12 +310,16 @@ function getFullName(u: UserItem): string {
 function roleBadge(role: string) {
     const info = obtenerInsigniaRolUsuario(role);
     const icons = {
+        superadmin: Crown,
         admin: ShieldCheck,
         docente: GraduationCap,
         participante: UserCheck,
     } as const;
     return {
-        label: info.clave === 'admin' ? info.etiquetaCorta : info.etiqueta,
+        label:
+            info.clave === 'admin' || info.clave === 'superadmin'
+                ? info.etiquetaCorta
+                : info.etiqueta,
         class: info.claseInsigniaSolida,
         icon: icons[info.clave],
     };
@@ -269,24 +369,24 @@ function formatPaginationLink(label: string): {
         >
             <!-- HEADER DE SECCIÓN INSTITUCIONAL -->
             <div
-                class="flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-5 sm:flex-row sm:items-center dark:border-slate-800"
+                class="flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-5 lg:flex-row lg:items-center dark:border-slate-800"
             >
-                <div class="space-y-1">
+                <div class="min-w-0 space-y-1">
                     <div class="flex items-center gap-2">
                         <div
                             class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#3484a5] text-white shadow-sm ring-1 ring-[#3484a5]/30"
                         >
                             <ShieldCheck class="size-5 text-amber-300" />
                         </div>
-                        <div>
-                            <div class="flex items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <h1
                                     class="text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white"
                                 >
                                     Usuarios, Roles y Permisos
                                 </h1>
                                 <span
-                                    class="hidden items-center rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-emerald-950 uppercase sm:inline-flex dark:border-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-200"
+                                    class="hidden shrink-0 items-center rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black tracking-wider whitespace-nowrap text-emerald-950 uppercase sm:inline-flex dark:border-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-200"
                                 >
                                     Admin Oficial
                                 </span>
@@ -303,11 +403,31 @@ function formatPaginationLink(label: string): {
 
                 <!-- SELECTOR DE PESTAÑAS OVALADAS -->
                 <div
-                    class="flex w-full shrink-0 flex-wrap gap-1 self-start rounded-2xl border border-slate-200 bg-slate-100 p-1 shadow-2xs sm:inline-flex sm:w-auto sm:self-auto dark:border-slate-800 dark:bg-slate-900"
+                    class="flex w-full shrink-0 flex-wrap gap-1 self-start rounded-2xl border border-slate-200 bg-slate-100 p-1 shadow-2xs lg:inline-flex lg:w-auto lg:self-auto dark:border-slate-800 dark:bg-slate-900"
                 >
                     <button
+                        v-if="esSuperAdmin"
                         type="button"
-                        class="flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all"
+                        class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all sm:min-h-9 lg:flex-initial"
+                        :class="
+                            activeTab === 'solicitudes'
+                                ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                        "
+                        @click="activeTab = 'solicitudes'"
+                    >
+                        <Crown class="size-3.5 shrink-0 text-amber-500" />
+                        <span>Solicitudes</span>
+                        <span
+                            v-if="solicitudesPendientes > 0"
+                            class="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white"
+                        >
+                            {{ solicitudesPendientes }}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all sm:min-h-9 lg:flex-initial"
                         :class="
                             activeTab === 'directorio'
                                 ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
@@ -315,12 +435,32 @@ function formatPaginationLink(label: string): {
                         "
                         @click="activeTab = 'directorio'"
                     >
-                        <Users class="size-3.5" />
+                        <Users class="size-3.5 shrink-0" />
                         <span>Directorio y Roles</span>
                     </button>
                     <button
+                        v-if="esSuperAdmin"
                         type="button"
-                        class="flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all"
+                        class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all sm:min-h-9 lg:flex-initial"
+                        :class="
+                            activeTab === 'solicitudes'
+                                ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                        "
+                        @click="activeTab = 'solicitudes'"
+                    >
+                        <Crown class="size-3.5 shrink-0 text-amber-500" />
+                        <span>Solicitudes</span>
+                        <span
+                            v-if="solicitudesPendientes > 0"
+                            class="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-black text-white"
+                        >
+                            {{ solicitudesPendientes }}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        class="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-black transition-all sm:min-h-9 lg:flex-initial"
                         :class="
                             activeTab === 'matriz'
                                 ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
@@ -328,7 +468,7 @@ function formatPaginationLink(label: string): {
                         "
                         @click="activeTab = 'matriz'"
                     >
-                        <Shield class="size-3.5 text-amber-600" />
+                        <Shield class="size-3.5 shrink-0 text-amber-600" />
                         <span>Matriz de Permisos</span>
                     </button>
                 </div>
@@ -339,15 +479,15 @@ function formatPaginationLink(label: string): {
                 class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4"
             >
                 <Card
-                    class="space-y-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-slate-900/60"
+                    class="gap-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800/90 dark:bg-slate-900/60"
                 >
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span
-                            class="text-xs font-bold text-slate-600 dark:text-slate-400"
+                            class="min-w-0 text-xs font-bold text-slate-600 dark:text-slate-400"
                             >Total Usuarios</span
                         >
                         <div
-                            class="flex size-8 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                         >
                             <Users class="size-4" />
                         </div>
@@ -363,15 +503,15 @@ function formatPaginationLink(label: string): {
                 </Card>
 
                 <Card
-                    class="space-y-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all hover:border-[#3484a5] dark:border-slate-800/90 dark:bg-slate-900/60"
+                    class="gap-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs transition-all hover:border-[#3484a5] dark:border-slate-800/90 dark:bg-slate-900/60"
                 >
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span
-                            class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                            class="min-w-0 text-xs font-bold text-slate-700 dark:text-slate-300"
                             >Administradores</span
                         >
                         <div
-                            class="flex size-8 items-center justify-center rounded-xl bg-[#3484a5] text-white shadow-xs"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#3484a5] text-white shadow-xs"
                         >
                             <ShieldCheck class="size-4 text-amber-300" />
                         </div>
@@ -387,15 +527,15 @@ function formatPaginationLink(label: string): {
                 </Card>
 
                 <Card
-                    class="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20"
+                    class="gap-2 rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-xs dark:border-amber-900/40 dark:bg-amber-950/20"
                 >
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span
-                            class="text-xs font-bold text-amber-950 dark:text-amber-300"
+                            class="min-w-0 text-xs font-bold text-amber-950 dark:text-amber-300"
                             >Docentes / Ponentes</span
                         >
                         <div
-                            class="flex size-8 items-center justify-center rounded-xl bg-amber-700 text-white"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-700 text-white"
                         >
                             <GraduationCap class="size-4 text-white" />
                         </div>
@@ -411,15 +551,15 @@ function formatPaginationLink(label: string): {
                 </Card>
 
                 <Card
-                    class="space-y-2 rounded-2xl border border-blue-200 bg-blue-50/40 p-5 shadow-xs dark:border-blue-900/40 dark:bg-blue-950/20"
+                    class="gap-2 rounded-2xl border border-blue-200 bg-blue-50/40 p-5 shadow-xs dark:border-blue-900/40 dark:bg-blue-950/20"
                 >
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span
-                            class="text-xs font-bold text-blue-950 dark:text-blue-300"
+                            class="min-w-0 text-xs font-bold text-blue-950 dark:text-blue-300"
                             >Participantes</span
                         >
                         <div
-                            class="flex size-8 items-center justify-center rounded-xl bg-blue-800 text-white"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-blue-800 text-white"
                         >
                             <UserCheck class="size-4 text-white" />
                         </div>
@@ -438,8 +578,10 @@ function formatPaginationLink(label: string): {
             <!-- CONTENIDO PESTAÑA 1: DIRECTORIO DE USUARIOS Y ASIGNACIÓN DE ROLES -->
             <div v-if="activeTab === 'directorio'" class="space-y-6">
                 <!-- Barra de Búsqueda y Filtros Unificada -->
-                <div class="flex flex-col gap-3 sm:flex-row">
-                    <div class="relative flex-1">
+                <div
+                    class="flex flex-col gap-3 sm:flex-row sm:flex-wrap md:items-center"
+                >
+                    <div class="relative min-w-0 flex-1 sm:min-w-[240px]">
                         <Search
                             class="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
                         />
@@ -457,13 +599,16 @@ function formatPaginationLink(label: string): {
                             @update:model-value="applyFilters"
                         >
                             <SelectTrigger
-                                class="h-10 w-full rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
+                                class="h-10 w-full min-w-0 overflow-hidden rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <SelectValue placeholder="Filtrar por Rol" />
                             </SelectTrigger>
                             <SelectContent class="rounded-2xl">
                                 <SelectItem value="all"
                                     >Todos los Roles</SelectItem
+                                >
+                                <SelectItem value="superadmin"
+                                    >Super Administrador</SelectItem
                                 >
                                 <SelectItem value="admin"
                                     >Administrador</SelectItem
@@ -501,7 +646,7 @@ function formatPaginationLink(label: string): {
                 <Card
                     class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
-                    <div class="hidden overflow-x-auto md:block">
+                    <div class="hidden overflow-x-auto lg:block">
                         <table class="w-full text-left text-xs">
                             <thead
                                 class="border-b border-slate-200 bg-slate-50/90 font-extrabold tracking-wider text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400"
@@ -534,7 +679,9 @@ function formatPaginationLink(label: string): {
                                     class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                                 >
                                     <!-- Usuario e Identificación -->
-                                    <td class="px-5 py-4">
+                                    <td
+                                        class="max-w-[220px] px-5 py-4 xl:max-w-xs"
+                                    >
                                         <div class="flex items-center gap-3">
                                             <Avatar
                                                 class="size-9 shrink-0 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
@@ -593,13 +740,16 @@ function formatPaginationLink(label: string): {
                                     >
                                         <div class="space-y-0.5">
                                             <div
-                                                class="flex max-w-[200px] items-center gap-1.5 truncate font-medium"
+                                                class="flex max-w-[200px] min-w-0 items-center gap-1.5 overflow-hidden font-medium"
                                                 :title="u.email"
                                             >
                                                 <Mail
                                                     class="size-3 shrink-0 text-slate-400"
                                                 />
-                                                <span>{{ u.email }}</span>
+                                                <span
+                                                    class="min-w-0 truncate"
+                                                    >{{ u.email }}</span
+                                                >
                                             </div>
                                             <div
                                                 v-if="u.telefono"
@@ -623,6 +773,12 @@ function formatPaginationLink(label: string): {
                                         >
                                             {{ u.cursos_dictados_count ?? 0 }}
                                             capacitaciones dictadas
+                                        </div>
+                                        <div
+                                            v-else-if="u.rol === 'superadmin'"
+                                            class="font-black text-indigo-800 dark:text-amber-300"
+                                        >
+                                            Propietario / Control Total
                                         </div>
                                         <div
                                             v-else-if="u.rol === 'admin'"
@@ -651,6 +807,7 @@ function formatPaginationLink(label: string): {
                                         class="px-5 py-4 text-right whitespace-nowrap"
                                     >
                                         <Button
+                                            v-if="puedeEditarUsuario(u)"
                                             type="button"
                                             size="sm"
                                             variant="outline"
@@ -662,6 +819,12 @@ function formatPaginationLink(label: string): {
                                             />
                                             <span>Cambiar Rol</span>
                                         </Button>
+                                        <span
+                                            v-else
+                                            class="text-[11px] font-bold text-slate-400 italic"
+                                        >
+                                            Protegido
+                                        </span>
                                     </td>
                                 </tr>
 
@@ -694,14 +857,16 @@ function formatPaginationLink(label: string): {
 
                     <!-- Vista en Tarjetas para Móvil -->
                     <div
-                        class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80"
+                        class="divide-y divide-slate-100 lg:hidden dark:divide-slate-800/80"
                     >
                         <div
                             v-for="u in users.data"
                             :key="`mobile-${u.id}`"
                             class="space-y-3 p-4"
                         >
-                            <div class="flex items-start justify-between gap-3">
+                            <div
+                                class="flex flex-col gap-2.5 min-[440px]:flex-row min-[440px]:items-start min-[440px]:justify-between"
+                            >
                                 <div class="flex min-w-0 items-center gap-3">
                                     <Avatar
                                         class="size-10 shrink-0 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
@@ -737,7 +902,7 @@ function formatPaginationLink(label: string): {
                                 </div>
                                 <Badge
                                     :class="roleBadge(u.rol).class"
-                                    class="shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wide uppercase"
+                                    class="shrink-0 self-start rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wide uppercase"
                                 >
                                     <component
                                         :is="roleBadge(u.rol).icon"
@@ -750,11 +915,15 @@ function formatPaginationLink(label: string): {
                             <div
                                 class="space-y-1 text-xs text-slate-600 dark:text-slate-400"
                             >
-                                <div class="flex items-center gap-1.5">
+                                <div
+                                    class="flex min-w-0 items-center gap-1.5 overflow-hidden"
+                                >
                                     <Mail
                                         class="size-3.5 shrink-0 text-slate-400"
                                     />
-                                    <span class="truncate">{{ u.email }}</span>
+                                    <span class="min-w-0 truncate">{{
+                                        u.email
+                                    }}</span>
                                 </div>
                                 <div
                                     v-if="u.telefono"
@@ -778,6 +947,12 @@ function formatPaginationLink(label: string): {
                                     capacitaciones dictadas
                                 </div>
                                 <div
+                                    v-else-if="u.rol === 'superadmin'"
+                                    class="font-black text-indigo-800 dark:text-amber-300"
+                                >
+                                    Propietario / Control Total
+                                </div>
+                                <div
                                     v-else-if="u.rol === 'admin'"
                                     class="font-black text-[#3484a5] dark:text-[#88c0d7]"
                                 >
@@ -798,6 +973,7 @@ function formatPaginationLink(label: string): {
                             </div>
 
                             <Button
+                                v-if="puedeEditarUsuario(u)"
                                 type="button"
                                 size="sm"
                                 variant="outline"
@@ -809,6 +985,12 @@ function formatPaginationLink(label: string): {
                                 />
                                 <span>Cambiar Rol</span>
                             </Button>
+                            <div
+                                v-else
+                                class="rounded-lg border border-slate-200 bg-slate-50 py-2 text-center text-[11px] font-bold text-slate-400 italic dark:border-slate-800 dark:bg-slate-950/60"
+                            >
+                                Cuenta protegida
+                            </div>
                         </div>
 
                         <div
@@ -925,15 +1107,162 @@ function formatPaginationLink(label: string): {
                 </Card>
             </div>
 
+            <!-- CONTENIDO PESTAÑA SOLICITUDES DE ROL (SOLO SUPER ADMIN) -->
+            <div
+                v-else-if="activeTab === 'solicitudes' && esSuperAdmin"
+                class="space-y-4"
+            >
+                <Card
+                    v-if="solicitudesRol.length === 0"
+                    class="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <Crown class="mx-auto mb-2 size-10 text-amber-400/70" />
+                    <p class="text-sm font-black text-slate-900 dark:text-white">
+                        No hay solicitudes de rol registradas
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Cuando un participante o docente solicite un ascenso de
+                        permisos, aparecerá aquí y recibirás un correo en tu
+                        bandeja de Super Administrador.
+                    </p>
+                </Card>
+
+                <div v-else class="space-y-3">
+                    <Card
+                        v-for="item in solicitudesRol"
+                        :key="item.id"
+                        class="rounded-2xl border bg-white p-5 shadow-xs dark:bg-slate-900"
+                        :class="
+                            item.estado === 'pendiente'
+                                ? 'border-amber-300/90 dark:border-amber-700/70'
+                                : 'border-slate-200 dark:border-slate-800'
+                        "
+                    >
+                        <div
+                            class="flex flex-col justify-between gap-4 lg:flex-row lg:items-start"
+                        >
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span
+                                        class="text-sm font-black text-slate-950 dark:text-white"
+                                    >
+                                        {{ item.solicitante_nombre }}
+                                    </span>
+                                    <Badge
+                                        :class="
+                                            item.estado === 'pendiente'
+                                                ? 'border-amber-300 bg-amber-100 text-amber-950'
+                                                : item.estado === 'aprobada'
+                                                  ? 'border-emerald-300 bg-emerald-100 text-emerald-950'
+                                                  : 'border-rose-300 bg-rose-100 text-rose-950'
+                                        "
+                                        class="rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase"
+                                    >
+                                        {{ item.estado }}
+                                    </Badge>
+                                </div>
+                                <div
+                                    class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400"
+                                >
+                                    <span class="font-medium">{{
+                                        item.solicitante_correo
+                                    }}</span>
+                                    <span
+                                        v-if="item.solicitante_dni"
+                                        class="font-mono"
+                                        >DNI: {{ item.solicitante_dni }}</span
+                                    >
+                                    <span
+                                        v-if="item.referencia"
+                                        class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold dark:bg-slate-800"
+                                        >{{ item.referencia }}</span
+                                    >
+                                </div>
+                                <div
+                                    class="flex flex-wrap items-center gap-2 text-xs"
+                                >
+                                    <Badge
+                                        :class="
+                                            roleBadge(item.rol_actual).class
+                                        "
+                                        class="rounded-full border px-2 py-0.5 text-[10px] font-black uppercase"
+                                    >
+                                        {{ roleBadge(item.rol_actual).label }}
+                                    </Badge>
+                                    <span class="font-bold text-slate-400"
+                                        >→</span
+                                    >
+                                    <Badge
+                                        :class="
+                                            roleBadge(item.rol_solicitado).class
+                                        "
+                                        class="rounded-full border px-2 py-0.5 text-[10px] font-black uppercase"
+                                    >
+                                        {{
+                                            roleBadge(item.rol_solicitado).label
+                                        }}
+                                    </Badge>
+                                </div>
+                                <p
+                                    class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300"
+                                >
+                                    {{ item.motivo }}
+                                </p>
+                                <p
+                                    v-if="item.observacion_revision"
+                                    class="text-[11px] text-slate-500"
+                                >
+                                    <strong>Observación:</strong>
+                                    {{ item.observacion_revision }}
+                                </p>
+                                <p class="text-[10px] text-slate-400">
+                                    Recibida:
+                                    {{ formatearFecha(item.created_at) }}
+                                    <span v-if="item.revisado_en">
+                                        · Resuelta:
+                                        {{ formatearFecha(item.revisado_en) }}
+                                    </span>
+                                </p>
+                            </div>
+
+                            <div
+                                v-if="item.estado === 'pendiente'"
+                                class="flex shrink-0 gap-2 sm:flex-row"
+                            >
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    class="cursor-pointer rounded-xl bg-emerald-600 text-xs font-extrabold text-white hover:bg-emerald-700"
+                                    @click="openResolveModal(item, 'aprobar')"
+                                >
+                                    <Check class="mr-1 size-3.5" />
+                                    Aprobar
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    class="cursor-pointer rounded-xl border-rose-300 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                                    @click="openResolveModal(item, 'rechazar')"
+                                >
+                                    <X class="mr-1 size-3.5" />
+                                    Rechazar
+                                </Button>
+                            </div>
+                        </div>
+                    </Card>
+                </div>
+            </div>
+
             <!-- CONTENIDO PESTAÑA 2: MATRIZ OFICIAL DE ROLES Y PERMISOS -->
             <div v-else-if="activeTab === 'matriz'" class="space-y-6">
                 <!-- Tarjeta de Introducción Institucional -->
                 <Card
-                    class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/60"
+                    class="gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/60"
                 >
                     <div class="flex items-center gap-2">
                         <ShieldCheck
-                            class="size-5 text-[#3484a5] dark:text-[#88c0d7]"
+                            class="size-5 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                         />
                         <h2
                             class="text-base font-black text-slate-950 dark:text-white"
@@ -956,11 +1285,11 @@ function formatPaginationLink(label: string): {
                 <!-- Resumen Visual de los 3 Roles -->
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <Card
-                        class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-[#3484a5] dark:border-slate-800 dark:bg-slate-900"
+                        class="gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-[#3484a5] dark:border-slate-800 dark:bg-slate-900"
                     >
                         <div class="flex items-center gap-2.5">
                             <div
-                                class="flex size-8 items-center justify-center rounded-xl bg-[#3484a5] text-white shadow-xs"
+                                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#3484a5] text-white shadow-xs"
                             >
                                 <ShieldCheck class="size-4 text-amber-300" />
                             </div>
@@ -987,11 +1316,11 @@ function formatPaginationLink(label: string): {
                     </Card>
 
                     <Card
-                        class="space-y-3 rounded-2xl border border-amber-200 bg-white p-5 shadow-xs dark:border-amber-900/60 dark:bg-slate-900"
+                        class="gap-3 rounded-2xl border border-amber-200 bg-white p-5 shadow-xs dark:border-amber-900/60 dark:bg-slate-900"
                     >
                         <div class="flex items-center gap-2.5">
                             <div
-                                class="flex size-8 items-center justify-center rounded-xl bg-amber-700 text-white"
+                                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-700 text-white"
                             >
                                 <GraduationCap class="size-4 text-white" />
                             </div>
@@ -1018,11 +1347,11 @@ function formatPaginationLink(label: string): {
                     </Card>
 
                     <Card
-                        class="space-y-3 rounded-2xl border border-blue-200 bg-white p-5 shadow-xs dark:border-blue-900/60 dark:bg-slate-900"
+                        class="gap-3 rounded-2xl border border-blue-200 bg-white p-5 shadow-xs dark:border-blue-900/60 dark:bg-slate-900"
                     >
                         <div class="flex items-center gap-2.5">
                             <div
-                                class="flex size-8 items-center justify-center rounded-xl bg-blue-800 text-white"
+                                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-blue-800 text-white"
                             >
                                 <UserCheck class="size-4 text-white" />
                             </div>
@@ -1220,14 +1549,14 @@ function formatPaginationLink(label: string): {
         <!-- MODAL DE CAMBIO DE ROL INSTITUCIONAL CON BORDES OVALADOS -->
         <Dialog v-model:open="isRoleModalOpen">
             <DialogContent
-                class="max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950"
+                class="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 sm:max-w-md dark:border-slate-800 dark:bg-slate-950"
             >
                 <DialogHeader class="space-y-1">
                     <DialogTitle
                         class="flex items-center gap-2 text-base font-black text-slate-950 dark:text-white"
                     >
                         <UserCog
-                            class="size-5 text-[#3484a5] dark:text-[#88c0d7]"
+                            class="size-5 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                         />
                         Reasignar Rol Institucional
                     </DialogTitle>
@@ -1239,23 +1568,23 @@ function formatPaginationLink(label: string): {
                     </DialogDescription>
                 </DialogHeader>
 
-                <div v-if="userToEdit" class="space-y-4 pt-1">
+                <div v-if="userToEdit" class="min-w-0 space-y-4 pt-1">
                     <!-- Ficha del Usuario -->
                     <div
                         class="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900"
                     >
                         <div
-                            class="text-sm font-black text-slate-900 dark:text-white"
+                            class="text-sm font-black break-words text-slate-900 dark:text-white"
                         >
                             {{ getFullName(userToEdit) }}
                         </div>
-                        <div class="font-mono text-xs text-slate-500">
+                        <div class="font-mono text-xs break-all text-slate-500">
                             {{ userToEdit.email }}
                             <span v-if="userToEdit.dni"
                                 >• DNI: {{ userToEdit.dni }}</span
                             >
                         </div>
-                        <div class="flex items-center gap-2 pt-1">
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
                             <span class="text-[11px] font-bold text-slate-500"
                                 >Rol actual:</span
                             >
@@ -1279,41 +1608,34 @@ function formatPaginationLink(label: string): {
                         <Select v-model="newRole">
                             <SelectTrigger
                                 id="new-role-select"
-                                class="h-10 w-full rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
+                                class="h-10 w-full min-w-0 overflow-hidden rounded-xl border-slate-200 bg-white text-xs font-bold dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <SelectValue placeholder="Seleccione un rol" />
                             </SelectTrigger>
                             <SelectContent class="rounded-2xl">
-                                <SelectItem value="admin">
+                                <SelectItem
+                                    v-for="opt in roleOptions"
+                                    :key="opt.value"
+                                    :value="opt.value"
+                                >
                                     <div class="flex items-center gap-2">
+                                        <Crown
+                                            v-if="opt.value === 'superadmin'"
+                                            class="size-4 text-amber-500"
+                                        />
                                         <ShieldCheck
+                                            v-else-if="opt.value === 'admin'"
                                             class="size-4 text-[#3484a5]"
                                         />
-                                        <span
-                                            >Administrador (Control Total)</span
-                                        >
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="docente">
-                                    <div class="flex items-center gap-2">
                                         <GraduationCap
+                                            v-else-if="opt.value === 'docente'"
                                             class="size-4 text-amber-600"
                                         />
-                                        <span
-                                            >Docente / Instructor (Gestión de
-                                            Cursos)</span
-                                        >
-                                    </div>
-                                </SelectItem>
-                                <SelectItem value="participante">
-                                    <div class="flex items-center gap-2">
                                         <UserCheck
+                                            v-else
                                             class="size-4 text-blue-600"
                                         />
-                                        <span
-                                            >Participante / Alumno (Inscripción
-                                            y Asistencia)</span
-                                        >
+                                        <span>{{ opt.label }}</span>
                                     </div>
                                 </SelectItem>
                             </SelectContent>
@@ -1325,11 +1647,19 @@ function formatPaginationLink(label: string): {
                         class="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300"
                     >
                         <div class="flex items-center gap-1.5 font-bold">
-                            <ShieldAlert class="size-3.5" />
+                            <ShieldAlert class="size-3.5 shrink-0" />
                             <span>Implicancia de Seguridad:</span>
                         </div>
                         <p
-                            v-if="newRole === 'admin'"
+                            v-if="newRole === 'superadmin'"
+                            class="text-[11px] leading-relaxed"
+                        >
+                            Tendrá autoridad máxima sobre el sistema, incluida
+                            la aprobación de solicitudes de rol y gestión de
+                            administradores.
+                        </p>
+                        <p
+                            v-else-if="newRole === 'admin'"
                             class="text-[11px] leading-relaxed"
                         >
                             Tendrá acceso a la creación y eliminación de cursos,
@@ -1355,7 +1685,7 @@ function formatPaginationLink(label: string): {
                     <Button
                         type="button"
                         variant="ghost"
-                        class="cursor-pointer rounded-xl text-xs font-bold"
+                        class="min-h-10 cursor-pointer rounded-xl text-xs font-bold sm:min-h-9"
                         :disabled="isUpdatingRole"
                         @click="isRoleModalOpen = false"
                     >
@@ -1363,7 +1693,7 @@ function formatPaginationLink(label: string): {
                     </Button>
                     <Button
                         type="button"
-                        class="cursor-pointer rounded-xl bg-[#3484a5] px-4 text-xs font-extrabold text-white shadow-xs hover:bg-[#153542]"
+                        class="min-h-10 cursor-pointer rounded-xl bg-[#3484a5] px-4 text-xs font-extrabold text-white shadow-xs hover:bg-[#153542] sm:min-h-9"
                         :disabled="isUpdatingRole"
                         @click="saveRoleChange"
                     >
@@ -1371,6 +1701,98 @@ function formatPaginationLink(label: string): {
                         <span>{{
                             isUpdatingRole ? 'Guardando...' : 'Confirmar Rol'
                         }}</span>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <!-- MODAL DE APROBACIÓN / RECHAZO DE SOLICITUD DE ROL (SOLO SUPER ADMIN) -->
+        <Dialog v-model:open="isRequestModalOpen">
+            <DialogContent
+                class="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 sm:max-w-md dark:border-slate-800 dark:bg-slate-950"
+            >
+                <DialogHeader class="space-y-1">
+                    <DialogTitle
+                        class="flex items-center gap-2 text-base font-black text-slate-950 dark:text-white"
+                    >
+                        <CheckCircle2
+                            v-if="requestAction === 'aprobar'"
+                            class="size-5 text-emerald-600"
+                        />
+                        <ShieldAlert v-else class="size-5 text-rose-600" />
+                        {{
+                            requestAction === 'aprobar'
+                                ? 'Aprobar Solicitud de Rol'
+                                : 'Rechazar Solicitud de Rol'
+                        }}
+                    </DialogTitle>
+                    <DialogDescription class="text-xs text-slate-600 dark:text-slate-400">
+                        Se notificará por correo electrónico institucional el
+                        resultado al usuario solicitante.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div v-if="requestToResolve" class="space-y-3">
+                    <div
+                        class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-slate-900"
+                    >
+                        <div class="font-black text-slate-900 dark:text-white">
+                            {{ requestToResolve.solicitante_nombre }}
+                        </div>
+                        <div class="text-slate-500">
+                            Solicita:
+                            <strong>{{
+                                roleBadge(requestToResolve.rol_solicitado).label
+                            }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label
+                            for="obs-revision"
+                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                        >
+                            Observación para el solicitante (opcional)
+                        </label>
+                        <textarea
+                            id="obs-revision"
+                            v-model="requestObservation"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="Ej: Bienvenido al equipo docente / Falta adjuntar sustento de tu unidad..."
+                            class="w-full rounded-xl border border-input bg-transparent px-3 py-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        />
+                    </div>
+                </div>
+
+                <DialogFooter class="flex gap-2 pt-2 sm:justify-end">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        class="rounded-xl text-xs font-bold"
+                        :disabled="isResolvingRequest"
+                        @click="isRequestModalOpen = false"
+                    >
+                        Cancelar
+                    </Button>
+                    <Button
+                        type="button"
+                        class="rounded-xl text-xs font-extrabold text-white"
+                        :class="
+                            requestAction === 'aprobar'
+                                ? 'bg-emerald-600 hover:bg-emerald-700'
+                                : 'bg-rose-600 hover:bg-rose-700'
+                        "
+                        :disabled="isResolvingRequest"
+                        @click="submitResolveRequest"
+                    >
+                        {{
+                            isResolvingRequest
+                                ? 'Procesando...'
+                                : requestAction === 'aprobar'
+                                  ? 'Confirmar aprobación'
+                                  : 'Confirmar rechazo'
+                        }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

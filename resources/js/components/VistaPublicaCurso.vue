@@ -163,10 +163,10 @@ async function copyCode(code: string) {
 </script>
 
 <template>
-    <div class="space-y-8">
+    <div class="max-w-full min-w-0 space-y-8">
         <!-- 1. HERO INFORMATIVO INSTITUCIONAL -->
         <div
-            class="relative overflow-hidden rounded-2xl border border-[#3484a5]/20 bg-gradient-to-br from-[#0b1e27] via-[#153542] to-slate-950 p-6 text-white shadow-lg sm:p-8 lg:p-10"
+            class="relative overflow-hidden rounded-2xl border border-[#3484a5]/20 bg-gradient-to-br from-[#0b1e27] via-[#153542] to-slate-950 p-4 text-white shadow-lg sm:p-8 lg:p-10"
         >
             <!-- Efecto decorativo de fondo -->
             <div
@@ -176,10 +176,10 @@ async function copyCode(code: string) {
                 class="pointer-events-none absolute -bottom-16 -left-16 size-72 rounded-full bg-amber-500/10 blur-3xl"
             />
 
-            <div class="relative z-10 space-y-4">
+            <div class="relative z-10 min-w-0 space-y-4">
                 <div class="flex flex-wrap items-center gap-2">
                     <span
-                        class="rounded-md border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-xs font-black tracking-wider text-sky-200 uppercase backdrop-blur-xs"
+                        class="max-w-full truncate rounded-md border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-xs font-black tracking-wider text-sky-200 uppercase backdrop-blur-xs"
                     >
                         {{ course.codigo }}
                     </span>
@@ -187,17 +187,17 @@ async function copyCode(code: string) {
                         variant="outline"
                         :class="[
                             statusConfig.badgeClass,
-                            'border text-xs font-black',
+                            'max-w-full border text-xs font-black',
                         ]"
                     >
                         {{ statusConfig.label }}
                     </Badge>
                     <!-- Entidad Organizadora (Azul Institucional MDSJ) -->
                     <div
-                        class="flex items-center gap-1.5 rounded-lg border border-[#3484a5]/40 bg-[#1a6b8a]/30 px-3 py-1 text-xs font-bold text-sky-200"
+                        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-[#3484a5]/40 bg-[#1a6b8a]/30 px-3 py-1 text-xs font-bold text-sky-200"
                     >
-                        <Building2 class="size-3.5 text-sky-300" />
-                        <span
+                        <Building2 class="size-3.5 shrink-0 text-sky-300" />
+                        <span class="min-w-0 break-words"
                             ><span class="font-extrabold text-sky-300"
                                 >Organiza:</span
                             >
@@ -210,10 +210,12 @@ async function copyCode(code: string) {
 
                     <!-- Ponente / Docente a Cargo (Ámbar Vivo) -->
                     <div
-                        class="flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-bold text-amber-200"
+                        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-bold text-amber-200"
                     >
-                        <GraduationCap class="size-3.5 text-amber-300" />
-                        <span
+                        <GraduationCap
+                            class="size-3.5 shrink-0 text-amber-300"
+                        />
+                        <span class="min-w-0 break-words"
                             ><span class="font-extrabold text-amber-300"
                                 >Ponente / Docente:</span
                             >
@@ -222,15 +224,15 @@ async function copyCode(code: string) {
                     </div>
                 </div>
 
-                <div class="max-w-4xl space-y-2">
+                <div class="max-w-4xl min-w-0 space-y-2">
                     <h1
-                        class="text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl lg:text-4xl"
+                        class="text-2xl leading-tight font-black tracking-tight break-words text-white sm:text-3xl lg:text-4xl"
                     >
                         {{ course.titulo }}
                     </h1>
                     <p
                         v-if="course.descripcion"
-                        class="pt-1 text-sm leading-relaxed font-normal text-sky-100/90 sm:text-base"
+                        class="pt-1 text-sm leading-relaxed font-normal break-words text-sky-100/90 sm:text-base"
                     >
                         {{ course.descripcion }}
                     </p>
@@ -241,20 +243,24 @@ async function copyCode(code: string) {
                     <!-- Si el usuario logueado ya está matriculado -->
                     <div
                         v-if="myEnrollment"
-                        class="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/80 px-3.5 py-2 text-xs font-bold text-emerald-200"
+                        class="flex max-w-full min-w-0 items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/80 px-3.5 py-2 text-xs font-bold text-emerald-200"
                     >
-                        <CheckCircle2 class="size-4 text-emerald-400" />
-                        <span>Ya te encuentras matriculado en este curso</span>
+                        <CheckCircle2
+                            class="size-4 shrink-0 text-emerald-400"
+                        />
+                        <span class="min-w-0 break-words"
+                            >Ya te encuentras matriculado en este curso</span
+                        >
                     </div>
 
                     <!-- Si el curso está abierto y hay vacantes -->
                     <Button
                         v-else-if="statusConfig.canEnroll && availableSpots > 0"
                         size="lg"
-                        class="cursor-pointer bg-emerald-600 px-6 text-sm font-black text-white shadow-md hover:bg-emerald-700"
+                        class="h-auto min-h-11 w-full cursor-pointer bg-emerald-600 px-4 py-2.5 text-center text-sm font-black whitespace-normal text-white shadow-md hover:bg-emerald-700 sm:w-auto sm:px-6"
                         @click="emit('openEnrollment')"
                     >
-                        <Plus class="mr-2 size-4" />
+                        <Plus class="mr-2 size-4 shrink-0" />
                         Inscribirme en esta Capacitación
                     </Button>
 
@@ -280,11 +286,11 @@ async function copyCode(code: string) {
                         as-child
                         variant="ghost"
                         size="sm"
-                        class="text-xs text-sky-200 hover:bg-white/10 hover:text-white"
+                        class="h-auto w-full justify-center py-2 text-xs whitespace-normal text-sky-200 hover:bg-white/10 hover:text-white sm:w-auto"
                     >
                         <Link href="/certificados">
                             <ShieldCheck
-                                class="mr-1.5 size-3.5 text-amber-300"
+                                class="mr-1.5 size-3.5 shrink-0 text-amber-300"
                             />
                             Verificar Certificaciones Oficiales
                         </Link>
@@ -307,7 +313,7 @@ async function copyCode(code: string) {
                             Horas Académicas
                         </CardDescription>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-sky-100 text-[#3484a5] dark:bg-[#153542] dark:text-sky-200"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-[#3484a5] dark:bg-[#153542] dark:text-sky-200"
                         >
                             <Clock class="size-4" />
                         </div>
@@ -335,7 +341,7 @@ async function copyCode(code: string) {
                             Sesiones de Clase
                         </CardDescription>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
                         >
                             <Calendar class="size-4" />
                         </div>
@@ -368,7 +374,7 @@ async function copyCode(code: string) {
                             Asistencia Requerida
                         </CardDescription>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
                         >
                             <UserCheck class="size-4" />
                         </div>
@@ -396,13 +402,13 @@ async function copyCode(code: string) {
                             Vacantes Disponibles
                         </CardDescription>
                         <div
-                            class="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-200"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-200"
                         >
                             <Users class="size-4" />
                         </div>
                     </div>
                     <CardTitle
-                        class="flex items-baseline gap-2 pt-1 text-2xl font-black text-sky-950 dark:text-[#badbe9]"
+                        class="flex flex-wrap items-baseline gap-2 pt-1 text-2xl font-black text-sky-950 dark:text-[#badbe9]"
                     >
                         <span>{{ availableSpots }}</span>
                         <span class="text-xs font-normal text-slate-500"
@@ -437,8 +443,11 @@ async function copyCode(code: string) {
                 <CardTitle
                     class="flex items-center gap-2 text-sm font-black text-slate-900 sm:text-base dark:text-white"
                 >
-                    <Bell class="size-4 text-[#3484a5]" />
-                    Avisos y Recordatorios Oficiales de la Capacitación
+                    <Bell class="size-4 shrink-0 text-[#3484a5]" />
+                    <span class="min-w-0 break-words"
+                        >Avisos y Recordatorios Oficiales de la
+                        Capacitación</span
+                    >
                 </CardTitle>
                 <CardDescription
                     class="text-xs text-slate-600 dark:text-slate-400"
@@ -451,24 +460,24 @@ async function copyCode(code: string) {
                 <div
                     v-for="notice in course.avisos"
                     :key="notice.id"
-                    class="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900/90"
+                    class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900/90"
                 >
                     <div
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
                         <span
-                            class="text-xs font-black text-slate-900 dark:text-white"
+                            class="min-w-0 text-xs font-black break-words text-slate-900 dark:text-white"
                         >
                             {{ notice.titulo }}
                         </span>
                         <span
-                            class="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-black text-[#3484a5] uppercase dark:bg-[#153542] dark:text-sky-200"
+                            class="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-black text-[#3484a5] uppercase dark:bg-[#153542] dark:text-sky-200"
                         >
                             {{ notice.tipo }}
                         </span>
                     </div>
                     <p
-                        class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                        class="mt-1 text-xs leading-relaxed break-words text-slate-600 dark:text-slate-300"
                     >
                         {{ notice.mensaje }}
                     </p>
@@ -482,17 +491,17 @@ async function copyCode(code: string) {
             class="border-2 border-emerald-400 bg-emerald-50/40 shadow-md dark:border-emerald-800 dark:bg-emerald-950/20"
         >
             <CardHeader
-                class="border-b border-emerald-200 bg-emerald-100/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-900/30"
+                class="border-b border-emerald-200 bg-emerald-100/50 p-4 sm:p-5 dark:border-emerald-900/60 dark:bg-emerald-900/30"
             >
                 <div
-                    class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                    class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
                 >
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
                             <Badge
                                 class="bg-emerald-700 text-xs font-bold text-white"
                             >
-                                <Check class="mr-1 size-3" />
+                                <Check class="mr-1 size-3 shrink-0" />
                                 Matrícula Activa
                             </Badge>
                             <span
@@ -502,12 +511,12 @@ async function copyCode(code: string) {
                             </span>
                         </div>
                         <CardTitle
-                            class="text-lg font-black text-slate-900 dark:text-white"
+                            class="text-lg font-black break-words text-slate-900 dark:text-white"
                         >
                             Tu Estado Académico en este Curso
                         </CardTitle>
                         <CardDescription
-                            class="text-xs text-slate-700 dark:text-slate-300"
+                            class="text-xs break-words text-slate-700 dark:text-slate-300"
                         >
                             Participante:
                             <strong>{{ myEnrollment.nombre_completo }}</strong>
@@ -520,11 +529,11 @@ async function copyCode(code: string) {
                         <Button
                             variant="outline"
                             size="sm"
-                            class="border-emerald-300 bg-white text-xs font-bold hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900"
+                            class="h-auto min-h-9 w-full border-emerald-300 bg-white py-2 text-center text-xs font-bold whitespace-normal hover:bg-emerald-50 sm:w-auto dark:border-emerald-800 dark:bg-slate-900"
                             @click="modalCredencialAbierto = true"
                         >
                             <QrCode
-                                class="mr-1.5 size-3.5 text-[#3484a5] dark:text-[#88c0d7]"
+                                class="mr-1.5 size-3.5 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                             />
                             Mi Credencial QR
                         </Button>
@@ -533,18 +542,20 @@ async function copyCode(code: string) {
                         <Button
                             v-if="myEnrollment.certificado"
                             size="sm"
-                            class="bg-emerald-700 text-xs font-black text-white shadow-xs hover:bg-emerald-800"
+                            class="h-auto min-h-9 w-full bg-emerald-700 py-2 text-center text-xs font-black whitespace-normal text-white shadow-xs hover:bg-emerald-800 sm:w-auto"
                             @click="openCertificatePreview"
                         >
-                            <Award class="mr-1.5 size-4 text-amber-300" />
+                            <Award
+                                class="mr-1.5 size-4 shrink-0 text-amber-300"
+                            />
                             Ver / Descargar Mi Certificado Oficial
                         </Button>
                     </div>
                 </div>
             </CardHeader>
 
-            <CardContent class="space-y-4 p-5">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <CardContent class="space-y-4 p-4 sm:p-5">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <!-- Estado Académico -->
                     <div
                         class="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
@@ -637,7 +648,7 @@ async function copyCode(code: string) {
         <!-- 4. CONTENIDO PRINCIPAL: 2 COLUMNAS (CURRÍCULO Y DOCENTE) -->
         <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <!-- Columna Izquierda (2/3): Malla Curricular y Certificación -->
-            <div class="space-y-6 lg:col-span-2">
+            <div class="min-w-0 space-y-6 lg:col-span-2">
                 <!-- Malla Curricular / Temario Oficial -->
                 <Card
                     class="overflow-hidden border-slate-200 shadow-sm dark:border-slate-800"
@@ -649,9 +660,12 @@ async function copyCode(code: string) {
                             class="flex items-center gap-2 text-base font-black"
                         >
                             <Layers
-                                class="size-4 text-[#3484a5] dark:text-[#88c0d7]"
+                                class="size-4 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                             />
-                            Plan de Estudios y Malla Curricular Oficial
+                            <span class="min-w-0 break-words"
+                                >Plan de Estudios y Malla Curricular
+                                Oficial</span
+                            >
                         </CardTitle>
                         <CardDescription class="text-xs">
                             Estructura académica organizada en módulos temáticos
@@ -662,19 +676,19 @@ async function copyCode(code: string) {
                         <div
                             v-for="(mod, idx) in modules"
                             :key="idx"
-                            class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-sky-300 dark:border-slate-800 dark:bg-slate-900"
+                            class="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-sky-300 dark:border-slate-800 dark:bg-slate-900"
                         >
                             <div
                                 class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
                             >
-                                <div class="flex items-center gap-2">
+                                <div class="flex min-w-0 items-center gap-2">
                                     <span
-                                        class="rounded border border-sky-300 bg-sky-100 px-2 py-0.5 font-mono text-xs font-black text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
+                                        class="shrink-0 rounded border border-sky-300 bg-sky-100 px-2 py-0.5 font-mono text-xs font-black text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                                     >
                                         {{ mod.numero }}
                                     </span>
                                     <h3
-                                        class="text-sm font-black text-slate-900 dark:text-white"
+                                        class="min-w-0 text-sm font-black break-words text-slate-900 dark:text-white"
                                     >
                                         {{ mod.titulo }}
                                     </h3>
@@ -686,7 +700,7 @@ async function copyCode(code: string) {
                                 </span>
                             </div>
                             <p
-                                class="pl-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400"
+                                class="pl-1 text-xs leading-relaxed break-words text-slate-600 dark:text-slate-400"
                             >
                                 {{ mod.temas }}
                             </p>
@@ -758,7 +772,7 @@ async function copyCode(code: string) {
             </div>
 
             <!-- Columna Derecha (1/3): Docente Responsable y Admisión -->
-            <div class="space-y-6">
+            <div class="min-w-0 space-y-6">
                 <!-- Tarjeta del Docente Responsable -->
                 <Card class="border-slate-200 shadow-sm dark:border-slate-800">
                     <CardHeader
@@ -768,7 +782,7 @@ async function copyCode(code: string) {
                             class="flex items-center gap-2 text-sm font-black"
                         >
                             <GraduationCap
-                                class="size-4 text-[#3484a5] dark:text-[#88c0d7]"
+                                class="size-4 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                             />
                             Docente Responsable
                         </CardTitle>
@@ -777,7 +791,7 @@ async function copyCode(code: string) {
                         </CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-3 p-5">
-                        <div class="flex items-center gap-3">
+                        <div class="flex min-w-0 items-center gap-3">
                             <div
                                 class="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#3484a5] text-sm font-black text-amber-300 shadow-xs"
                             >
@@ -787,9 +801,9 @@ async function copyCode(code: string) {
                                         .toUpperCase()
                                 }}
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <div
-                                    class="text-sm font-black text-slate-900 dark:text-white"
+                                    class="text-sm font-black break-words text-slate-900 dark:text-white"
                                 >
                                     {{ instructorDisplayName }}
                                 </div>
@@ -807,10 +821,10 @@ async function copyCode(code: string) {
 
                         <div
                             v-if="course.docente?.email"
-                            class="flex items-center gap-2 border-t pt-2 text-xs text-slate-600 dark:text-slate-400"
+                            class="flex min-w-0 items-center gap-2 border-t pt-2 text-xs text-slate-600 dark:text-slate-400"
                         >
-                            <Mail class="size-3.5 text-slate-400" />
-                            <span class="truncate">{{
+                            <Mail class="size-3.5 shrink-0 text-slate-400" />
+                            <span class="min-w-0 truncate">{{
                                 course.docente.email
                             }}</span>
                         </div>

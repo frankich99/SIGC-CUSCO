@@ -83,10 +83,16 @@ class FortifyServiceProvider extends ServiceProvider
 
     private function configurarVistas(): void
     {
-        Fortify::loginView(fn (Request $solicitud) => Inertia::render('auth/Login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $solicitud->session()->get('status'),
-        ]));
+        Fortify::loginView(function (Request $solicitud) {
+            $correoQuery = $solicitud->query('email');
+            $correoInicial = is_string($correoQuery) ? mb_strtolower(trim($correoQuery)) : '';
+
+            return Inertia::render('auth/Login', [
+                'canResetPassword' => Features::enabled(Features::resetPasswords()),
+                'status' => $solicitud->session()->get('status'),
+                'emailInicial' => $correoInicial !== '' ? $correoInicial : null,
+            ]);
+        });
 
         Fortify::resetPasswordView(fn (Request $solicitud) => Inertia::render('auth/ResetPassword', [
             'email' => $solicitud->email,
@@ -100,11 +106,26 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::verifyEmailView(fn (Request $solicitud) => Inertia::render('auth/VerifyEmail', [
             'status' => $solicitud->session()->get('status'),
+            'correoUsuario' => $solicitud->user()?->email,
+            'errorEnvioCorreo' => $solicitud->session()->get('error_envio_correo'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/Register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
+        Fortify::registerView(function (Request $solicitud) {
+            $correoQuery = $solicitud->query('email');
+            $dniQuery = $solicitud->query('dni');
+            $correoInicial = is_string($correoQuery) && filter_var(trim($correoQuery), FILTER_VALIDATE_EMAIL)
+                ? mb_strtolower(trim($correoQuery))
+                : null;
+            $dniInicial = is_string($dniQuery) && preg_match('/^\d{8}$/', trim($dniQuery)) === 1
+                ? trim($dniQuery)
+                : null;
+
+            return Inertia::render('auth/Register', [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'emailInicial' => $correoInicial,
+                'dniInicial' => $dniInicial,
+            ]);
+        });
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
 

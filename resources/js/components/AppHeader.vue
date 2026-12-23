@@ -108,16 +108,16 @@ function roleBadge(role?: string) {
         >
             <!-- 1. GRUPO IZQUIERDO: BOTÓN MÓVIL + LOGO + NAVEGACIÓN DOCKING -->
             <div
-                class="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-2 xl:gap-4"
+                class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 lg:gap-2 xl:gap-4"
             >
                 <!-- Mobile Trigger (< lg) -->
-                <div class="lg:hidden">
+                <div class="shrink-0 lg:hidden">
                     <Sheet v-model:open="isMobileMenuOpen">
                         <SheetTrigger :as-child="true">
                             <Button
                                 variant="outline"
                                 size="icon"
-                                class="size-11 border-slate-300 text-slate-800 sm:size-10 dark:border-slate-700 dark:text-white"
+                                class="size-9 border-slate-300 text-slate-800 sm:size-10 dark:border-slate-700 dark:text-white"
                                 aria-label="Abrir Menú de Navegación"
                             >
                                 <Menu class="h-5 w-5" />
@@ -134,7 +134,7 @@ function roleBadge(role?: string) {
                                 Navegación del sistema y accesos rápidos
                             </SheetDescription>
                             <SheetHeader
-                                class="flex items-center gap-2 border-b border-slate-200 pb-4 dark:border-slate-800"
+                                class="flex-row items-center gap-2 border-b border-slate-200 p-0 pr-8 pb-4 text-left dark:border-slate-800"
                             >
                                 <AppLogo />
                             </SheetHeader>
@@ -449,7 +449,7 @@ function roleBadge(role?: string) {
                 <!-- Logotipo Principal -->
                 <Link
                     :href="user ? panel() : '/'"
-                    class="flex min-w-0 items-center gap-x-2 transition-opacity hover:opacity-95"
+                    class="flex min-w-0 items-center gap-x-2 overflow-hidden transition-opacity hover:opacity-95"
                 >
                     <AppLogo />
                 </Link>
@@ -534,7 +534,10 @@ function roleBadge(role?: string) {
                                     : 'text-amber-600'
                             "
                         />
-                        <span>Validar Certificados</span>
+                        <span
+                            ><span class="hidden 2xl:inline">Validar </span
+                            >Certificados</span
+                        >
                     </Link>
                 </nav>
 
@@ -780,7 +783,7 @@ function roleBadge(role?: string) {
                 <template v-if="auth.user">
                     <!-- Rol del Usuario con Azul San Jerónimo -->
                     <div
-                        class="hidden min-w-0 flex-col items-end text-right md:flex"
+                        class="hidden min-w-0 flex-col items-end text-right md:flex lg:hidden xl:flex"
                     >
                         <span
                             class="max-w-[100px] truncate text-xs leading-tight font-black text-slate-950 xl:max-w-[130px] 2xl:max-w-[180px] dark:text-white"
@@ -833,29 +836,24 @@ function roleBadge(role?: string) {
                     <div class="flex items-center gap-1.5 sm:gap-2">
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             aria-label="Iniciar sesión"
-                            class="min-h-11 cursor-pointer px-2 text-xs font-bold text-slate-800 hover:text-[#3484a5] sm:min-h-9 sm:px-3 dark:text-slate-200"
+                            class="h-9 cursor-pointer border-slate-300 px-2.5 text-xs font-bold text-slate-800 hover:text-[#3484a5] sm:px-3 dark:border-slate-700 dark:text-slate-200"
                             @click="openLogin"
                         >
-                            <LogIn
-                                class="size-3.5 text-[#3484a5] min-[370px]:mr-1"
-                            />
+                            <LogIn class="size-3.5 text-[#3484a5]" />
                             <span class="hidden sm:inline">Iniciar Sesión</span>
-                            <span class="hidden min-[370px]:inline sm:hidden"
-                                >Ingresar</span
-                            >
                         </Button>
                         <Button
                             type="button"
                             size="sm"
                             aria-label="Registrarse"
-                            class="min-h-11 cursor-pointer bg-[#3484a5] px-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#256883] sm:min-h-9 sm:px-3"
+                            class="h-9 cursor-pointer bg-[#3484a5] px-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#256883] sm:px-3"
                             @click="openRegister"
                         >
-                            <UserPlus class="size-3.5 sm:mr-1" />
-                            <span class="hidden min-[380px]:inline"
+                            <UserPlus class="size-3.5" />
+                            <span class="hidden min-[400px]:inline"
                                 >Registrarse</span
                             >
                         </Button>

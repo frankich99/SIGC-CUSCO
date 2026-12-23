@@ -354,7 +354,7 @@ class ControladorCurso extends Controller
     private function opcionesDocentes(): Collection
     {
         return Usuario::query()
-            ->whereIn('rol', [RolUsuario::Admin, RolUsuario::Docente])
+            ->whereIn('rol', [RolUsuario::SuperAdmin, RolUsuario::Admin, RolUsuario::Docente])
             ->orderBy('name')
             ->get(['id', 'name', 'paterno', 'materno', 'email', 'rol']);
     }

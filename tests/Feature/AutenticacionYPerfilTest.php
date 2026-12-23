@@ -5,8 +5,9 @@ use App\Enums\RolUsuario;
 use App\Models\Curso;
 use App\Models\Inscripcion;
 use App\Models\Usuario;
+use App\Notifications\NotificacionCodigoVerificacionCorreo;
+use App\Services\ServicioCodigoVerificacionCorreo;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -503,10 +504,11 @@ it('reenvía verificación con el nombre real al cambiar correo y vincula inscri
     expect($usuario->refresh()->email_verified_at)->toBeNull();
     expect($inscripcion->refresh()->usuario_id)->toBeNull();
 
-    Notification::assertSentTo($usuario, VerifyEmail::class, function (VerifyEmail $notificacion) use ($usuario): bool {
+    Notification::assertSentTo($usuario, NotificacionCodigoVerificacionCorreo::class, function (NotificacionCodigoVerificacionCorreo $notificacion) use ($usuario): bool {
         $correo = $notificacion->toMail($usuario);
 
-        return str_contains((string) $correo->greeting, 'Valeria');
+        return str_contains((string) $correo->greeting, 'Valeria')
+            && preg_match('/^\d{6}$/', $notificacion->codigo) === 1;
     });
 
     $usuario->forceFill(['email_verified_at' => now()])->save();
@@ -543,5 +545,91 @@ it('rota remember_token, invalida otras sesiones y emite flash success al actual
     expect($usuario->refresh()->remember_token)->not->toBe('token-anterior-123456');
     $this->assertDatabaseMissing((string) config('session.table', 'sessions'), [
         'id' => 'sesion-otro-dispositivo-regresion',
+    ]);
+});
+
+it('verifica el correo con un código de 6 dígitos, bloquea tras 5 intentos fallidos y no expone atajos de omisión', function (): void {
+    Notification::fake();
+
+    $curso = Curso::factory()->create();
+    $inscripcion = Inscripcion::factory()->for($curso, 'curso')->create([
+        'usuario_id' => null,
+        'dni' => '79001122',
+        'correo' => 'codigo.real@mdsj.gob.pe',
+    ]);
+
+    $usuario = Usuario::factory()->sinVerificar()->create([
+        'name' => 'Mateo',
+        'dni' => '79001122',
+        'email' => 'codigo.real@mdsj.gob.pe',
+    ]);
+
+    $this->actingAs($usuario)
+        ->get(route('verification.notice'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $pagina) => $pagina
+            ->component('auth/VerifyEmail')
+            ->where('correoUsuario', 'codigo.real@mdsj.gob.pe')
+            ->missing('enlaceVerificacionLocal'),
+        );
+
+    $usuario->sendEmailVerificationNotification();
+
+    $codigoEmitido = null;
+    Notification::assertSentTo(
+        $usuario,
+        NotificacionCodigoVerificacionCorreo::class,
+        function (NotificacionCodigoVerificacionCorreo $notificacion) use ($usuario, &$codigoEmitido): bool {
+            $codigoEmitido = $notificacion->codigo;
+            $correo = $notificacion->toMail($usuario);
+
+            return preg_match('/^\d{6}$/', $codigoEmitido) === 1
+                && str_contains((string) $correo->subject, $codigoEmitido)
+                && str_contains((string) $correo->greeting, 'Mateo');
+        },
+    );
+
+    expect($codigoEmitido)->toBeString()->toMatch('/^\d{6}$/');
+
+    $this->actingAs($usuario)
+        ->from(route('verification.notice'))
+        ->post(route('verification.code'), ['codigo' => '12AB'])
+        ->assertRedirect(route('verification.notice'))
+        ->assertSessionHasErrors('codigo');
+
+    $codigoIncorrecto = $codigoEmitido === '000000' ? '111111' : '000000';
+
+    $this->actingAs($usuario)
+        ->from(route('verification.notice'))
+        ->post(route('verification.code'), ['codigo' => $codigoIncorrecto])
+        ->assertRedirect(route('verification.notice'))
+        ->assertSessionHasErrors('codigo');
+
+    expect($usuario->refresh()->hasVerifiedEmail())->toBeFalse();
+    expect($inscripcion->refresh()->usuario_id)->toBeNull();
+
+    $this->actingAs($usuario)
+        ->post(route('verification.code'), ['codigo' => (string) $codigoEmitido])
+        ->assertRedirect(route('panel', absolute: false).'?verified=1');
+
+    expect($usuario->refresh()->hasVerifiedEmail())->toBeTrue();
+    expect($inscripcion->refresh()->usuario_id)->toBe($usuario->id);
+
+    // Verifica bloqueo al superar el máximo de intentos fallidos.
+    $otroUsuario = Usuario::factory()->sinVerificar()->create([
+        'email' => 'intentos.max@mdsj.gob.pe',
+    ]);
+    $servicio = app(ServicioCodigoVerificacionCorreo::class);
+    $codigoOtro = $servicio->emitir($otroUsuario);
+    $errado = $codigoOtro === '999999' ? '888888' : '999999';
+
+    for ($intento = 1; $intento <= ServicioCodigoVerificacionCorreo::MAX_INTENTOS; $intento++) {
+        $resultado = $servicio->verificar($otroUsuario, $errado);
+        expect($resultado['valido'])->toBeFalse();
+    }
+
+    expect($servicio->verificar($otroUsuario, $codigoOtro))->toMatchArray([
+        'valido' => false,
+        'motivo' => 'expirado',
     ]);
 });

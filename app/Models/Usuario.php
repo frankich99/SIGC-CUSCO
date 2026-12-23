@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\RolUsuario;
+use App\Notifications\NotificacionCodigoVerificacionCorreo;
+use App\Services\ServicioCodigoVerificacionCorreo;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * @property int $id
@@ -71,11 +75,19 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Determina si el usuario tiene rol de administrador.
+     * Determina si el usuario es el Super Administrador (propietario con acceso total).
+     */
+    public function esSuperAdmin(): bool
+    {
+        return $this->rol === RolUsuario::SuperAdmin || $this->rol === 'superadmin';
+    }
+
+    /**
+     * Determina si el usuario tiene rol de administrador o super administrador.
      */
     public function esAdmin(): bool
     {
-        return $this->rol === RolUsuario::Admin || $this->rol === 'admin';
+        return $this->esSuperAdmin() || $this->rol === RolUsuario::Admin || $this->rol === 'admin';
     }
 
     /**
@@ -92,6 +104,34 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function esParticipante(): bool
     {
         return $this->rol === RolUsuario::Participante || $this->rol === 'participante';
+    }
+
+    /**
+     * Genera un código de 6 dígitos y envía la notificación de verificación por correo.
+     * Si el servidor SMTP rechaza el envío, lo registra y notifica en sesión sin lanzar HTTP 500.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $codigo = app(ServicioCodigoVerificacionCorreo::class)->emitir($this);
+
+        try {
+            $this->notify(new NotificacionCodigoVerificacionCorreo($codigo));
+        } catch (TransportExceptionInterface $excepcion) {
+            Log::error('Fallo SMTP al enviar código de verificación de correo.', [
+                'usuario_id' => $this->id,
+                'email' => $this->email,
+                'mailer' => config('mail.default'),
+                'host' => config('mail.mailers.smtp.host'),
+                'error' => $excepcion->getMessage(),
+            ]);
+
+            if (app()->bound('session') && app('session')->isStarted()) {
+                app('session')->flash(
+                    'error_envio_correo',
+                    'No se pudo enviar el correo desde el servidor SMTP. Verifica MAIL_USERNAME y la contraseña de aplicación de Gmail en .env.',
+                );
+            }
+        }
     }
 
     /**
@@ -139,6 +179,16 @@ class Usuario extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function cursosDictados(): HasMany
     {
         return $this->hasMany(Curso::class, 'docente_id');
+    }
+
+    /**
+     * Solicitudes de ascenso de rol enviadas por el usuario.
+     *
+     * @return HasMany<SolicitudRol, $this>
+     */
+    public function solicitudesRol(): HasMany
+    {
+        return $this->hasMany(SolicitudRol::class, 'usuario_id');
     }
 
     /**

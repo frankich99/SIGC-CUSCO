@@ -90,35 +90,35 @@ function registerAttendance(): void {
             class="mx-auto w-full max-w-7xl min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
         >
             <Card
-                class="mx-auto max-w-xl overflow-hidden border-[#3484a5]/20 shadow-lg dark:border-[#3484a5]/40"
+                class="mx-auto max-w-xl gap-0 overflow-hidden border-[#3484a5]/20 py-0 shadow-lg dark:border-[#3484a5]/40"
             >
-                <CardHeader class="bg-[#153542] text-white">
+                <CardHeader class="bg-[#153542] px-5 py-5 text-white sm:px-6">
                     <div class="flex items-center gap-3">
                         <div
-                            class="flex size-11 items-center justify-center rounded-xl bg-white/10"
+                            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10"
                         >
                             <QrCode class="size-6 text-amber-300" />
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <CardTitle class="text-xl"
                                 >Asistencia digital</CardTitle
                             >
-                            <CardDescription class="text-sky-200">
+                            <CardDescription class="break-words text-sky-200">
                                 {{ course.codigo }} · Sesión {{ session }}
                             </CardDescription>
                         </div>
                     </div>
                 </CardHeader>
 
-                <CardContent class="space-y-6 p-6 sm:p-8">
+                <CardContent class="space-y-6 p-5 sm:p-8">
                     <div class="space-y-1 text-center">
                         <p
-                            class="text-xs font-black tracking-wider text-[#3484a5] uppercase dark:text-[#badbe9]"
+                            class="text-xs font-black tracking-wider break-words text-[#3484a5] uppercase dark:text-[#badbe9]"
                         >
                             {{ course.titulo }}
                         </p>
                         <h1
-                            class="text-2xl font-black text-slate-950 dark:text-white"
+                            class="text-xl font-black break-words text-slate-950 sm:text-2xl dark:text-white"
                         >
                             {{ enrollment.nombre_completo }}
                         </h1>
@@ -161,7 +161,7 @@ function registerAttendance(): void {
                             <Button
                                 as-child
                                 variant="outline"
-                                class="text-xs font-bold"
+                                class="min-h-11 text-xs font-bold sm:min-h-10"
                             >
                                 <Link :href="`/cursos/${course.id}`">
                                     <ArrowLeft class="mr-1.5 size-3.5" />
@@ -170,7 +170,7 @@ function registerAttendance(): void {
                             </Button>
                             <Button
                                 as-child
-                                class="bg-[#3484a5] text-xs font-bold text-white hover:bg-[#153542]"
+                                class="min-h-11 bg-[#3484a5] text-xs font-bold text-white hover:bg-[#153542] sm:min-h-10"
                             >
                                 <Link href="/panel">Ir al panel</Link>
                             </Button>
@@ -202,7 +202,7 @@ function registerAttendance(): void {
                     <div
                         class="flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400"
                     >
-                        <Clock3 class="size-3.5" />
+                        <Clock3 class="size-3.5 shrink-0" />
                         <span>Solo se puede registrar una vez por sesión.</span>
                     </div>
                 </CardContent>

@@ -231,7 +231,7 @@ function submit() {
         @submit.prevent="submit"
         class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
     >
-        <div class="space-y-6 lg:col-span-7">
+        <div class="min-w-0 space-y-6 lg:col-span-7">
             <!-- SECCIÓN 1: IDENTIFICACIÓN Y CONVOCATORIA -->
             <Card
                 class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
@@ -242,7 +242,7 @@ function submit() {
                     <div
                         class="flex items-center gap-2 text-xs font-black tracking-wider text-[#3484a5] uppercase dark:text-[#88c0d7]"
                     >
-                        <BookOpen class="size-4 text-[#296d88]" />
+                        <BookOpen class="size-4 shrink-0 text-[#296d88]" />
                         <span>1. Identificación y Convocatoria</span>
                     </div>
                     <CardTitle
@@ -264,19 +264,21 @@ function submit() {
                 <CardContent class="space-y-5 p-5 sm:p-6">
                     <!-- Fila 1: Código Institucional + Estado -->
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="space-y-1.5">
-                            <div class="flex items-center justify-between">
+                        <div class="min-w-0 space-y-1.5">
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-1.5"
+                            >
                                 <Label
                                     for="code"
                                     class="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                 >
                                     <Lock
                                         v-if="isEdit"
-                                        class="size-3.5 text-[#296d88]"
+                                        class="size-3.5 shrink-0 text-[#296d88]"
                                     />
                                     <Sparkles
                                         v-else
-                                        class="size-3.5 text-amber-600"
+                                        class="size-3.5 shrink-0 text-amber-600"
                                     />
                                     <span>{{
                                         isEdit
@@ -288,14 +290,14 @@ function submit() {
                                     v-if="isEdit"
                                     class="flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                                 >
-                                    <Lock class="size-2.5" />
+                                    <Lock class="size-2.5 shrink-0" />
                                     Inmutable
                                 </span>
                                 <span
                                     v-else
                                     class="flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                                 >
-                                    <Lock class="size-2.5" />
+                                    <Lock class="size-2.5 shrink-0" />
                                     Autogenerado Incremental
                                 </span>
                             </div>
@@ -322,8 +324,10 @@ function submit() {
                             </p>
                         </div>
 
-                        <div class="space-y-1.5">
-                            <div class="flex items-center justify-between">
+                        <div class="min-w-0 space-y-1.5">
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-1.5"
+                            >
                                 <Label
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
                                 >
@@ -356,7 +360,7 @@ function submit() {
                                     role="radio"
                                     :aria-checked="form.estado === st.value"
                                     @click="form.estado = st.value"
-                                    class="flex h-10 cursor-pointer items-center justify-between rounded-xl border px-3 text-xs font-bold shadow-2xs transition-all duration-150 select-none focus:ring-2 focus:ring-[#3484a5]/30 focus:outline-hidden"
+                                    class="flex h-10 min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-xl border px-2.5 text-xs font-bold shadow-2xs transition-all duration-150 select-none focus:ring-2 focus:ring-[#3484a5]/30 focus:outline-hidden"
                                     :class="
                                         form.estado === st.value
                                             ? st.activeClass
@@ -364,7 +368,7 @@ function submit() {
                                     "
                                 >
                                     <div
-                                        class="flex items-center gap-2 truncate"
+                                        class="flex min-w-0 items-center gap-1.5 truncate"
                                     >
                                         <span
                                             class="size-2 shrink-0 rounded-full"
@@ -404,9 +408,9 @@ function submit() {
                         class="space-y-4 rounded-2xl border border-sky-200 bg-sky-50/40 p-4 dark:border-sky-900/60 dark:bg-[#153542]/30"
                     >
                         <div
-                            class="flex items-center gap-2 border-b border-sky-200 pb-2.5 text-xs font-black text-sky-950 uppercase dark:border-sky-800 dark:text-sky-200"
+                            class="flex items-start gap-2 border-b border-sky-200 pb-2.5 text-xs font-black text-sky-950 uppercase sm:items-center dark:border-sky-800 dark:text-sky-200"
                         >
-                            <Building2 class="size-4 text-[#3484a5]" />
+                            <Building2 class="size-4 shrink-0 text-[#3484a5]" />
                             <span
                                 >Alineación al Plan de Desarrollo de Personas
                                 (PDP • SERVIR • San Jerónimo)</span
@@ -414,7 +418,7 @@ function submit() {
                         </div>
 
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <Label
                                     for="codigo_pdp"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -435,7 +439,7 @@ function submit() {
                                 </span>
                             </div>
 
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <Label
                                     for="categoria_pdp"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -458,7 +462,7 @@ function submit() {
                         </div>
 
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <Label
                                     for="modality"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -468,7 +472,7 @@ function submit() {
                                 <Select v-model="form.modalidad">
                                     <SelectTrigger
                                         id="modality"
-                                        class="w-full cursor-pointer rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        class="w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                     >
                                         <SelectValue
                                             placeholder="Seleccionar modalidad"
@@ -503,7 +507,7 @@ function submit() {
                                 </span>
                             </div>
 
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <Label
                                     for="tipo_curso"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -513,7 +517,7 @@ function submit() {
                                 <Select v-model="form.tipo_curso">
                                     <SelectTrigger
                                         id="tipo_curso"
-                                        class="w-full cursor-pointer rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        class="w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                     >
                                         <SelectValue
                                             placeholder="Seleccionar tipo"
@@ -544,7 +548,7 @@ function submit() {
                         </div>
 
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <Label
                                     for="presupuesto_asignado"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -568,7 +572,7 @@ function submit() {
                                 </span>
                             </div>
 
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <Label
                                     for="presupuesto_ejecutado"
                                     class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -595,7 +599,7 @@ function submit() {
 
                         <div
                             v-if="form.modalidad !== 'presencial'"
-                            class="space-y-1.5"
+                            class="min-w-0 space-y-1.5"
                         >
                             <Label
                                 for="virtual_url"
@@ -619,7 +623,7 @@ function submit() {
                     </div>
 
                     <!-- Nombre Completo -->
-                    <div class="space-y-1.5">
+                    <div class="min-w-0 space-y-1.5">
                         <Label
                             for="title"
                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -646,12 +650,14 @@ function submit() {
 
                     <!-- Entidad Responsable + Ponente -->
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="institution"
                                 class="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
-                                <Building2 class="size-3.5 text-[#296d88]" />
+                                <Building2
+                                    class="size-3.5 shrink-0 text-[#296d88]"
+                                />
                                 <span>Entidad u Organización Responsable</span>
                             </Label>
                             <Input
@@ -668,20 +674,20 @@ function submit() {
                             </span>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="docente_id"
                                 class="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <GraduationCap
-                                    class="size-3.5 text-[#296d88]"
+                                    class="size-3.5 shrink-0 text-[#296d88]"
                                 />
                                 <span>Usuario Docente Responsable</span>
                             </Label>
                             <Select v-if="isAdmin" v-model="docenteSelectValue">
                                 <SelectTrigger
                                     id="docente_id"
-                                    class="w-full cursor-pointer rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    class="w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] data-[size=default]:h-10 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
                                     <SelectValue
                                         placeholder="Seleccionar usuario docente..."
@@ -713,9 +719,11 @@ function submit() {
                             <div
                                 v-else
                                 id="docente_id"
-                                class="flex h-10 items-center rounded-lg border border-slate-200 bg-slate-100/90 px-3 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+                                class="flex h-10 min-w-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100/90 px-3 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
                             >
-                                {{ assignedDocenteLabel }}
+                                <span class="min-w-0 truncate">{{
+                                    assignedDocenteLabel
+                                }}</span>
                             </div>
                             <span
                                 v-if="form.errors.docente_id"
@@ -725,13 +733,13 @@ function submit() {
                             </span>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="nombre_docente"
                                 class="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <GraduationCap
-                                    class="size-3.5 text-[#296d88]"
+                                    class="size-3.5 shrink-0 text-[#296d88]"
                                 />
                                 <span
                                     >Ponente / Docente a Cargo
@@ -758,7 +766,7 @@ function submit() {
                     </div>
 
                     <!-- Descripción -->
-                    <div class="space-y-1.5">
+                    <div class="min-w-0 space-y-1.5">
                         <div class="flex items-center justify-between">
                             <Label
                                 for="description"
@@ -788,7 +796,7 @@ function submit() {
             </Card>
         </div>
 
-        <div class="space-y-6 lg:col-span-5">
+        <div class="min-w-0 space-y-6 lg:col-span-5">
             <!-- SECCIÓN 2: PLANIFICACIÓN, AFORO Y ACREDITACIÓN -->
             <Card
                 class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
@@ -799,7 +807,7 @@ function submit() {
                     <div
                         class="flex items-center gap-2 text-xs font-black tracking-wider text-[#3484a5] uppercase dark:text-[#88c0d7]"
                     >
-                        <Calendar class="size-4 text-[#296d88]" />
+                        <Calendar class="size-4 shrink-0 text-[#296d88]" />
                         <span>2. Cronograma, Aforo y Acreditación</span>
                     </div>
                     <CardTitle
@@ -816,8 +824,10 @@ function submit() {
                 </CardHeader>
 
                 <CardContent class="space-y-5 p-5 sm:p-6">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div class="space-y-1.5">
+                    <div
+                        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
+                    >
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="fecha_inicio"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -842,7 +852,7 @@ function submit() {
                             </span>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="fecha_fin"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -867,13 +877,13 @@ function submit() {
                             </span>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="hours"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <Clock
-                                    class="size-3.5 text-amber-700 dark:text-amber-400"
+                                    class="size-3.5 shrink-0 text-amber-700 dark:text-amber-400"
                                 />
                                 <span>Horas Lectivas</span>
                                 <span class="text-[#22596f] dark:text-sky-400"
@@ -897,12 +907,14 @@ function submit() {
                             </span>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="capacity"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
-                                <Users class="size-3.5 text-[#296d88]" />
+                                <Users
+                                    class="size-3.5 shrink-0 text-[#296d88]"
+                                />
                                 <span>Aforo / Vacantes</span>
                                 <span class="text-[#22596f] dark:text-sky-400"
                                     >*</span
@@ -940,14 +952,16 @@ function submit() {
                     </div>
 
                     <div
-                        class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-3 sm:grid-cols-2 dark:border-slate-800"
+                        class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 dark:border-slate-800"
                     >
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="total_sesiones"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
-                                <BookOpen class="size-3.5 text-[#296d88]" />
+                                <BookOpen
+                                    class="size-3.5 shrink-0 text-[#296d88]"
+                                />
                                 <span>N° Sesiones Programadas</span>
                                 <span class="text-[#22596f] dark:text-sky-400"
                                     >*</span
@@ -977,13 +991,13 @@ function submit() {
                             </span>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div class="min-w-0 space-y-1.5">
                             <Label
                                 for="porcentaje_asistencia_minima"
                                 class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
                             >
                                 <CheckCircle2
-                                    class="size-3.5 text-emerald-700 dark:text-emerald-400"
+                                    class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                                 />
                                 <span>Asistencia Mínima Exigida (%)</span>
                                 <span class="text-[#22596f] dark:text-sky-400"
@@ -1038,10 +1052,10 @@ function submit() {
 
             <!-- BARRA DE ACCIÓN Y GUARDADO -->
             <div
-                class="flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row dark:border-slate-800 dark:bg-slate-900"
+                class="flex flex-col items-stretch justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center lg:flex-col lg:items-stretch dark:border-slate-800 dark:bg-slate-900"
             >
                 <div
-                    class="text-xs font-medium text-slate-600 dark:text-slate-400"
+                    class="min-w-0 text-xs font-medium break-words text-slate-600 dark:text-slate-400"
                 >
                     <template v-if="isEdit && course">
                         Capacitación oficial
@@ -1061,20 +1075,20 @@ function submit() {
                 </div>
 
                 <div
-                    class="flex w-full items-center justify-end gap-3 sm:w-auto"
+                    class="flex w-full flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-end sm:w-auto lg:w-full"
                 >
                     <Button
                         as-child
                         variant="ghost"
                         size="sm"
-                        class="cursor-pointer text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-[#3484a5] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
+                        class="min-h-10 w-full cursor-pointer text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-[#3484a5] min-[400px]:w-auto dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                     >
                         <Link :href="cancelHref">Cancelar</Link>
                     </Button>
                     <Button
                         type="submit"
                         :disabled="form.processing || isDateOrderInvalid"
-                        class="h-10 cursor-pointer bg-[#3484a5] px-6 text-xs font-bold text-white shadow-xs hover:bg-[#153542]"
+                        class="min-h-10 w-full cursor-pointer bg-[#3484a5] px-4 text-xs font-bold text-white shadow-xs hover:bg-[#153542] min-[400px]:w-auto sm:px-5"
                     >
                         <Spinner v-if="form.processing" class="mr-2 size-4" />
                         <Check v-else class="mr-2 size-4" />

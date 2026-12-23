@@ -436,13 +436,13 @@ function closeModal() {
         <DialogContent :class="MODAL_TEMA.dialogoInscripcion">
             <!-- Header Superior del Modal (FIJO / PINNED) -->
             <div
-                class="shrink-0 border-b border-slate-200 bg-white p-5 pr-12 sm:px-7 sm:py-5 dark:border-slate-800 dark:bg-slate-950"
+                class="shrink-0 border-b border-slate-200 bg-white p-4 pr-11 sm:px-7 sm:py-5 dark:border-slate-800 dark:bg-slate-950"
             >
-                <DialogHeader class="space-y-1.5 text-left">
+                <DialogHeader class="min-w-0 space-y-1.5 text-left">
                     <div
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
-                        <div class="flex items-center gap-2">
+                        <div class="flex min-w-0 flex-wrap items-center gap-2">
                             <span
                                 class="rounded border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-xs font-black text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                             >
@@ -450,24 +450,26 @@ function closeModal() {
                             </span>
                             <span
                                 v-if="course?.institucion"
-                                class="rounded border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542]/60 dark:text-sky-200"
+                                class="max-w-full rounded border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-bold break-words text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542]/60 dark:text-sky-200"
                             >
                                 {{ course.institucion }}
                             </span>
                         </div>
 
                         <div
-                            class="flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-black text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542] dark:text-[#badbe9]"
+                            class="flex max-w-full items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-black text-[#3484a5] sm:rounded-full dark:border-[#296d88] dark:bg-[#153542] dark:text-[#badbe9]"
                         >
-                            <ShieldCheck class="size-4 text-[#296d88]" />
-                            <span
+                            <ShieldCheck
+                                class="size-4 shrink-0 text-[#296d88]"
+                            />
+                            <span class="min-w-0 break-words"
                                 >Inscripción Oficial con Validación RENIEC</span
                             >
                         </div>
                     </div>
 
                     <DialogTitle
-                        class="pt-1 text-xl leading-snug font-black text-slate-950 sm:text-2xl dark:text-white"
+                        class="pt-1 text-lg leading-snug font-black break-words text-slate-950 sm:text-2xl dark:text-white"
                     >
                         Ficha de Inscripción: {{ course?.titulo }}
                     </DialogTitle>
@@ -482,7 +484,7 @@ function closeModal() {
 
             <!-- Contenedor Scrollable Interno con scrollbar redondeado y limpio -->
             <div
-                class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7"
+                class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7"
             >
                 <!-- Success State -->
                 <div v-if="submitSuccess" class="space-y-6 py-6 text-center">
@@ -571,6 +573,16 @@ function closeModal() {
                                 cada clase y descargar tu diploma digital.</span
                             >
                         </div>
+                        <div
+                            class="flex items-center gap-2 pt-1 text-xs font-medium text-slate-600 dark:text-slate-300"
+                        >
+                            <Mail class="size-4 shrink-0 text-[#3484a5]" />
+                            <span
+                                >Enviamos el comprobante con los datos de tu
+                                inscripción y tu código de credencial a tu
+                                correo electrónico.</span
+                            >
+                        </div>
                     </div>
 
                     <div class="pt-2">
@@ -591,11 +603,11 @@ function closeModal() {
                 >
                     <!-- Grilla Principal: Izquierda (Resumen) + Derecha (Formulario) -->
                     <div
-                        class="grid grid-cols-1 items-start gap-6 md:grid-cols-12"
+                        class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
                     >
                         <!-- Columna Izquierda (5 cols): Resumen del Programa -->
                         <div
-                            class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 md:col-span-5 dark:border-slate-800 dark:bg-slate-900/60"
+                            class="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900/60"
                         >
                             <div
                                 class="flex items-center gap-1.5 border-b pb-2 text-xs font-black tracking-wider text-[#3484a5] uppercase dark:text-[#88c0d7]"
@@ -732,7 +744,7 @@ function closeModal() {
                         </div>
 
                         <!-- Columna Derecha (7 cols): Formulario de Matrícula y Validación -->
-                        <div class="space-y-5 md:col-span-7">
+                        <div class="min-w-0 space-y-5 lg:col-span-7">
                             <!-- Paso 1: Verificación de DNI con RENIEC -->
                             <div
                                 class="space-y-2.5 rounded-xl border border-sky-200/90 bg-sky-50/40 p-4 dark:border-[#3484a5]/60 dark:bg-[#153542]/20"
@@ -882,7 +894,9 @@ function closeModal() {
                                         <div
                                             class="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-[#3484a5] dark:text-[#badbe9]"
                                         >
-                                            <ShieldCheck class="size-3.5" />
+                                            <ShieldCheck
+                                                class="size-3.5 shrink-0"
+                                            />
                                             <span
                                                 >Identidad verificada
                                                 exitosamente en la base de datos
@@ -898,7 +912,7 @@ function closeModal() {
                                 class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <div
-                                    class="flex items-center justify-between border-b pb-2"
+                                    class="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2"
                                 >
                                     <div
                                         class="flex items-center gap-1.5 text-xs font-black text-slate-950 dark:text-white"
@@ -936,10 +950,12 @@ function closeModal() {
                                 <div
                                     class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="nombres"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 >Nombres Completos
@@ -989,10 +1005,10 @@ function closeModal() {
                                         </div>
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="paterno"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 >Apellido Paterno
@@ -1037,10 +1053,10 @@ function closeModal() {
                                         </div>
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="materno"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span>Apellido Materno</span>
                                             <span
@@ -1095,10 +1111,12 @@ function closeModal() {
                                 <div
                                     class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="email"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 class="flex items-center gap-1"
@@ -1139,7 +1157,9 @@ function closeModal() {
                                         </span>
                                     </div>
 
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="phone"
                                             class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -1197,10 +1217,12 @@ function closeModal() {
                                 <div
                                     class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="org_unit"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 >Unidad Orgánica / Área
@@ -1215,7 +1237,7 @@ function closeModal() {
                                         <Select v-model="organizationalUnit">
                                             <SelectTrigger
                                                 id="org_unit"
-                                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                                class="w-full min-w-0 cursor-pointer overflow-hidden rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
                                                 <SelectValue
                                                     placeholder="Seleccionar..."
@@ -1234,7 +1256,7 @@ function closeModal() {
                                         </Select>
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="pos"
                                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -1250,7 +1272,7 @@ function closeModal() {
                                         />
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="regime"
                                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -1260,7 +1282,7 @@ function closeModal() {
                                         <Select v-model="employmentRegime">
                                             <SelectTrigger
                                                 id="regime"
-                                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                                class="w-full min-w-0 cursor-pointer overflow-hidden rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
                                                 <SelectValue
                                                     placeholder="Seleccionar..."
@@ -1345,16 +1367,19 @@ function closeModal() {
                                     type="submit"
                                     size="default"
                                     :class="[
-                                        'h-10 w-full cursor-pointer px-6 text-xs font-black shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto',
+                                        'h-auto min-h-10 w-full cursor-pointer px-4 py-2.5 text-center text-xs font-black whitespace-normal shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6',
                                         BOTONES_TEMA.primario,
                                     ]"
                                     :disabled="!canSubmit || isSubmitting"
                                 >
                                     <Loader2
                                         v-if="isSubmitting"
-                                        class="mr-2 size-4 animate-spin"
+                                        class="mr-2 size-4 shrink-0 animate-spin"
                                     />
-                                    <CheckCircle2 v-else class="mr-2 size-4" />
+                                    <CheckCircle2
+                                        v-else
+                                        class="mr-2 size-4 shrink-0"
+                                    />
                                     Confirmar Inscripción Oficial
                                 </Button>
                             </div>

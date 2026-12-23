@@ -276,11 +276,11 @@ defineExpose({ refresh });
         <div
             class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900/80"
         >
-            <div>
+            <div class="min-w-0">
                 <h3
                     class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"
                 >
-                    <Users class="size-4 text-[#3484a5]" />
+                    <Users class="size-4 shrink-0 text-[#3484a5]" />
                     Lista en vivo · Sesión {{ session }}
                 </h3>
                 <p class="mt-0.5 text-[11px] text-slate-500">
@@ -301,11 +301,13 @@ defineExpose({ refresh });
                     </template>
                 </p>
             </div>
-            <div class="flex shrink-0 items-center gap-2">
+            <div
+                class="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto"
+            >
                 <Button
                     size="sm"
                     variant="outline"
-                    class="min-h-10 text-xs font-bold sm:min-h-8"
+                    class="min-h-10 flex-1 text-xs font-bold sm:flex-initial lg:min-h-9"
                     :disabled="isLoading"
                     @click="refresh(true)"
                 >
@@ -322,7 +324,7 @@ defineExpose({ refresh });
                     size="sm"
                     :class="[
                         BOTONES_TEMA.primario,
-                        'min-h-10 text-xs font-black sm:min-h-8',
+                        'min-h-10 flex-1 text-xs font-black sm:flex-initial lg:min-h-9',
                     ]"
                     :disabled="!roster || roster.acta_cerrada"
                     @click="isCloseDialogOpen = true"
@@ -347,7 +349,7 @@ defineExpose({ refresh });
                     :key="f.key"
                     type="button"
                     :class="[
-                        'rounded-full border px-2.5 py-1 text-[11px] font-black transition-colors',
+                        'inline-flex min-h-9 items-center rounded-full border px-2.5 py-1 text-[11px] font-black transition-colors lg:min-h-8',
                         filter === f.key
                             ? 'border-[#3484a5] bg-[#3484a5] text-white'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-[#3484a5]/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -366,7 +368,7 @@ defineExpose({ refresh });
                     v-model="search"
                     type="text"
                     placeholder="Buscar por DNI o nombre..."
-                    class="h-8 pl-9 text-xs"
+                    class="h-10 pl-9 text-base sm:h-9 sm:text-xs md:text-xs"
                 />
             </div>
 
@@ -377,114 +379,227 @@ defineExpose({ refresh });
                 <Loader2 class="size-6 animate-spin text-[#3484a5]" />
             </div>
 
-            <div v-else class="w-full overflow-x-auto">
-                <table class="w-full border-collapse text-left text-xs">
-                    <thead>
-                        <tr
-                            class="border-b bg-slate-100/90 text-[10px] font-black tracking-wider text-slate-700 uppercase dark:bg-slate-900 dark:text-slate-300"
-                        >
-                            <th class="px-2.5 py-2">DNI</th>
-                            <th class="px-2.5 py-2">Participante</th>
-                            <th class="px-2.5 py-2">Estado</th>
-                            <th class="px-2.5 py-2">Hora de marcación</th>
-                            <th class="px-2.5 py-2">Ingreso</th>
-                            <th class="px-2.5 py-2">Salida</th>
-                            <th class="px-2.5 py-2 text-right">Min.</th>
-                            <th v-if="canManage" class="px-2.5 py-2"></th>
-                        </tr>
-                    </thead>
-                    <tbody
-                        class="divide-y divide-slate-100 dark:divide-slate-800"
+            <template v-else>
+                <!-- Lista móvil en tarjetas -->
+                <div
+                    class="divide-y divide-slate-100 md:hidden dark:divide-slate-800"
+                >
+                    <div
+                        v-if="visibleParticipants.length === 0"
+                        class="py-4 text-center text-xs text-slate-500"
                     >
-                        <tr v-if="visibleParticipants.length === 0">
-                            <td
-                                :colspan="canManage ? 8 : 7"
-                                class="px-2.5 py-4 text-center text-slate-500"
+                        No hay participantes en esta vista.
+                    </div>
+                    <div
+                        v-for="p in visibleParticipants"
+                        :key="`mobile-${p.id}`"
+                        class="space-y-2.5 py-3 text-xs"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p
+                                    class="font-bold break-words text-slate-900 dark:text-white"
+                                >
+                                    {{ p.nombre_completo }}
+                                </p>
+                                <p class="font-mono text-[11px] text-slate-500">
+                                    DNI: {{ p.dni }}
+                                </p>
+                            </div>
+                            <span
+                                :class="[
+                                    'inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-black whitespace-nowrap',
+                                    CLASES_ESTADO_PADRON[p.situacion],
+                                ]"
                             >
-                                No hay participantes en esta vista.
-                            </td>
-                        </tr>
-                        <tr
-                            v-for="p in visibleParticipants"
-                            :key="p.id"
-                            class="hover:bg-sky-50/40 dark:hover:bg-slate-800/40"
+                                {{ ETIQUETAS_ESTADO_PADRON[p.situacion] }}
+                            </span>
+                        </div>
+
+                        <div
+                            class="grid grid-cols-3 gap-1.5 rounded-lg bg-slate-50 p-2 text-[11px] dark:bg-slate-900/70"
                         >
-                            <td class="px-2.5 py-2 font-mono font-bold">
-                                {{ p.dni }}
-                            </td>
-                            <td
-                                class="px-2.5 py-2 font-bold text-slate-900 dark:text-white"
-                            >
-                                {{ p.nombre_completo }}
+                            <div class="min-w-0">
                                 <span
-                                    v-if="p.justificacion"
-                                    class="mt-0.5 block text-[10px] font-medium text-slate-500"
-                                    :title="p.justificacion"
+                                    class="block text-[10px] font-bold text-slate-500 uppercase"
+                                    >Ingreso</span
                                 >
-                                    Justificada:
-                                    {{ p.justificacion }}
-                                </span>
-                            </td>
-                            <td class="px-2.5 py-2">
-                                <span
-                                    :class="[
-                                        'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-black whitespace-nowrap',
-                                        CLASES_ESTADO_PADRON[p.situacion],
-                                    ]"
-                                >
-                                    {{ ETIQUETAS_ESTADO_PADRON[p.situacion] }}
-                                </span>
-                            </td>
-                            <td class="px-2.5 py-2 font-mono whitespace-nowrap">
-                                {{
-                                    formatearHoraLima(
-                                        p.registrado_en ?? p.entrada_en,
-                                    )
-                                }}
-                                <span
-                                    v-if="p.metodo"
-                                    class="ml-1 text-[10px] text-slate-500"
-                                    >({{ originLabel(p.metodo) }})</span
-                                >
-                            </td>
-                            <td class="px-2.5 py-2 font-mono whitespace-nowrap">
-                                {{ formatearHoraLima(p.entrada_en) }}
+                                <span class="block font-mono font-bold">{{
+                                    formatearHoraLima(p.entrada_en)
+                                }}</span>
                                 <span
                                     v-if="p.origen_entrada"
-                                    class="ml-1 text-[10px] text-slate-500"
+                                    class="block truncate text-[10px] leading-tight text-slate-500"
                                     >{{ originLabel(p.origen_entrada) }}</span
                                 >
-                            </td>
-                            <td class="px-2.5 py-2 font-mono whitespace-nowrap">
-                                {{ formatearHoraLima(p.salida_en) }}
+                            </div>
+                            <div class="min-w-0">
+                                <span
+                                    class="block text-[10px] font-bold text-slate-500 uppercase"
+                                    >Salida</span
+                                >
+                                <span class="block font-mono font-bold">{{
+                                    formatearHoraLima(p.salida_en)
+                                }}</span>
                                 <span
                                     v-if="p.origen_salida"
-                                    class="ml-1 text-[10px] text-slate-500"
+                                    class="block truncate text-[10px] leading-tight text-slate-500"
                                     >{{ originLabel(p.origen_salida) }}</span
                                 >
-                            </td>
-                            <td class="px-2.5 py-2 text-right font-mono">
-                                {{ p.minutos_presente ?? '—' }}
-                            </td>
-                            <td
-                                v-if="canManage"
-                                class="px-2.5 py-2 text-right whitespace-nowrap"
-                            >
-                                <Button
-                                    v-if="p.situacion === 'sin_salida'"
-                                    size="sm"
-                                    variant="outline"
-                                    class="min-h-10 border-amber-300 bg-amber-50/70 px-2.5 text-[11px] font-bold text-amber-950 sm:min-h-8 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
-                                    :disabled="roster?.acta_cerrada"
-                                    @click="openJustify(p)"
+                            </div>
+                            <div class="min-w-0 text-right">
+                                <span
+                                    class="block text-[10px] font-bold text-slate-500 uppercase"
+                                    >Min.</span
                                 >
-                                    Justificar
-                                </Button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                                <span class="block font-mono font-bold">{{
+                                    p.minutos_presente ?? '—'
+                                }}</span>
+                            </div>
+                        </div>
+
+                        <p
+                            v-if="p.justificacion"
+                            class="text-[11px] font-medium break-words text-slate-500"
+                        >
+                            Justificada: {{ p.justificacion }}
+                        </p>
+
+                        <Button
+                            v-if="canManage && p.situacion === 'sin_salida'"
+                            size="sm"
+                            variant="outline"
+                            class="min-h-10 w-full border-amber-300 bg-amber-50/70 px-2.5 text-[11px] font-bold text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                            :disabled="roster?.acta_cerrada"
+                            @click="openJustify(p)"
+                        >
+                            Justificar
+                        </Button>
+                    </div>
+                </div>
+
+                <!-- Tabla de escritorio -->
+                <div class="hidden w-full overflow-x-auto md:block">
+                    <table class="w-full border-collapse text-left text-xs">
+                        <thead>
+                            <tr
+                                class="border-b bg-slate-100/90 text-[10px] font-black tracking-wider text-slate-700 uppercase dark:bg-slate-900 dark:text-slate-300"
+                            >
+                                <th class="px-2.5 py-2">DNI</th>
+                                <th class="px-2.5 py-2">Participante</th>
+                                <th class="px-2.5 py-2">Estado</th>
+                                <th class="px-2.5 py-2">Hora de marcación</th>
+                                <th class="px-2.5 py-2">Ingreso</th>
+                                <th class="px-2.5 py-2">Salida</th>
+                                <th class="px-2.5 py-2 text-right">Min.</th>
+                                <th v-if="canManage" class="px-2.5 py-2"></th>
+                            </tr>
+                        </thead>
+                        <tbody
+                            class="divide-y divide-slate-100 dark:divide-slate-800"
+                        >
+                            <tr v-if="visibleParticipants.length === 0">
+                                <td
+                                    :colspan="canManage ? 8 : 7"
+                                    class="px-2.5 py-4 text-center text-slate-500"
+                                >
+                                    No hay participantes en esta vista.
+                                </td>
+                            </tr>
+                            <tr
+                                v-for="p in visibleParticipants"
+                                :key="p.id"
+                                class="hover:bg-sky-50/40 dark:hover:bg-slate-800/40"
+                            >
+                                <td class="px-2.5 py-2 font-mono font-bold">
+                                    {{ p.dni }}
+                                </td>
+                                <td
+                                    class="px-2.5 py-2 font-bold text-slate-900 dark:text-white"
+                                >
+                                    {{ p.nombre_completo }}
+                                    <span
+                                        v-if="p.justificacion"
+                                        class="mt-0.5 block text-[10px] font-medium text-slate-500"
+                                        :title="p.justificacion"
+                                    >
+                                        Justificada:
+                                        {{ p.justificacion }}
+                                    </span>
+                                </td>
+                                <td class="px-2.5 py-2">
+                                    <span
+                                        :class="[
+                                            'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-black whitespace-nowrap',
+                                            CLASES_ESTADO_PADRON[p.situacion],
+                                        ]"
+                                    >
+                                        {{
+                                            ETIQUETAS_ESTADO_PADRON[p.situacion]
+                                        }}
+                                    </span>
+                                </td>
+                                <td
+                                    class="px-2.5 py-2 font-mono whitespace-nowrap"
+                                >
+                                    {{
+                                        formatearHoraLima(
+                                            p.registrado_en ?? p.entrada_en,
+                                        )
+                                    }}
+                                    <span
+                                        v-if="p.metodo"
+                                        class="block font-sans text-[10px] leading-tight text-slate-500"
+                                        >({{ originLabel(p.metodo) }})</span
+                                    >
+                                </td>
+                                <td
+                                    class="px-2.5 py-2 font-mono whitespace-nowrap"
+                                >
+                                    {{ formatearHoraLima(p.entrada_en) }}
+                                    <span
+                                        v-if="p.origen_entrada"
+                                        class="block font-sans text-[10px] leading-tight text-slate-500"
+                                        >{{
+                                            originLabel(p.origen_entrada)
+                                        }}</span
+                                    >
+                                </td>
+                                <td
+                                    class="px-2.5 py-2 font-mono whitespace-nowrap"
+                                >
+                                    {{ formatearHoraLima(p.salida_en) }}
+                                    <span
+                                        v-if="p.origen_salida"
+                                        class="block font-sans text-[10px] leading-tight text-slate-500"
+                                        >{{
+                                            originLabel(p.origen_salida)
+                                        }}</span
+                                    >
+                                </td>
+                                <td class="px-2.5 py-2 text-right font-mono">
+                                    {{ p.minutos_presente ?? '—' }}
+                                </td>
+                                <td
+                                    v-if="canManage"
+                                    class="px-2.5 py-2 text-right whitespace-nowrap"
+                                >
+                                    <Button
+                                        v-if="p.situacion === 'sin_salida'"
+                                        size="sm"
+                                        variant="outline"
+                                        class="min-h-10 border-amber-300 bg-amber-50/70 px-2.5 text-[11px] font-bold text-amber-950 sm:min-h-8 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+                                        :disabled="roster?.acta_cerrada"
+                                        @click="openJustify(p)"
+                                    >
+                                        Justificar
+                                    </Button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
 
             <div
                 v-if="roster && roster.no_inscritos.length > 0"
@@ -493,7 +608,7 @@ defineExpose({ refresh });
                 <h4
                     class="mb-2 flex items-center gap-1.5 text-xs font-black text-amber-900 dark:text-amber-300"
                 >
-                    <UserX class="size-3.5" />
+                    <UserX class="size-3.5 shrink-0" />
                     No inscritos ({{ roster.no_inscritos.length }}) · para que
                     RR.HH. decida
                 </h4>
@@ -505,7 +620,9 @@ defineExpose({ refresh });
                         :key="scan.id"
                         class="flex flex-wrap items-center gap-x-2"
                     >
-                        <span class="font-mono font-black">{{ scan.dni }}</span>
+                        <span class="font-mono font-black break-all">{{
+                            scan.dni
+                        }}</span>
                         <span>· {{ scan.tipo }}</span>
                         <span
                             >· {{ formatearHoraLima(scan.escaneado_en) }}</span
@@ -526,10 +643,10 @@ defineExpose({ refresh });
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle class="flex items-center gap-2">
-                        <DoorClosed class="size-4 text-[#3484a5]" />
+                        <DoorClosed class="size-4 shrink-0 text-[#3484a5]" />
                         Cerrar la sesión {{ session }}
                     </DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription class="break-words">
                         Quien solo tenga marca de ingreso quedará «Sin salida» y
                         no sumará horas, salvo que luego se justifique con
                         motivo.
@@ -538,13 +655,14 @@ defineExpose({ refresh });
                 <DialogFooter class="gap-2">
                     <Button
                         variant="outline"
+                        class="min-h-10 sm:min-h-9"
                         :disabled="isClosing"
                         @click="isCloseDialogOpen = false"
                     >
                         Cancelar
                     </Button>
                     <Button
-                        :class="BOTONES_TEMA.primario"
+                        :class="[BOTONES_TEMA.primario, 'min-h-10 sm:min-h-9']"
                         :disabled="isClosing"
                         @click="closeSession"
                     >
@@ -566,10 +684,10 @@ defineExpose({ refresh });
             <DialogContent class="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle class="flex items-center gap-2">
-                        <ShieldAlert class="size-4 text-[#3484a5]" />
+                        <ShieldAlert class="size-4 shrink-0 text-[#3484a5]" />
                         Justificar sesión sin salida
                     </DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription class="break-words">
                         {{ justifyTarget?.nombre_completo }} · DNI
                         {{ justifyTarget?.dni }}. El motivo queda en la bitácora
                         con su usuario y la hora.
@@ -602,6 +720,7 @@ defineExpose({ refresh });
                         <Button
                             type="button"
                             variant="outline"
+                            class="min-h-10 sm:min-h-9"
                             :disabled="isJustifying"
                             @click="justifyTarget = null"
                         >
@@ -609,7 +728,10 @@ defineExpose({ refresh });
                         </Button>
                         <Button
                             type="submit"
-                            :class="BOTONES_TEMA.primario"
+                            :class="[
+                                BOTONES_TEMA.primario,
+                                'min-h-10 sm:min-h-9',
+                            ]"
                             :disabled="
                                 isJustifying || justifyReason.trim().length < 5
                             "

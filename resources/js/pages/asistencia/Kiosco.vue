@@ -537,14 +537,14 @@ onUnmounted(() => {
         >
             <!-- Encabezado -->
             <div
-                class="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-[#0b1e27] via-[#153542] to-[#296d88] p-5 text-white shadow-md sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 rounded-2xl bg-gradient-to-br from-[#0b1e27] via-[#153542] to-[#296d88] p-5 text-white shadow-md lg:flex-row lg:items-center lg:justify-between"
             >
-                <div class="space-y-1">
+                <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <div
                             class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-black tracking-wider text-amber-300 uppercase"
                         >
-                            <Clock class="size-3.5" />
+                            <Clock class="size-3.5 shrink-0" />
                             {{ currentTime }}
                         </div>
                         <!-- Estado de sincronización (SC-55) -->
@@ -559,33 +559,35 @@ onUnmounted(() => {
                         >
                             <CloudOff
                                 v-if="badge.estado === 'sin_conexion'"
-                                class="size-3.5"
+                                class="size-3.5 shrink-0"
                             />
                             <Loader2
                                 v-else-if="badge.estado === 'sincronizando'"
-                                class="size-3.5 animate-spin"
+                                class="size-3.5 shrink-0 animate-spin"
                             />
                             <CloudUpload
                                 v-else-if="badge.estado === 'pendiente'"
-                                class="size-3.5"
+                                class="size-3.5 shrink-0"
                             />
-                            <CloudCheck v-else class="size-3.5" />
+                            <CloudCheck v-else class="size-3.5 shrink-0" />
                             {{ badge.etiqueta }}
                         </div>
                     </div>
-                    <h1 class="text-xl font-black tracking-tight sm:text-2xl">
+                    <h1
+                        class="text-xl font-black tracking-tight break-words sm:text-2xl"
+                    >
                         Control de ingreso y salida · Sesión {{ session }}
                     </h1>
-                    <p class="text-xs text-sky-200">
+                    <p class="text-xs break-words text-sky-200">
                         {{ course.titulo }} ({{ course.codigo }})
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
                     <Button
                         as-child
                         size="sm"
                         variant="outline"
-                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:min-h-8 dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20"
+                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white lg:min-h-9 dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20"
                     >
                         <Link :href="`/cursos/${course.id}`">
                             <ArrowLeft class="mr-1.5 size-3.5" />
@@ -595,7 +597,7 @@ onUnmounted(() => {
                     <Button
                         size="sm"
                         variant="outline"
-                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white sm:min-h-8 dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20"
+                        class="min-h-10 border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white lg:min-h-9 dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20"
                         @click="toggleFullscreen"
                     >
                         <Maximize2 class="mr-1.5 size-3.5" />
@@ -635,8 +637,8 @@ onUnmounted(() => {
                     :variant="n === session ? 'default' : 'outline'"
                     :class="
                         n === session
-                            ? 'min-h-10 bg-[#3484a5] px-3 text-xs font-black text-white sm:min-h-8'
-                            : 'min-h-10 px-3 text-xs font-bold sm:min-h-8'
+                            ? 'min-h-10 min-w-11 bg-[#3484a5] px-3 text-xs font-black text-white'
+                            : 'min-h-10 min-w-11 px-3 text-xs font-bold'
                     "
                     @click="goToSession(n)"
                 >
@@ -710,7 +712,7 @@ onUnmounted(() => {
                                 : 'DNI de 8 dígitos'
                         "
                         :disabled="course.acta_cerrada"
-                        class="h-14 flex-1 text-center font-mono text-lg font-black tracking-[0.16em] placeholder:font-sans placeholder:text-sm placeholder:font-medium placeholder:tracking-normal sm:text-2xl sm:tracking-[0.3em] sm:placeholder:text-base"
+                        class="h-14 min-h-14 w-full text-center font-mono text-lg font-black tracking-[0.16em] placeholder:font-sans placeholder:text-xs placeholder:font-medium placeholder:tracking-normal sm:flex-1 sm:text-2xl sm:tracking-[0.3em] sm:placeholder:text-base md:text-2xl"
                     />
                     <Button
                         type="submit"
@@ -730,14 +732,14 @@ onUnmounted(() => {
                 </div>
 
                 <div
-                    class="flex flex-col gap-2 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between dark:text-slate-400"
+                    class="flex flex-col gap-2 text-xs text-slate-600 lg:flex-row lg:items-center lg:justify-between dark:text-slate-400"
                 >
                     <label
-                        class="inline-flex cursor-pointer items-center gap-2"
+                        class="inline-flex min-h-9 cursor-pointer items-center gap-2"
                     >
                         <input
                             type="checkbox"
-                            class="size-4 accent-[#3484a5]"
+                            class="size-4 shrink-0 accent-[#3484a5]"
                             :checked="origin === 'manual'"
                             @change="
                                 origin = ($event.target as HTMLInputElement)
@@ -785,7 +787,7 @@ onUnmounted(() => {
                     <button
                         v-else
                         type="button"
-                        class="ml-auto underline underline-offset-2 hover:text-sky-700 dark:hover:text-sky-300"
+                        class="ml-auto inline-flex min-h-9 items-center px-2 underline underline-offset-2 hover:text-sky-700 dark:hover:text-sky-300"
                         @click="syncNow"
                     >
                         Enviar ahora
@@ -846,7 +848,7 @@ onUnmounted(() => {
                     </h2>
                     <button
                         type="button"
-                        class="text-xs font-bold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
+                        class="inline-flex min-h-9 items-center px-2 text-xs font-bold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
                         @click="dismissAllRejected"
                     >
                         Descartar todas
@@ -866,8 +868,8 @@ onUnmounted(() => {
                         class="flex items-start gap-3 py-2 text-xs"
                     >
                         <div class="min-w-0 flex-1 space-y-0.5">
-                            <p class="font-bold">
-                                <span class="font-mono"
+                            <p class="font-bold break-words">
+                                <span class="font-mono break-all"
                                     >DNI
                                     {{ item.dni ?? item.identificador }}</span
                                 >
@@ -879,7 +881,7 @@ onUnmounted(() => {
                                 }}
                                 · {{ formatearHoraLima(item.capturado_en) }}
                             </p>
-                            <p>
+                            <p class="break-words">
                                 <span class="font-black"
                                     >{{
                                         REJECTED_REASON_LABELS[
@@ -892,7 +894,7 @@ onUnmounted(() => {
                         </div>
                         <button
                             type="button"
-                            class="rounded-md p-1 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                            class="inline-flex size-10 shrink-0 items-center justify-center rounded-md p-1 hover:bg-amber-100 dark:hover:bg-amber-900/50"
                             :aria-label="`Descartar la marcación del DNI ${item.dni ?? item.identificador}`"
                             @click="dismissRejected(item.uuid_cliente)"
                         >
@@ -931,11 +933,13 @@ onUnmounted(() => {
                 <div class="min-w-0 space-y-1">
                     <p
                         v-if="lastResult.participante"
-                        class="text-2xl font-black tracking-tight"
+                        class="text-lg font-black tracking-tight break-words sm:text-2xl"
                     >
                         {{ lastResult.participante.nombre_completo }}
                     </p>
-                    <p class="text-sm font-bold">{{ lastResult.mensaje }}</p>
+                    <p class="text-sm font-bold break-words">
+                        {{ lastResult.mensaje }}
+                    </p>
                     <p
                         v-if="lastResult.participante || lastResult.marcado_en"
                         class="font-mono text-xs opacity-80"

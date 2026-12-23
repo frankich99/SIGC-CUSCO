@@ -290,10 +290,10 @@ function enrollmentStatusBadge(status: string) {
                 <div
                     class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
                 >
-                    <div class="space-y-3">
+                    <div class="min-w-0 space-y-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <span
-                                class="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-black tracking-wider text-white uppercase"
+                                class="max-w-full rounded-2xl border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-black tracking-wider break-words text-white uppercase sm:rounded-full"
                             >
                                 {{ systemName }} • {{ institutionName }}
                             </span>
@@ -306,7 +306,7 @@ function enrollmentStatusBadge(status: string) {
                         </div>
 
                         <h1
-                            class="text-2xl font-black tracking-tight text-white drop-shadow-xs sm:text-4xl"
+                            class="text-2xl font-black tracking-tight break-words text-white drop-shadow-xs sm:text-4xl"
                         >
                             ¡Bienvenido, {{ user?.name }}!
                         </h1>
@@ -326,7 +326,7 @@ function enrollmentStatusBadge(status: string) {
                             "
                             as-child
                             size="default"
-                            class="bg-amber-600 text-xs font-black text-white shadow-md hover:bg-amber-700"
+                            class="min-h-10 bg-amber-600 text-xs font-black text-white shadow-md hover:bg-amber-700 sm:min-h-9"
                         >
                             <Link
                                 href="/cursos/crear"
@@ -340,7 +340,7 @@ function enrollmentStatusBadge(status: string) {
                             as-child
                             size="default"
                             variant="secondary"
-                            class="bg-white text-xs font-bold text-slate-900 shadow-md hover:bg-slate-100"
+                            class="min-h-10 bg-white text-xs font-bold text-slate-900 shadow-md hover:bg-slate-100 sm:min-h-9"
                         >
                             <Link href="/cursos">
                                 <GraduationCap
@@ -363,7 +363,7 @@ function enrollmentStatusBadge(status: string) {
                     <button
                         type="button"
                         @click="activeDashboardTab = 'organizador'"
-                        class="cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-black transition-all"
+                        class="min-h-10 cursor-pointer rounded-lg px-3.5 py-2 text-xs font-black transition-all sm:min-h-8 sm:py-1.5"
                         :class="
                             activeDashboardTab === 'organizador'
                                 ? 'bg-white text-sky-950 shadow-md ring-2 ring-amber-400'
@@ -375,7 +375,7 @@ function enrollmentStatusBadge(status: string) {
                     <button
                         type="button"
                         @click="activeDashboardTab = 'participante'"
-                        class="cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-black transition-all"
+                        class="min-h-10 cursor-pointer rounded-lg px-3.5 py-2 text-xs font-black transition-all sm:min-h-8 sm:py-1.5"
                         :class="
                             activeDashboardTab === 'participante'
                                 ? 'bg-white text-sky-950 shadow-md ring-2 ring-amber-400'
@@ -411,12 +411,12 @@ function enrollmentStatusBadge(status: string) {
                                 class="flex items-center justify-between gap-2"
                             >
                                 <CardDescription
-                                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                                    class="min-w-0 text-xs font-bold text-slate-700 dark:text-slate-300"
                                 >
                                     Cursos a mi Cargo
                                 </CardDescription>
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs"
                                 >
                                     <BookOpen class="size-4" />
                                 </div>
@@ -443,12 +443,12 @@ function enrollmentStatusBadge(status: string) {
                                 class="flex items-center justify-between gap-2"
                             >
                                 <CardDescription
-                                    class="text-xs font-bold text-amber-950 dark:text-amber-300"
+                                    class="min-w-0 text-xs font-bold text-amber-950 dark:text-amber-300"
                                 >
                                     Inscripciones Abiertas
                                 </CardDescription>
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs"
                                 >
                                     <GraduationCap class="size-4" />
                                 </div>
@@ -475,12 +475,12 @@ function enrollmentStatusBadge(status: string) {
                                 class="flex items-center justify-between gap-2"
                             >
                                 <CardDescription
-                                    class="text-xs font-bold text-indigo-950 dark:text-indigo-300"
+                                    class="min-w-0 text-xs font-bold text-indigo-950 dark:text-indigo-300"
                                 >
                                     Total Capacitaciones
                                 </CardDescription>
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-indigo-700 text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-700 text-white shadow-xs"
                                 >
                                     <Award class="size-4" />
                                 </div>
@@ -507,12 +507,12 @@ function enrollmentStatusBadge(status: string) {
                                 class="flex items-center justify-between gap-2"
                             >
                                 <CardDescription
-                                    class="text-xs font-bold text-sky-950 dark:text-sky-200"
+                                    class="min-w-0 text-xs font-bold text-sky-950 dark:text-sky-200"
                                 >
                                     Asistencia QR en Vivo
                                 </CardDescription>
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-[#153542] text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#153542] text-white shadow-xs"
                                 >
                                     <QrCode class="size-4" />
                                 </div>
@@ -539,11 +539,13 @@ function enrollmentStatusBadge(status: string) {
                     <div
                         class="flex flex-col gap-2 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
                     >
-                        <div>
+                        <div class="min-w-0">
                             <h3
-                                class="flex items-center gap-2 text-base font-black text-slate-950 sm:text-lg dark:text-white"
+                                class="flex items-start gap-2 text-base font-black text-slate-950 sm:items-center sm:text-lg dark:text-white"
                             >
-                                <TrendingUp class="size-5 text-[#3484a5]" />
+                                <TrendingUp
+                                    class="size-5 shrink-0 text-[#3484a5]"
+                                />
                                 Estadísticas de Capacitaciones, Participantes,
                                 Asistencia y Certificación
                             </h3>
@@ -598,7 +600,7 @@ function enrollmentStatusBadge(status: string) {
                                 Participantes Inscritos
                             </span>
                             <div
-                                class="mt-1 flex items-baseline justify-between"
+                                class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-2xl font-black text-slate-950 dark:text-white"
@@ -627,7 +629,7 @@ function enrollmentStatusBadge(status: string) {
                                 Asistencia Promedio
                             </span>
                             <div
-                                class="mt-1 flex items-baseline justify-between"
+                                class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-2xl font-black text-[#3484a5] dark:text-sky-300"
@@ -662,7 +664,7 @@ function enrollmentStatusBadge(status: string) {
                                 Tasa de Aprobación
                             </span>
                             <div
-                                class="mt-1 flex items-baseline justify-between"
+                                class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-2xl font-black text-emerald-700 dark:text-emerald-400"
@@ -697,7 +699,7 @@ function enrollmentStatusBadge(status: string) {
                                 Certificados Digitales
                             </span>
                             <div
-                                class="mt-1 flex items-baseline justify-between"
+                                class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-2xl font-black text-amber-600 dark:text-amber-400"
@@ -723,19 +725,21 @@ function enrollmentStatusBadge(status: string) {
                     class="rounded-2xl border border-sky-300/80 bg-linear-to-br from-sky-50/90 via-white to-sky-100/50 p-5 shadow-sm dark:border-sky-900/60 dark:from-[#112833] dark:via-slate-900 dark:to-[#0f242e]"
                 >
                     <div
-                        class="flex flex-col gap-2 border-b border-sky-200/80 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-sky-800/60"
+                        class="flex flex-col gap-2 border-b border-sky-200/80 pb-4 lg:flex-row lg:items-center lg:justify-between dark:border-sky-800/60"
                     >
-                        <div>
-                            <div class="flex items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <span
-                                    class="rounded-md bg-[#3484a5] px-2 py-0.5 font-mono text-[10px] font-black tracking-wider text-white uppercase"
+                                    class="shrink-0 rounded-md bg-[#3484a5] px-2 py-0.5 font-mono text-[10px] font-black tracking-wider text-white uppercase"
                                 >
                                     SERVIR • MDSJ
                                 </span>
                                 <h3
                                     class="flex items-center gap-2 text-lg font-black text-slate-950 dark:text-white"
                                 >
-                                    <TrendingUp class="size-5 text-[#3484a5]" />
+                                    <TrendingUp
+                                        class="size-5 shrink-0 text-[#3484a5]"
+                                    />
                                     Tablero de Control del Plan de Desarrollo de
                                     Personas (PDP {{ currentYear }})
                                 </h3>
@@ -749,14 +753,14 @@ function enrollmentStatusBadge(status: string) {
                             </p>
                         </div>
                         <Badge
-                            class="self-start rounded-full border-sky-300 bg-sky-100 px-3 py-1 text-xs font-extrabold text-[#3484a5] sm:self-auto dark:bg-[#153542] dark:text-sky-200"
+                            class="max-w-full self-start truncate rounded-full border-sky-300 bg-sky-100 px-3 py-1 text-xs font-extrabold text-[#3484a5] lg:self-auto dark:bg-[#153542] dark:text-sky-200"
                         >
                             Municipalidad Distrital de San Jerónimo
                         </Badge>
                     </div>
 
                     <!-- 3 Métricas Estratégicas del PDP -->
-                    <div class="grid grid-cols-1 gap-4 pt-5 sm:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-4 pt-5 md:grid-cols-3">
                         <!-- KPI 1: Avance de Metas PDP -->
                         <div
                             class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-950/70"
@@ -766,7 +770,7 @@ function enrollmentStatusBadge(status: string) {
                                 >Avance del PDP Anual</span
                             >
                             <div
-                                class="mt-2 flex items-baseline justify-between"
+                                class="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-2xl font-black text-[#3484a5] dark:text-sky-300"
@@ -802,7 +806,7 @@ function enrollmentStatusBadge(status: string) {
                                 >Presupuesto Municipal</span
                             >
                             <div
-                                class="mt-2 flex items-baseline justify-between"
+                                class="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-xl font-black text-emerald-700 dark:text-emerald-400"
@@ -848,7 +852,7 @@ function enrollmentStatusBadge(status: string) {
                                 >Carga Horaria Acreditable</span
                             >
                             <div
-                                class="mt-2 flex items-baseline justify-between"
+                                class="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"
                             >
                                 <span
                                     class="text-2xl font-black text-amber-600 dark:text-amber-400"
@@ -877,7 +881,9 @@ function enrollmentStatusBadge(status: string) {
                         <h4
                             class="mb-3 flex items-center gap-1.5 text-xs font-black tracking-wider text-slate-900 uppercase dark:text-white"
                         >
-                            <Building2 class="size-3.5 text-[#3484a5]" />
+                            <Building2
+                                class="size-3.5 shrink-0 text-[#3484a5]"
+                            />
                             Servidores Capacitados por Unidad Orgánica (MDSJ)
                         </h4>
 
@@ -888,7 +894,7 @@ function enrollmentStatusBadge(status: string) {
                             <div
                                 v-for="unit in pdpMetrics.unitBreakdown"
                                 :key="unit.unidad_organica"
-                                class="rounded-xl border border-slate-200 bg-white p-2.5 text-center shadow-2xs dark:border-slate-800 dark:bg-slate-950/80"
+                                class="min-w-0 rounded-xl border border-slate-200 bg-white p-2.5 text-center shadow-2xs dark:border-slate-800 dark:bg-slate-950/80"
                             >
                                 <span
                                     class="block truncate text-xs font-black text-[#3484a5] dark:text-sky-300"
@@ -1064,7 +1070,7 @@ function enrollmentStatusBadge(status: string) {
 
                             <CardContent class="space-y-2.5 text-xs">
                                 <div
-                                    class="flex items-center justify-between text-xs font-bold"
+                                    class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold"
                                 >
                                     <span
                                         class="text-slate-700 dark:text-slate-300"
@@ -1090,23 +1096,23 @@ function enrollmentStatusBadge(status: string) {
                             </CardContent>
 
                             <div
-                                class="flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
+                                class="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <Button
                                     size="sm"
                                     variant="outline"
-                                    class="h-9 border-[#3484a5] text-xs font-bold text-[#3484a5] hover:bg-slate-100 dark:border-[#3484a5] dark:text-[#88c0d7] dark:hover:bg-slate-800"
+                                    class="min-h-10 flex-auto border-[#3484a5] text-xs font-bold text-[#3484a5] hover:bg-slate-100 sm:min-h-9 dark:border-[#3484a5] dark:text-[#88c0d7] dark:hover:bg-slate-800"
                                     @click="openQrProjection(course)"
                                 >
                                     <QrCode
-                                        class="mr-1.5 size-4 text-[#3484a5] dark:text-[#88c0d7]"
+                                        class="size-4 text-[#3484a5] dark:text-[#88c0d7]"
                                     />
                                     Proyectar QR
                                 </Button>
                                 <Button
                                     as-child
                                     size="sm"
-                                    class="h-9 bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
+                                    class="min-h-10 flex-auto bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 sm:min-h-9"
                                 >
                                     <Link :href="`/cursos/${course.id}`">
                                         Ver Alumnos →
@@ -1131,17 +1137,19 @@ function enrollmentStatusBadge(status: string) {
                 id="mis-cursos"
             >
                 <!-- Métricas del Participante -->
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <Card
                         class="border border-slate-200 bg-white shadow-sm transition-all hover:border-emerald-500 hover:shadow-md dark:border-slate-800 dark:bg-card"
                     >
                         <CardHeader class="pb-2">
                             <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300"
+                                class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-300"
                             >
-                                <span>Mis Cursos Matriculados</span>
+                                <span class="min-w-0"
+                                    >Mis Cursos Matriculados</span
+                                >
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs"
                                 >
                                     <GraduationCap class="size-4" />
                                 </div>
@@ -1164,11 +1172,13 @@ function enrollmentStatusBadge(status: string) {
                     >
                         <CardHeader class="pb-2">
                             <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-amber-950 dark:text-amber-300"
+                                class="flex items-center justify-between gap-2 text-xs font-bold text-amber-950 dark:text-amber-300"
                             >
-                                <span>Asistencias Marcadas</span>
+                                <span class="min-w-0"
+                                    >Asistencias Marcadas</span
+                                >
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white shadow-xs"
                                 >
                                     <QrCode class="size-4" />
                                 </div>
@@ -1198,11 +1208,13 @@ function enrollmentStatusBadge(status: string) {
                     >
                         <CardHeader class="pb-2">
                             <CardDescription
-                                class="flex items-center justify-between text-xs font-bold text-indigo-950 dark:text-indigo-300"
+                                class="flex items-center justify-between gap-2 text-xs font-bold text-indigo-950 dark:text-indigo-300"
                             >
-                                <span>Certificados Obtenidos</span>
+                                <span class="min-w-0"
+                                    >Certificados Obtenidos</span
+                                >
                                 <div
-                                    class="flex size-8 items-center justify-center rounded-lg bg-indigo-700 text-white shadow-xs"
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-700 text-white shadow-xs"
                                 >
                                     <Award class="size-4" />
                                 </div>
@@ -1284,8 +1296,10 @@ function enrollmentStatusBadge(status: string) {
                             :key="item.id"
                             class="flex flex-col justify-between overflow-hidden rounded-xl border-2 border-slate-200 bg-white shadow-sm transition-all hover:border-[#296d88] hover:shadow-lg dark:border-slate-800 dark:bg-slate-950"
                         >
-                            <CardHeader class="space-y-2 pb-3">
-                                <div class="flex items-center justify-between">
+                            <CardHeader class="space-y-2 px-4 pb-3 sm:px-6">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2"
+                                >
                                     <span
                                         class="rounded border border-sky-200 bg-sky-100 px-2.5 py-1 font-mono text-xs font-bold text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                                     >
@@ -1355,15 +1369,17 @@ function enrollmentStatusBadge(status: string) {
                                 </div>
                             </CardHeader>
 
-                            <CardContent class="space-y-3 text-xs">
+                            <CardContent class="space-y-3 px-4 text-xs sm:px-6">
                                 <div
-                                    class="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                                    class="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-bold text-slate-800 min-[400px]:grid-cols-2 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
                                 >
-                                    <div class="flex items-center gap-1.5">
+                                    <div
+                                        class="flex min-w-0 items-center gap-1.5"
+                                    >
                                         <Calendar
                                             class="size-3.5 shrink-0 text-[#296d88]"
                                         />
-                                        <span
+                                        <span class="min-w-0 truncate"
                                             >Inicio:
                                             <strong>{{
                                                 formatearFecha(
@@ -1373,11 +1389,13 @@ function enrollmentStatusBadge(status: string) {
                                             }}</strong></span
                                         >
                                     </div>
-                                    <div class="flex items-center gap-1.5">
+                                    <div
+                                        class="flex min-w-0 items-center gap-1.5"
+                                    >
                                         <Clock
                                             class="size-3.5 shrink-0 text-amber-600"
                                         />
-                                        <span>{{
+                                        <span class="min-w-0 truncate">{{
                                             formatearHoras(item.curso?.horas)
                                         }}</span>
                                     </div>
@@ -1387,7 +1405,7 @@ function enrollmentStatusBadge(status: string) {
                                     class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
                                 >
                                     <div
-                                        class="flex items-center justify-between text-xs font-bold"
+                                        class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold"
                                     >
                                         <span
                                             class="text-slate-700 dark:text-slate-300"
@@ -1416,7 +1434,7 @@ function enrollmentStatusBadge(status: string) {
                                         />
                                     </div>
                                     <div
-                                        class="flex items-center justify-between text-[11px] text-slate-500"
+                                        class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-500"
                                     >
                                         <span
                                             >Meta para certificar:
@@ -1505,11 +1523,11 @@ function enrollmentStatusBadge(status: string) {
                                 <Button
                                     size="sm"
                                     variant="outline"
-                                    class="h-9 min-w-[120px] flex-1 cursor-pointer border-[#3484a5] text-xs font-bold text-[#3484a5] hover:bg-slate-100 dark:border-[#3484a5] dark:text-[#88c0d7] dark:hover:bg-slate-800"
+                                    class="min-h-10 flex-auto cursor-pointer border-[#3484a5] text-xs font-bold text-[#3484a5] hover:bg-slate-100 sm:min-h-9 dark:border-[#3484a5] dark:text-[#88c0d7] dark:hover:bg-slate-800"
                                     @click="abrirModalCredencial(item)"
                                 >
                                     <QrCode
-                                        class="mr-1.5 size-4 text-[#3484a5] dark:text-[#88c0d7]"
+                                        class="size-4 text-[#3484a5] dark:text-[#88c0d7]"
                                     />
                                     Mi Credencial QR
                                 </Button>
@@ -1517,11 +1535,11 @@ function enrollmentStatusBadge(status: string) {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="h-9 min-w-[100px] flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:text-white"
+                                    class="min-h-10 flex-auto border-slate-300 text-xs font-bold text-slate-800 hover:text-[#3484a5] sm:min-h-9 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:text-white"
                                 >
                                     <Link :href="`/cursos/${item.curso_id}`">
                                         <BookOpen
-                                            class="mr-1.5 size-4 text-slate-700 dark:text-slate-300"
+                                            class="size-4 text-slate-700 dark:text-slate-300"
                                         />
                                         Ver Curso
                                     </Link>
@@ -1535,15 +1553,13 @@ function enrollmentStatusBadge(status: string) {
                                     as-child
                                     size="sm"
                                     variant="outline"
-                                    class="h-9 min-w-[110px] flex-1 border-amber-500 bg-amber-50 text-xs font-black text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
+                                    class="min-h-10 flex-auto border-amber-500 bg-amber-50 text-xs font-black text-amber-950 hover:bg-amber-100 sm:min-h-9 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
                                 >
                                     <a
                                         :href="`/certificados?codigo=${encodeURIComponent(item.codigo_certificado)}`"
                                         target="_blank"
                                     >
-                                        <Award
-                                            class="mr-1.5 size-4 text-amber-700"
-                                        />
+                                        <Award class="size-4 text-amber-700" />
                                         Certificado
                                     </a>
                                 </Button>
@@ -1681,7 +1697,7 @@ function enrollmentStatusBadge(status: string) {
 
                             <CardContent class="text-xs">
                                 <div
-                                    class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                                    class="flex flex-wrap items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
                                 >
                                     <span>Vacantes disponibles:</span>
                                     <strong
@@ -1701,13 +1717,13 @@ function enrollmentStatusBadge(status: string) {
                             </CardContent>
 
                             <div
-                                class="flex items-center justify-between gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
+                                class="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <Button
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="h-9 flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:text-white"
+                                    class="min-h-10 flex-auto border-slate-300 text-xs font-bold text-slate-800 hover:text-slate-900 sm:min-h-9 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:text-white"
                                 >
                                     <Link :href="`/cursos/${course.id}`"
                                         >Temario</Link
@@ -1715,10 +1731,10 @@ function enrollmentStatusBadge(status: string) {
                                 </Button>
                                 <Button
                                     size="sm"
-                                    class="h-9 flex-1 bg-[#3484a5] px-4 text-xs font-black text-white shadow-sm hover:bg-[#153542]"
+                                    class="min-h-10 flex-auto bg-[#3484a5] px-4 text-xs font-black text-white shadow-sm hover:bg-[#153542] sm:min-h-9"
                                     @click="openEnroll(course)"
                                 >
-                                    <CheckCircle2 class="mr-1.5 size-4" />
+                                    <CheckCircle2 class="size-4" />
                                     Inscribirme
                                 </Button>
                             </div>
@@ -1743,7 +1759,7 @@ function enrollmentStatusBadge(status: string) {
                                 <span>Control de Asistencia Digital</span>
                             </div>
                             <DialogTitle
-                                class="text-2xl font-black text-slate-950 dark:text-white"
+                                class="text-xl font-black break-words text-slate-950 sm:text-2xl dark:text-white"
                             >
                                 {{ activeQrCourse?.titulo }}
                             </DialogTitle>
@@ -1780,7 +1796,7 @@ function enrollmentStatusBadge(status: string) {
                         </div>
                         <div class="space-y-2">
                             <div
-                                class="inline-block rounded-full border-2 border-emerald-500/40 bg-emerald-50 px-5 py-2 font-mono text-sm font-black tracking-widest text-emerald-900 shadow-sm sm:text-base dark:border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-200"
+                                class="inline-block max-w-full rounded-2xl border-2 border-emerald-500/40 bg-emerald-50 px-3.5 py-2 font-mono text-xs font-black tracking-wider break-words text-emerald-900 shadow-sm sm:rounded-full sm:px-5 sm:text-base sm:tracking-widest dark:border-emerald-600/40 dark:bg-emerald-950/40 dark:text-emerald-200"
                             >
                                 CAPACITACIÓN: {{ activeQrCourse?.codigo }}
                             </div>

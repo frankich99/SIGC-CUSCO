@@ -11,6 +11,8 @@ use Throwable;
 
 class ServicioDniPeruDevs implements ServicioConsultaDni
 {
+    protected ?string $ultimoErrorProveedor = null;
+
     public function __construct(
         protected ?string $claveApi = null,
         protected ?string $urlBase = null,
@@ -27,6 +29,7 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
      */
     public function buscar(string $dni): ?PersonaDni
     {
+        $this->ultimoErrorProveedor = null;
         $dniLimpio = trim($dni);
 
         if (! preg_match('/^\d{8}$/', $dniLimpio)) {
@@ -72,6 +75,14 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
     }
 
     /**
+     * Devuelve el código del último fallo operativo del proveedor ('sin_fondos' | 'no_disponible'), si ocurrió.
+     */
+    public function ultimoErrorProveedor(): ?string
+    {
+        return $this->ultimoErrorProveedor;
+    }
+
+    /**
      * @return array{persona: ?PersonaDni, crudo: ?array<string, mixed>, debeReintentar: bool}
      */
     protected function consultarEndpoint(string $rutaEndpoint, string $dniLimpio, int $tiempoEspera): array
@@ -91,6 +102,10 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
                     'estado_http' => $codigoHttp,
                 ]);
 
+                if ($codigoHttp === 401 || $codigoHttp === 403 || $codigoHttp >= 500) {
+                    $this->ultimoErrorProveedor = 'no_disponible';
+                }
+
                 return [
                     'persona' => null,
                     'crudo' => null,
@@ -101,6 +116,22 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
             $datos = $respuesta->json();
 
             if (! is_array($datos) || empty($datos['estado']) || empty($datos['resultado']) || ! is_array($datos['resultado'])) {
+                $mensajeCrudo = is_array($datos) && isset($datos['mensaje']) && is_string($datos['mensaje'])
+                    ? trim($datos['mensaje'])
+                    : '';
+
+                if ($mensajeCrudo !== '') {
+                    $mensajeSeguro = (string) preg_replace('/([?&]key=)[^&\s]+/i', '$1[REDACTED]', $mensajeCrudo);
+                    Log::warning('PeruDevs rechazó la consulta de DNI.', [
+                        'endpoint' => $rutaEndpoint,
+                        'mensaje' => $mensajeSeguro,
+                    ]);
+
+                    if (preg_match('/fondos|saldo|cr[eé]dito|cuota/iu', $mensajeSeguro) === 1) {
+                        $this->ultimoErrorProveedor = 'sin_fondos';
+                    }
+                }
+
                 return [
                     'persona' => null,
                     'crudo' => null,
@@ -138,6 +169,8 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
                 'endpoint' => $rutaEndpoint,
                 'error' => $mensajeSeguro,
             ]);
+
+            $this->ultimoErrorProveedor = 'no_disponible';
 
             return [
                 'persona' => null,

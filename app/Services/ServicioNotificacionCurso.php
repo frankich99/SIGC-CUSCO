@@ -89,12 +89,61 @@ class ServicioNotificacionCurso
      */
     public function notificarInscripcionConfirmada(Curso $curso, Inscripcion $inscripcion): void
     {
+        $curso->loadMissing('docente');
+
         $inicio = Carbon::parse($curso->fecha_inicio)->format('d/m/Y');
         $fin = Carbon::parse($curso->fecha_fin)->format('d/m/Y');
         $modalidad = ucfirst((string) ($curso->modalidad ?: 'presencial'));
         $credencial = $inscripcion->codigo_credencial;
+        $sesiones = max(1, (int) ($curso->total_sesiones ?: 1));
+        $horas = max(0, (int) $curso->horas);
+        $nombreParticipante = trim($inscripcion->nombre_completo) !== '' ? trim($inscripcion->nombre_completo) : 'Participante';
 
-        $mensaje = "Tu inscripción en \"{$curso->titulo}\" fue confirmada. Fechas: {$inicio} al {$fin} ({$curso->horas} hrs., modalidad {$modalidad}). Código de credencial: {$credencial}.";
+        $mensaje = "Tu vacante en \"{$curso->titulo}\" ha sido confirmada oficialmente. A continuación encontrarás el comprobante con los datos de tu inscripción y tu código de credencial personal.";
+
+        $detalles = [
+            'Participante' => $nombreParticipante,
+            'DNI' => (string) $inscripcion->dni,
+            'Código de credencial' => $credencial,
+            'Capacitación' => "{$curso->titulo} ({$curso->codigo})",
+            'Fechas' => "{$inicio} al {$fin}",
+            'Duración' => "{$horas} horas académicas · {$sesiones} sesiones",
+            'Modalidad' => $modalidad,
+            'Ponente / Docente' => (string) $curso->nombre_docente_mostrar,
+        ];
+
+        if (! empty($inscripcion->unidad_organica)) {
+            $detalles['Unidad orgánica'] = (string) $inscripcion->unidad_organica;
+        }
+
+        if (! empty($inscripcion->telefono)) {
+            $detalles['Teléfono'] = (string) $inscripcion->telefono;
+        }
+
+        $enlaceVirtual = trim((string) ($curso->enlace_reunion_virtual ?? ''));
+        if ($enlaceVirtual !== '' && preg_match('/^https?:\/\//i', $enlaceVirtual) === 1) {
+            $detalles['Sala virtual'] = $enlaceVirtual;
+        }
+
+        $notaPie = 'Conserva este correo: podrás marcar tu asistencia con código QR en cada sesión y, al cumplir los requisitos de aprobación, descargar tu certificado digital verificable.';
+
+        // Solo se incluye la invitación para activar cuenta cuando la inscripción no está vinculada a un usuario.
+        $invitacionAcceso = null;
+        if ($inscripcion->usuario_id === null) {
+            $correoNormalizado = mb_strtolower(trim((string) $inscripcion->correo));
+            $parametrosRegistro = array_filter([
+                'email' => $correoNormalizado !== '' ? $correoNormalizado : null,
+                'dni' => trim((string) $inscripcion->dni) !== '' ? trim((string) $inscripcion->dni) : null,
+            ]);
+            $parametrosLogin = array_filter([
+                'email' => $correoNormalizado !== '' ? $correoNormalizado : null,
+            ]);
+
+            $invitacionAcceso = [
+                'registro_url' => route('register', $parametrosRegistro),
+                'login_url' => route('login', $parametrosLogin),
+            ];
+        }
 
         $notificacion = new NotificacionParticipanteCurso(
             categoria: 'inscripcion',
@@ -105,6 +154,10 @@ class ServicioNotificacionCurso
             tituloCurso: (string) $curso->titulo,
             urlAccion: route('cursos.mostrar', $curso),
             etiquetaAccion: 'Ver capacitación y credencial',
+            nombreParticipante: $nombreParticipante,
+            detalles: $detalles,
+            notaPie: $notaPie,
+            invitacionAcceso: $invitacionAcceso,
         );
 
         $this->notificarInscripcionIndividual($inscripcion, $notificacion);
@@ -211,7 +264,7 @@ class ServicioNotificacionCurso
             return;
         }
 
-        $correo = trim((string) $inscripcion->correo);
+        $correo = mb_strtolower(trim((string) $inscripcion->correo));
         if ($correo !== '') {
             $this->despacharCorreoBajoDemandaSeguro($correo, $notificacion);
         }

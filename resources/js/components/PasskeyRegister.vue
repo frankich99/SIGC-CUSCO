@@ -64,7 +64,12 @@ const handleCancel = () => {
         Las llaves de acceso no son compatibles con este navegador.
     </div>
 
-    <Button v-else-if="!showForm" variant="outline" @click="showForm = true">
+    <Button
+        v-else-if="!showForm"
+        variant="outline"
+        class="h-auto min-h-9 w-full py-2 whitespace-normal sm:w-auto"
+        @click="showForm = true"
+    >
         Agregar llave de acceso
     </Button>
 
@@ -91,11 +96,20 @@ const handleCancel = () => {
 
         <InputError v-if="error" :message="error" />
 
-        <div class="flex gap-2">
-            <Button type="submit" :disabled="isLoading || !name.trim()">
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button
+                type="submit"
+                class="h-auto min-h-9 w-full py-2 whitespace-normal sm:w-auto"
+                :disabled="isLoading || !name.trim()"
+            >
                 {{ isLoading ? 'Registrando...' : 'Registrar llave de acceso' }}
             </Button>
-            <Button type="button" variant="ghost" @click="handleCancel">
+            <Button
+                type="button"
+                variant="ghost"
+                class="h-auto min-h-9 w-full py-2 whitespace-normal sm:w-auto"
+                @click="handleCancel"
+            >
                 Cancelar
             </Button>
         </div>

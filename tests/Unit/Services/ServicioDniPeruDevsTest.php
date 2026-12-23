@@ -237,3 +237,26 @@ it('redacta el parámetro key en el registro de errores cuando ocurre una excepc
         'Timeout en https://api.perudevs.com/api/v1/dni/complete?document=71234567&key=[REDACTED]',
     ],
 ]);
+
+it('registra el mensaje de PeruDevs y reporta sin_fondos cuando el proveedor indica saldo agotado', function (): void {
+    Config::set('services.perudevs.key', 'clave-perudevs-pruebas');
+    Config::set('services.perudevs.base_url', 'https://api.perudevs.com/api/v1');
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://api.perudevs.com/api/v1/dni/complete*' => Http::response([
+            'estado' => false,
+            'mensaje' => 'No tiene suficientes fondos, ingrese a https://perudevs.com para obtener fondos',
+        ], 200),
+    ]);
+    Log::shouldReceive('warning')
+        ->once()
+        ->withArgs(fn (string $mensaje, array $contexto): bool => $mensaje === 'PeruDevs rechazó la consulta de DNI.'
+            && $contexto['endpoint'] === '/dni/complete'
+            && str_contains((string) $contexto['mensaje'], 'fondos'));
+
+    $servicio = new ServicioDniPeruDevs;
+    $resultado = $servicio->buscar('74056499');
+
+    expect($resultado)->toBeNull();
+    expect($servicio->ultimoErrorProveedor())->toBe('sin_fondos');
+});

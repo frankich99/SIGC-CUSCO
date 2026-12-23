@@ -33,13 +33,13 @@ const { systemName, institutionName } = useBranding();
             class="mt-auto border-t border-slate-200/90 bg-white/90 py-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/90 dark:text-slate-400"
         >
             <div
-                class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8"
+                class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:px-6 lg:flex-row lg:px-8"
             >
                 <div
                     class="flex flex-wrap items-center justify-center gap-2 text-center font-bold text-slate-900 dark:text-slate-200"
                 >
                     <GraduationCap
-                        class="size-4 text-[#3484a5] dark:text-[#88c0d7]"
+                        class="size-4 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                     />
                     <span>{{ systemName }}</span>
                     <span class="font-normal text-slate-400 dark:text-slate-600"
@@ -50,7 +50,7 @@ const { systemName, institutionName } = useBranding();
                         >{{ institutionName }}</span
                     >
                 </div>
-                <div class="flex items-center">
+                <div class="flex max-w-full shrink-0 items-center">
                     <PeruGeoBadge />
                 </div>
             </div>

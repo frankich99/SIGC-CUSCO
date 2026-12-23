@@ -317,17 +317,17 @@ onMounted(() => {
             <div
                 class="flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-5 sm:flex-row sm:items-center dark:border-slate-800"
             >
-                <div class="space-y-1">
-                    <div class="flex items-center gap-3">
+                <div class="min-w-0 space-y-1">
+                    <div class="flex min-w-0 items-center gap-3">
                         <div
                             class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#1a6b8a] text-white shadow-md ring-1 ring-[#1a6b8a]/30 dark:bg-[#1a6b8a]"
                         >
                             <Award class="size-6 text-amber-300" />
                         </div>
-                        <div>
-                            <div class="flex items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <h1
-                                    class="text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white"
+                                    class="text-xl font-black tracking-tight break-words text-slate-950 sm:text-2xl dark:text-white"
                                 >
                                     Consulta y Validación de Certificados
                                 </h1>
@@ -351,7 +351,7 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2">
                     <Button
                         as-child
                         variant="outline"
@@ -382,7 +382,7 @@ onMounted(() => {
                     <button
                         type="button"
                         @click="activeTab = 'search'"
-                        class="flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-center text-xs font-black transition-all sm:px-5"
+                        class="flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-center text-xs font-black transition-all sm:gap-2 sm:px-5"
                         :class="
                             activeTab === 'search'
                                 ? 'bg-[#1a6b8a] text-white shadow-sm'
@@ -390,12 +390,15 @@ onMounted(() => {
                         "
                     >
                         <Search class="size-3.5 shrink-0" />
-                        <span class="truncate">Búsqueda de Certificados</span>
+                        <span class="truncate sm:hidden">Por DNI / Código</span>
+                        <span class="hidden truncate sm:inline"
+                            >Búsqueda de Certificados</span
+                        >
                     </button>
                     <button
                         type="button"
                         @click="activeTab = 'pdf'"
-                        class="flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-center text-xs font-black transition-all sm:px-5"
+                        class="flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-center text-xs font-black transition-all sm:gap-2 sm:px-5"
                         :class="
                             activeTab === 'pdf'
                                 ? 'bg-[#1a6b8a] text-white shadow-sm'
@@ -410,7 +413,10 @@ onMounted(() => {
                                     : 'text-amber-500'
                             "
                         />
-                        <span class="truncate">Comprobador PDF (SHA-256)</span>
+                        <span class="truncate sm:hidden">Validar PDF</span>
+                        <span class="hidden truncate sm:inline"
+                            >Comprobador PDF (SHA-256)</span
+                        >
                     </button>
                 </div>
             </div>
@@ -423,7 +429,7 @@ onMounted(() => {
                     class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12"
                 >
                     <!-- COLUMNA PRINCIPAL (7 cols): Búsqueda por DNI / Código Oficial -->
-                    <div class="space-y-5 lg:col-span-7">
+                    <div class="min-w-0 space-y-5 lg:col-span-7">
                         <Card
                             class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
                         >
@@ -431,16 +437,16 @@ onMounted(() => {
                                 class="border-b border-slate-100 bg-slate-50/70 p-5 pb-4 sm:p-6 sm:pb-4 dark:border-slate-800 dark:bg-slate-900/90"
                             >
                                 <div
-                                    class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
+                                    class="flex flex-col items-start justify-between gap-3.5 xl:flex-row xl:items-center"
                                 >
-                                    <div>
+                                    <div class="min-w-0">
                                         <div
                                             class="flex items-center gap-1.5 text-[11px] font-black tracking-wider text-[#1a6b8a] uppercase dark:text-sky-400"
                                         >
                                             <BadgeCheck
-                                                class="size-4 text-[#1a6b8a] dark:text-sky-400"
+                                                class="size-4 shrink-0 text-[#1a6b8a] dark:text-sky-400"
                                             />
-                                            <span
+                                            <span class="min-w-0 break-words"
                                                 >Padrón Oficial de Fe Pública •
                                                 SIGC-MDSJ</span
                                             >
@@ -464,12 +470,12 @@ onMounted(() => {
 
                                     <!-- Selector de Modo de Búsqueda (Pills Limpias) -->
                                     <div
-                                        class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-1 shadow-2xs dark:border-slate-700 dark:bg-slate-800"
+                                        class="grid w-full shrink-0 grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-1 shadow-2xs sm:inline-flex sm:w-auto dark:border-slate-700 dark:bg-slate-800"
                                     >
                                         <button
                                             type="button"
                                             @click="setSearchMode('dni')"
-                                            class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
+                                            class="min-w-0 cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all sm:px-3 sm:text-xs"
                                             :class="
                                                 searchMode === 'dni'
                                                     ? 'bg-white font-black text-slate-950 shadow-xs dark:bg-slate-900 dark:text-white'
@@ -481,7 +487,7 @@ onMounted(() => {
                                         <button
                                             type="button"
                                             @click="setSearchMode('code')"
-                                            class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
+                                            class="min-w-0 cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all sm:px-3 sm:text-xs"
                                             :class="
                                                 searchMode === 'code'
                                                     ? 'bg-white font-black text-slate-950 shadow-xs dark:bg-slate-900 dark:text-white'
@@ -608,7 +614,7 @@ onMounted(() => {
                     </div>
 
                     <!-- COLUMNA LATERAL (5 cols): Respaldo y Garantías Institucionales MDSJ -->
-                    <div class="space-y-4 lg:col-span-5">
+                    <div class="min-w-0 space-y-4 lg:col-span-5">
                         <Card
                             class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
                         >
@@ -771,7 +777,7 @@ onMounted(() => {
                         <div
                             class="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6 dark:border-slate-800 dark:bg-slate-900"
                         >
-                            <div class="flex items-center gap-3.5">
+                            <div class="flex min-w-0 items-center gap-3.5">
                                 <div
                                     class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#1a6b8a] text-white shadow-sm ring-1 ring-[#1a6b8a]/30 dark:bg-[#1a6b8a]"
                                 >
@@ -779,12 +785,12 @@ onMounted(() => {
                                         class="size-6 text-amber-300"
                                     />
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <div
                                         class="flex flex-wrap items-center gap-2"
                                     >
                                         <h2
-                                            class="text-base font-black tracking-tight text-slate-950 uppercase sm:text-lg dark:text-white"
+                                            class="text-base font-black tracking-tight break-words text-slate-950 uppercase sm:text-lg dark:text-white"
                                         >
                                             {{ studentName }}
                                         </h2>
@@ -792,7 +798,7 @@ onMounted(() => {
                                             class="border-emerald-200 bg-emerald-50 text-[10px] font-black text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                                         >
                                             <CheckCircle2
-                                                class="mr-1 size-3 text-emerald-600"
+                                                class="mr-1 size-3 shrink-0 text-emerald-600"
                                             />
                                             Titular Oficial Acreditado
                                         </Badge>
@@ -820,7 +826,9 @@ onMounted(() => {
                                 </div>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div
+                                class="flex flex-wrap items-center gap-2 sm:shrink-0"
+                            >
                                 <Badge
                                     variant="outline"
                                     class="border-[#1a6b8a]/30 bg-sky-50 px-3 py-1 text-xs font-bold text-[#1a6b8a] dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200"
@@ -855,7 +863,7 @@ onMounted(() => {
                             <Card
                                 v-for="record in records"
                                 :key="record.id"
-                                class="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-[#1a6b8a]/40 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+                                class="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-[#1a6b8a]/40 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
                             >
                                 <CardHeader
                                     class="flex flex-col justify-between gap-3 border-b border-slate-100 bg-slate-50/70 p-4 pb-3 dark:border-slate-800 dark:bg-slate-900/80"
@@ -864,34 +872,36 @@ onMounted(() => {
                                         class="flex flex-wrap items-center justify-between gap-2"
                                     >
                                         <span
-                                            class="rounded-lg bg-[#1a6b8a] px-2.5 py-0.5 font-mono text-xs font-black text-white"
+                                            class="max-w-full truncate rounded-lg bg-[#1a6b8a] px-2.5 py-0.5 font-mono text-xs font-black text-white"
                                         >
                                             {{ record.codigo_curso }}
                                         </span>
                                         <Badge
-                                            class="border border-sky-200 bg-sky-50 text-[11px] font-bold text-[#1a6b8a] dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300"
+                                            class="max-w-full border border-sky-200 bg-sky-50 text-[11px] font-bold whitespace-normal text-[#1a6b8a] dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300"
                                         >
                                             <Building2
-                                                class="mr-1 size-3 text-[#1a6b8a] dark:text-sky-300"
+                                                class="mr-1 size-3 shrink-0 text-[#1a6b8a] dark:text-sky-300"
                                             />
-                                            {{ record.institucion || 'MDSJ' }}
+                                            <span class="min-w-0 break-words">{{
+                                                record.institucion || 'MDSJ'
+                                            }}</span>
                                         </Badge>
                                     </div>
                                     <Badge
-                                        class="w-fit border-emerald-200 bg-emerald-50 text-[11px] font-black text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                        class="w-fit max-w-full border-emerald-200 bg-emerald-50 text-[11px] font-black whitespace-normal text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                                     >
                                         <CheckCircle2
-                                            class="mr-1 size-3 text-emerald-600"
+                                            class="mr-1 size-3 shrink-0 text-emerald-600"
                                         />
                                         Acreditado Oficialmente • Fe Pública
                                     </Badge>
                                 </CardHeader>
 
                                 <CardContent
-                                    class="flex-1 space-y-4 p-4 sm:p-5"
+                                    class="min-w-0 flex-1 space-y-4 p-4 sm:p-5"
                                 >
                                     <h3
-                                        class="line-clamp-2 text-base leading-snug font-black tracking-tight text-slate-950 dark:text-white"
+                                        class="line-clamp-2 text-base leading-snug font-black tracking-tight break-words text-slate-950 dark:text-white"
                                     >
                                         {{ record.titulo_curso }}
                                     </h3>
@@ -902,10 +912,10 @@ onMounted(() => {
                                     >
                                         <div
                                             v-if="record.nota_final"
-                                            class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50/90 px-3.5 py-1 text-xs font-black text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200"
+                                            class="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3.5 py-1 text-xs font-black text-emerald-950 sm:rounded-full dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200"
                                         >
                                             <CheckCircle2
-                                                class="size-3.5 text-emerald-600"
+                                                class="size-3.5 shrink-0 text-emerald-600"
                                             />
                                             <span>Calificación Oficial:</span>
                                             <span
@@ -938,10 +948,10 @@ onMounted(() => {
                                         </div>
                                         <div
                                             v-else
-                                            class="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50/90 px-3.5 py-1 text-xs font-bold text-[#153542] dark:border-[#3484a5]/60 dark:bg-[#153542]/40 dark:text-sky-200"
+                                            class="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-xl border border-sky-300 bg-sky-50/90 px-3.5 py-1 text-xs font-bold text-[#153542] sm:rounded-full dark:border-[#3484a5]/60 dark:bg-[#153542]/40 dark:text-sky-200"
                                         >
                                             <ShieldCheck
-                                                class="size-3.5 text-[#3484a5]"
+                                                class="size-3.5 shrink-0 text-[#3484a5]"
                                             />
                                             <span
                                                 >Nota reservada (consulte con
@@ -956,7 +966,7 @@ onMounted(() => {
                                     >
                                         <!-- Ponente / Docente Responsable -->
                                         <div
-                                            class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
+                                            class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
                                         >
                                             <div
                                                 class="mb-0.5 text-[10px] font-black tracking-wider text-slate-500 uppercase dark:text-slate-400"
@@ -972,7 +982,7 @@ onMounted(() => {
 
                                         <!-- Carga Lectiva Oficial -->
                                         <div
-                                            class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
+                                            class="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
                                         >
                                             <div
                                                 class="mb-0.5 text-[10px] font-black tracking-wider text-slate-500 uppercase dark:text-slate-400"
@@ -983,7 +993,7 @@ onMounted(() => {
                                                 class="flex items-center gap-1 font-bold text-slate-900 dark:text-white"
                                             >
                                                 <Clock
-                                                    class="size-3 text-amber-600"
+                                                    class="size-3 shrink-0 text-amber-600"
                                                 />
                                                 {{
                                                     formatearHoras(record.horas)
@@ -1022,17 +1032,17 @@ onMounted(() => {
                                         class="flex flex-col justify-between gap-3 border-t border-slate-200 pt-3.5 dark:border-slate-800"
                                     >
                                         <div
-                                            class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-600 dark:text-slate-400"
+                                            class="flex min-w-0 flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-600 dark:text-slate-400"
                                         >
                                             <div
-                                                class="flex items-center gap-1.5"
+                                                class="flex max-w-full min-w-0 items-center gap-1.5"
                                             >
                                                 <span
-                                                    class="font-bold text-slate-900 dark:text-slate-200"
+                                                    class="shrink-0 font-bold text-slate-900 dark:text-slate-200"
                                                     >Cód:</span
                                                 >
                                                 <span
-                                                    class="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-black text-[#1a6b8a] dark:border-slate-700 dark:bg-slate-800 dark:text-sky-300"
+                                                    class="min-w-0 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-black break-all text-[#1a6b8a] dark:border-slate-700 dark:bg-slate-800 dark:text-sky-300"
                                                 >
                                                     {{
                                                         record.codigo_certificado
@@ -1045,7 +1055,7 @@ onMounted(() => {
                                                             record.codigo_certificado,
                                                         )
                                                     "
-                                                    class="cursor-pointer text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                                                    class="shrink-0 cursor-pointer text-slate-400 hover:text-slate-700 dark:hover:text-white"
                                                     title="Copiar código"
                                                     :aria-label="`Copiar código ${record.codigo_certificado}`"
                                                 >

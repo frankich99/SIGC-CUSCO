@@ -744,7 +744,7 @@ function submitConfig(): void {
                         <CardTitle
                             class="flex items-center gap-2 text-base font-black"
                         >
-                            <Sparkles class="size-4 text-[#3484a5]" />
+                            <Sparkles class="size-4 shrink-0 text-[#3484a5]" />
                             Estudio de Diseño del Certificado
                         </CardTitle>
                         <Badge
@@ -762,17 +762,19 @@ function submitConfig(): void {
                     </CardDescription>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div
+                    class="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
+                >
                     <Button
                         v-if="canManage"
                         type="button"
                         size="sm"
                         variant="outline"
                         :disabled="isResetting || isSaving"
-                        class="min-h-9 cursor-pointer text-xs font-bold"
+                        class="min-h-9 w-full cursor-pointer justify-center text-xs font-bold sm:w-auto"
                         @click="syncCourseData"
                     >
-                        <RotateCcw class="mr-1.5 size-3.5" />
+                        <RotateCcw class="mr-1.5 size-3.5 shrink-0" />
                         Recuperar del curso
                     </Button>
 
@@ -781,10 +783,10 @@ function submitConfig(): void {
                         type="button"
                         size="sm"
                         variant="outline"
-                        class="min-h-9 cursor-pointer text-xs font-bold"
+                        class="min-h-9 w-full cursor-pointer justify-center text-xs font-bold sm:w-auto"
                         @click="pullCurrentTheme"
                     >
-                        <Palette class="mr-1.5 size-3.5" />
+                        <Palette class="mr-1.5 size-3.5 shrink-0" />
                         Jalar tema actual
                     </Button>
 
@@ -792,10 +794,10 @@ function submitConfig(): void {
                         type="button"
                         size="sm"
                         variant="outline"
-                        class="min-h-9 cursor-pointer text-xs font-bold"
+                        class="min-h-9 w-full cursor-pointer justify-center text-xs font-bold sm:w-auto"
                         @click="imprimirCertificado(previewRegistroCertificado)"
                     >
-                        <Printer class="mr-1.5 size-3.5" />
+                        <Printer class="mr-1.5 size-3.5 shrink-0" />
                         Probar PDF
                     </Button>
 
@@ -806,11 +808,11 @@ function submitConfig(): void {
                         :disabled="isSaving"
                         :class="[
                             BOTONES_TEMA.primario,
-                            'min-h-9 cursor-pointer text-xs font-black shadow-xs',
+                            'min-h-9 w-full cursor-pointer justify-center text-xs font-black shadow-xs min-[380px]:col-span-2 sm:col-span-1 sm:w-auto',
                         ]"
                         @click="submitConfig"
                     >
-                        <Save class="mr-1.5 size-3.5" />
+                        <Save class="mr-1.5 size-3.5 shrink-0" />
                         {{
                             isSaving ? 'Guardando...' : 'Guardar Configuración'
                         }}
@@ -819,68 +821,85 @@ function submitConfig(): void {
             </CardHeader>
 
             <!-- CUERPO SPLIT-SCREEN RESPONSIVO: CONTROLES + VISTA PREVIA EN VIVO -->
-            <CardContent class="p-4 sm:p-6">
-                <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+            <CardContent class="space-y-4 p-4 sm:p-6">
+                <div class="lg:hidden">
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        class="min-h-9 w-full cursor-pointer justify-center border-[#3484a5]/40 bg-sky-50/60 text-xs font-black text-[#153542] hover:bg-sky-100/70 dark:border-[#3484a5]/50 dark:bg-[#153542]/40 dark:text-sky-200"
+                        @click="isFullscreenPreviewOpen = true"
+                    >
+                        <Eye
+                            class="mr-1.5 size-3.5 shrink-0 text-[#3484a5] dark:text-sky-300"
+                        />
+                        Ver Vista Previa A4
+                    </Button>
+                </div>
+
+                <div
+                    class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
+                >
                     <!-- PANEL IZQUIERDO DE CONTROLES (6 COLS EN DESKTOP) -->
-                    <div class="min-w-0 space-y-5 xl:col-span-6">
+                    <div class="min-w-0 space-y-5 lg:col-span-6">
                         <!-- NAVEGACIÓN DE SECCIONES DEL ESTUDIO -->
                         <div
-                            class="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1.5 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
+                            class="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1.5 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 dark:border-slate-800 dark:bg-slate-900"
                         >
                             <button
                                 type="button"
                                 @click="activeSection = 'modo'"
                                 :class="[
-                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    'flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all',
                                     activeSection === 'modo'
                                         ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
                                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
                                 ]"
                             >
                                 <Palette class="size-3.5 shrink-0" />
-                                <span>Modo y Estilo</span>
+                                <span class="truncate">Modo y Estilo</span>
                             </button>
 
                             <button
                                 type="button"
                                 @click="activeSection = 'textos'"
                                 :class="[
-                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    'flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all',
                                     activeSection === 'textos'
                                         ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
                                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
                                 ]"
                             >
                                 <FileText class="size-3.5 shrink-0" />
-                                <span>Textos y Firmas</span>
+                                <span class="truncate">Textos y Firmas</span>
                             </button>
 
                             <button
                                 type="button"
                                 @click="activeSection = 'temario'"
                                 :class="[
-                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    'flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all',
                                     activeSection === 'temario'
                                         ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
                                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
                                 ]"
                             >
                                 <CheckSquare class="size-3.5 shrink-0" />
-                                <span>Datos y Temario</span>
+                                <span class="truncate">Datos y Temario</span>
                             </button>
 
                             <button
                                 type="button"
                                 @click="activeSection = 'imagenes'"
                                 :class="[
-                                    'flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-all',
+                                    'flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all',
                                     activeSection === 'imagenes'
                                         ? 'bg-white text-slate-950 shadow-xs dark:bg-slate-800 dark:text-white'
                                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400',
                                 ]"
                             >
                                 <ImagePlus class="size-3.5 shrink-0" />
-                                <span>Imágenes</span>
+                                <span class="truncate">Imágenes</span>
                             </button>
                         </div>
 
@@ -1046,12 +1065,12 @@ function submitConfig(): void {
                                             v-model="form.color_primario"
                                             :disabled="!canManage"
                                             type="color"
-                                            class="h-9 w-11 cursor-pointer rounded border border-input bg-background p-0.5"
+                                            class="h-9 w-11 shrink-0 cursor-pointer rounded border border-input bg-background p-0.5"
                                         />
                                         <Input
                                             v-model="form.color_primario"
                                             :disabled="!canManage"
-                                            class="h-9 font-mono text-xs uppercase"
+                                            class="h-9 min-w-0 flex-1 font-mono text-xs uppercase"
                                         />
                                     </div>
                                 </div>
@@ -1069,12 +1088,12 @@ function submitConfig(): void {
                                             v-model="form.color_acento"
                                             :disabled="!canManage"
                                             type="color"
-                                            class="h-9 w-11 cursor-pointer rounded border border-input bg-background p-0.5"
+                                            class="h-9 w-11 shrink-0 cursor-pointer rounded border border-input bg-background p-0.5"
                                         />
                                         <Input
                                             v-model="form.color_acento"
                                             :disabled="!canManage"
-                                            class="h-9 font-mono text-xs uppercase"
+                                            class="h-9 min-w-0 flex-1 font-mono text-xs uppercase"
                                         />
                                     </div>
                                 </div>
@@ -1090,7 +1109,7 @@ function submitConfig(): void {
                                         :key="pal.key"
                                         type="button"
                                         :disabled="!canManage"
-                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                        class="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                         @click="
                                             form.color_primario = pal.primary;
                                             form.color_acento = pal.accent;
@@ -1098,28 +1117,32 @@ function submitConfig(): void {
                                         "
                                     >
                                         <span
-                                            class="size-2.5 rounded-full"
+                                            class="size-2.5 shrink-0 rounded-full"
                                             :style="{
                                                 backgroundColor: pal.primary,
                                             }"
                                         />
-                                        {{ pal.label }}
+                                        <span class="truncate">{{
+                                            pal.label
+                                        }}</span>
                                     </button>
                                     <button
                                         v-for="preset in brandingPresets"
                                         :key="preset.key"
                                         type="button"
                                         :disabled="!canManage"
-                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                        class="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                         @click="applyPreset(preset)"
                                     >
                                         <span
-                                            class="size-2.5 rounded-full"
+                                            class="size-2.5 shrink-0 rounded-full"
                                             :style="{
                                                 backgroundColor: preset.color,
                                             }"
                                         />
-                                        {{ preset.label }}
+                                        <span class="truncate">{{
+                                            preset.label
+                                        }}</span>
                                     </button>
                                 </div>
                             </div>
@@ -1744,15 +1767,17 @@ function submitConfig(): void {
                     </div>
 
                     <!-- PANEL DERECHO: VISTA PREVIA A4 PRECISA EN TIEMPO REAL (6 COLS STICKY) -->
-                    <div class="min-w-0 xl:sticky xl:top-20 xl:col-span-6">
+                    <div class="min-w-0 lg:sticky lg:top-20 lg:col-span-6">
                         <div
-                            class="space-y-3 rounded-2xl border border-slate-200 bg-slate-100/90 p-3.5 shadow-inner sm:p-4 dark:border-slate-800 dark:bg-slate-900/80"
+                            class="space-y-3 rounded-2xl border border-slate-200 bg-slate-100/90 p-2.5 shadow-inner sm:p-4 dark:border-slate-800 dark:bg-slate-900/80"
                         >
                             <div
                                 class="flex flex-wrap items-center justify-between gap-2"
                             >
                                 <div class="flex items-center gap-2">
-                                    <Eye class="size-4 text-[#3484a5]" />
+                                    <Eye
+                                        class="size-4 shrink-0 text-[#3484a5]"
+                                    />
                                     <span
                                         class="text-xs font-black tracking-wide text-slate-800 uppercase dark:text-slate-200"
                                     >
@@ -1770,7 +1795,7 @@ function submitConfig(): void {
                                             type="button"
                                             @click="liveFace = 'anverso'"
                                             :class="[
-                                                'cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-bold transition',
+                                                'inline-flex min-h-8 cursor-pointer items-center rounded-md px-2.5 py-1 text-[11px] font-bold transition',
                                                 liveFace === 'anverso'
                                                     ? 'bg-[#3484a5] text-white'
                                                     : 'text-slate-600 dark:text-slate-300',
@@ -1782,14 +1807,14 @@ function submitConfig(): void {
                                             type="button"
                                             @click="liveFace = 'reverso'"
                                             :class="[
-                                                'cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-bold transition',
+                                                'inline-flex min-h-8 cursor-pointer items-center rounded-md px-2.5 py-1 text-[11px] font-bold transition',
                                                 liveFace === 'reverso'
                                                     ? 'bg-[#3484a5] text-white'
                                                     : 'text-slate-600 dark:text-slate-300',
                                             ]"
                                         >
                                             <QrCode
-                                                class="mr-1 inline size-3"
+                                                class="mr-1 inline size-3 shrink-0"
                                             />
                                             Reverso
                                         </button>
@@ -1799,11 +1824,13 @@ function submitConfig(): void {
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        class="h-7 cursor-pointer px-2 text-[11px] font-bold"
+                                        class="min-h-8 cursor-pointer px-2.5 text-[11px] font-bold"
                                         title="Ampliar vista previa completa"
                                         @click="isFullscreenPreviewOpen = true"
                                     >
-                                        <Maximize2 class="mr-1 size-3" />
+                                        <Maximize2
+                                            class="mr-1 size-3 shrink-0"
+                                        />
                                         Ampliar
                                     </Button>
                                 </div>
@@ -1848,7 +1875,10 @@ function submitConfig(): void {
                             </div>
 
                             <!-- LIENZO A4 EN VIVO -->
-                            <div class="w-full py-1">
+                            <div
+                                class="w-full cursor-zoom-in py-1"
+                                @click="isFullscreenPreviewOpen = true"
+                            >
                                 <VistaHojaCertificado
                                     :certificate="previewRegistroCertificado"
                                     :face="liveFace"

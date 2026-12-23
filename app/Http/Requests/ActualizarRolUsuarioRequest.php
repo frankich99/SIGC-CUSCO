@@ -23,11 +23,16 @@ class ActualizarRolUsuarioRequest extends FormRequest
      */
     public function rules(): array
     {
+        $actor = $this->user();
+        $rolesPermitidos = $actor instanceof Usuario && $actor->esSuperAdmin()
+            ? array_map(static fn (RolUsuario $rol): string => $rol->value, RolUsuario::cases())
+            : [RolUsuario::Docente->value, RolUsuario::Participante->value];
+
         return [
             'rol' => [
                 'required',
                 'string',
-                Rule::in(array_map(static fn (RolUsuario $rol): string => $rol->value, RolUsuario::cases())),
+                Rule::in($rolesPermitidos),
             ],
         ];
     }
@@ -39,7 +44,7 @@ class ActualizarRolUsuarioRequest extends FormRequest
     {
         return [
             'rol.required' => 'Debe seleccionar un rol válido.',
-            'rol.in' => 'El rol seleccionado no es válido en el sistema.',
+            'rol.in' => 'No tienes permisos para asignar el rol seleccionado o no es válido.',
         ];
     }
 }

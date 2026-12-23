@@ -98,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
             return (new MailMessage)
                 ->subject('Verifica tu correo electrónico - '.config('app.name'))
                 ->greeting("¡Hola, {$nombre}!")
-                ->line('Gracias por registrarte en el Sistema Integral de Gestión de Capacitaciones (SIGC-CUSCO).')
+                ->line('Gracias por registrarte en el Sistema Integral de Gestión de Capacitaciones de la Municipalidad Distrital de San Jerónimo (SIGC-MDSJ).')
                 ->line('Haz clic en el siguiente botón para confirmar tu dirección de correo:')
                 ->action('Verificar Correo Electrónico', $url)
                 ->line('Si no creaste una cuenta en el sistema, puedes ignorar este mensaje.')

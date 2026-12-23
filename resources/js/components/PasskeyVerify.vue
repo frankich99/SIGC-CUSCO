@@ -42,12 +42,12 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             <Button
                 type="button"
                 variant="outline"
-                class="w-full"
+                class="h-auto min-h-9 w-full py-2 text-center text-xs leading-snug whitespace-normal sm:text-sm"
                 @click="verify"
                 :disabled="isLoading"
             >
                 <Spinner v-if="isLoading" />
-                <KeyRound v-else class="h-4 w-4" />
+                <KeyRound v-else class="h-4 w-4 shrink-0" />
                 {{
                     isLoading
                         ? (props.loadingLabel ?? 'Autenticando...')
@@ -65,7 +65,9 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                 <Separator class="w-full" />
             </div>
             <div class="relative flex justify-center text-xs uppercase">
-                <span class="bg-background px-2 text-muted-foreground">
+                <span
+                    class="bg-white px-2 text-center text-[11px] text-muted-foreground dark:bg-slate-950"
+                >
                     {{
                         props.separator ?? 'O continuar con correo electrónico'
                     }}

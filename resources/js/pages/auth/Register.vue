@@ -13,8 +13,10 @@ import { UserPlus } from '@lucide/vue';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
-defineProps<{
+const props = defineProps<{
     passwordRules: string;
+    emailInicial?: string | null;
+    dniInicial?: string | null;
 }>();
 
 defineOptions({
@@ -26,7 +28,8 @@ defineOptions({
 });
 
 const page = usePage();
-const dni = ref('');
+const email = ref(props.emailInicial ?? '');
+const dni = ref(props.dniInicial ? soloDigitos(props.dniInicial, 8) : '');
 const politicaContrasena = computed(() => {
     const politica = page.props.politica_contrasena;
     return typeof politica === 'string' && politica.trim()
@@ -66,11 +69,11 @@ const politicaContrasena = computed(() => {
                     <InputError :message="errors.name" />
                 </div>
 
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div class="grid gap-1.5">
+                <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+                    <div class="grid content-start gap-1.5">
                         <Label
                             for="paterno"
-                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                            class="text-xs leading-snug font-bold text-slate-800 dark:text-slate-200"
                         >
                             Apellido paterno (opcional)
                         </Label>
@@ -85,10 +88,10 @@ const politicaContrasena = computed(() => {
                         <InputError :message="errors.paterno" />
                     </div>
 
-                    <div class="grid gap-1.5">
+                    <div class="grid content-start gap-1.5">
                         <Label
                             for="materno"
-                            class="text-xs font-bold text-slate-800 dark:text-slate-200"
+                            class="text-xs leading-snug font-bold text-slate-800 dark:text-slate-200"
                         >
                             Apellido materno (opcional)
                         </Label>
@@ -113,6 +116,7 @@ const politicaContrasena = computed(() => {
                     </Label>
                     <Input
                         id="email"
+                        v-model="email"
                         type="email"
                         required
                         autocomplete="email"
@@ -148,8 +152,10 @@ const politicaContrasena = computed(() => {
                 </div>
 
                 <div class="grid gap-1.5">
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div class="grid gap-1.5">
+                    <div
+                        class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1.5">
                             <Label
                                 for="password"
                                 class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -168,7 +174,7 @@ const politicaContrasena = computed(() => {
                             <InputError :message="errors.password" />
                         </div>
 
-                        <div class="grid gap-1.5">
+                        <div class="grid content-start gap-1.5">
                             <Label
                                 for="password_confirmation"
                                 class="text-xs font-bold text-slate-800 dark:text-slate-200"

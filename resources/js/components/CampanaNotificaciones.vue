@@ -130,10 +130,10 @@ function marcarTodasLeidas(): void {
             <DropdownMenuLabel
                 class="flex items-center justify-between gap-2 px-2.5 py-1.5"
             >
-                <div class="flex items-center gap-2">
-                    <Bell class="size-4 text-[#3484a5]" />
+                <div class="flex min-w-0 items-center gap-1.5">
+                    <Bell class="size-4 shrink-0 text-[#3484a5]" />
                     <span
-                        class="text-xs font-black tracking-wide text-slate-900 uppercase dark:text-white"
+                        class="truncate text-xs font-black tracking-wide text-slate-900 uppercase dark:text-white"
                     >
                         Avisos y Recordatorios
                     </span>
@@ -142,10 +142,10 @@ function marcarTodasLeidas(): void {
                 <button
                     v-if="cantidadNoLeidas > 0"
                     type="button"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#3484a5] transition-colors hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-slate-800"
+                    class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold whitespace-nowrap text-[#3484a5] transition-colors hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-slate-800"
                     @click.stop="marcarTodasLeidas"
                 >
-                    <CheckCheck class="size-3.5" />
+                    <CheckCheck class="size-3.5 shrink-0" />
                     <span>Marcar leídas</span>
                 </button>
             </DropdownMenuLabel>
@@ -207,12 +207,14 @@ function marcarTodasLeidas(): void {
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex items-center justify-between gap-1.5">
                             <span
-                                class="rounded px-1.5 py-0.5 text-[9px] font-black uppercase"
+                                class="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase"
                                 :class="claseCategoria(elemento.categoria)"
                             >
                                 {{ etiquetaCategoria(elemento.categoria) }}
                             </span>
-                            <span class="text-[10px] text-slate-400">
+                            <span
+                                class="shrink-0 text-[10px] whitespace-nowrap text-slate-400"
+                            >
                                 {{ elemento.hace_tiempo }}
                             </span>
                         </div>
@@ -231,7 +233,7 @@ function marcarTodasLeidas(): void {
 
                         <p
                             v-if="elemento.codigo_curso"
-                            class="font-mono text-[10px] font-bold text-[#3484a5] dark:text-sky-300"
+                            class="truncate font-mono text-[10px] font-bold text-[#3484a5] dark:text-sky-300"
                         >
                             {{ elemento.codigo_curso }} ·
                             {{ elemento.titulo_curso }}

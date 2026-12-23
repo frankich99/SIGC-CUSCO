@@ -10,6 +10,7 @@ use App\Models\Usuario;
 use App\Notifications\NotificacionParticipanteCurso;
 use App\Services\ServicioCertificado;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
@@ -405,6 +406,82 @@ it('libera la vacante cuando existe una inscripción cancelada previa', function
         'dni' => '70000002',
         'estado' => EstadoInscripcion::Inscrito->value,
     ]);
+});
+
+it('envía correo de confirmación detallado con nombre real, DNI y código de credencial al inscribirse sin cuenta', function (): void {
+    Notification::fake();
+
+    $curso = Curso::factory()->create([
+        'capacidad' => 10,
+        'estado' => EstadoCurso::Abierto,
+        'modalidad' => 'virtual',
+        'enlace_reunion_virtual' => 'https://meet.google.com/abc-defg-hij',
+    ]);
+
+    $this->post(route('cursos.inscribir', $curso), [
+        'dni' => '74056487',
+        'nombres' => 'Jhonatan Luis',
+        'paterno' => 'Huanaco',
+        'materno' => 'Huaman',
+        'correo' => '  NOE.FRANKLIN.2099@GMAIL.COM  ',
+        'telefono' => '987654321',
+        'unidad_organica' => 'OTI',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->assertDatabaseHas('inscripciones', [
+        'curso_id' => $curso->id,
+        'dni' => '74056487',
+        'correo' => 'noe.franklin.2099@gmail.com',
+    ]);
+
+    Notification::assertSentOnDemand(
+        NotificacionParticipanteCurso::class,
+        function (NotificacionParticipanteCurso $notificacion, array $canales, AnonymousNotifiable $notificable) use ($curso): bool {
+            $correo = $notificacion->toMail($notificable);
+            $destino = $notificable->routeNotificationFor('mail');
+
+            return $destino === 'noe.franklin.2099@gmail.com'
+                && in_array('mail', $canales, true)
+                && str_contains((string) $correo->subject, '[SIGC-MDSJ]')
+                && str_contains((string) $correo->greeting, 'JHONATAN LUIS HUANACO HUAMAN')
+                && ($notificacion->detalles['DNI'] ?? '') === '74056487'
+                && ($notificacion->detalles['Código de credencial'] ?? '') === "INS-{$curso->id}-74056487"
+                && ($notificacion->detalles['Sala virtual'] ?? '') === 'https://meet.google.com/abc-defg-hij'
+                && is_array($notificacion->invitacionAcceso)
+                && str_contains($notificacion->invitacionAcceso['registro_url'], '/register')
+                && str_contains($notificacion->invitacionAcceso['login_url'], '/login');
+        },
+    );
+});
+
+it('no incluye invitación a crear cuenta en el correo cuando la inscripción ya pertenece a un usuario autenticado', function (): void {
+    Notification::fake();
+
+    $curso = Curso::factory()->create([
+        'capacidad' => 10,
+        'estado' => EstadoCurso::Abierto,
+    ]);
+    $usuario = Usuario::factory()->create([
+        'dni' => '71112233',
+        'name' => 'Carla',
+        'paterno' => 'Flores',
+        'email' => 'carla.flores@mdsj.gob.pe',
+    ]);
+
+    $this->actingAs($usuario)
+        ->post(route('cursos.inscribir', $curso), [
+            'dni' => '71112233',
+            'nombres' => 'Carla',
+            'paterno' => 'Flores',
+            'correo' => 'carla.flores@mdsj.gob.pe',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertSentTo(
+        $usuario,
+        NotificacionParticipanteCurso::class,
+        fn (NotificacionParticipanteCurso $notificacion): bool => $notificacion->invitacionAcceso === null
+            && str_contains($notificacion->tituloCurso, $curso->titulo),
+    );
 });
 
 it('no duplica apellidos en nombre_completo cuando el usuario autenticado tiene paterno nulo (regresión H1)', function (): void {

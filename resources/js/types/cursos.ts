@@ -351,7 +351,7 @@ export interface ElementoUsuarioDirectorio {
     materno: string | null;
     nombre_completo?: string;
     email: string;
-    rol: 'admin' | 'docente' | 'participante';
+    rol: 'superadmin' | 'admin' | 'docente' | 'participante';
     telefono: string | null;
     created_at: string;
     inscripciones_count?: number;

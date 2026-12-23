@@ -32,16 +32,22 @@ const handleDelete = () => {
 </script>
 
 <template>
-    <div class="flex items-center justify-between border-b p-4 last:border-b-0">
-        <div class="flex items-center gap-4">
+    <div
+        class="flex items-start justify-between gap-2 border-b p-3.5 last:border-b-0 sm:items-center sm:gap-3 sm:p-4"
+    >
+        <div
+            class="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4"
+        >
             <div
                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted"
             >
                 <KeyRound class="h-5 w-5 text-muted-foreground" />
             </div>
-            <div class="space-y-1">
-                <div class="flex items-center gap-2.5">
-                    <p class="font-medium tracking-tight">{{ passkey.name }}</p>
+            <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p class="max-w-full truncate font-medium tracking-tight">
+                        {{ passkey.name }}
+                    </p>
                     <span
                         v-if="passkey.authenticator"
                         class="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset"
@@ -49,7 +55,7 @@ const handleDelete = () => {
                         {{ passkey.authenticator }}
                     </span>
                 </div>
-                <p class="text-sm text-muted-foreground">
+                <p class="text-sm break-words text-muted-foreground">
                     Añadida {{ passkey.created_at_diff }}
                     <template v-if="passkey.last_used_at_diff">
                         <span class="mx-1 text-muted-foreground/50">/</span>
@@ -64,7 +70,7 @@ const handleDelete = () => {
                 <Button
                     variant="ghost"
                     size="sm"
-                    class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    class="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                     <Trash2 class="h-4 w-4" />
                     <span class="sr-only">Eliminar</span>
@@ -72,7 +78,7 @@ const handleDelete = () => {
             </DialogTrigger>
 
             <DialogContent>
-                <DialogTitle>Eliminar llave de acceso</DialogTitle>
+                <DialogTitle class="pr-8">Eliminar llave de acceso</DialogTitle>
                 <DialogDescription>
                     ¿Estás seguro de que deseas eliminar la llave de acceso "{{
                         passkey.name

@@ -53,7 +53,7 @@ const mainNavItems = computed<NavItem[]>(() => {
         },
     ];
 
-    if (user.value?.rol === 'admin') {
+    if (user.value?.rol === 'superadmin' || user.value?.rol === 'admin') {
         items.push({
             title: 'Usuarios y Roles',
             href: '/usuarios',

@@ -153,7 +153,7 @@ function submitLogin() {
 
             <!-- Cuerpo del Formulario con scrollbar sutil redondeado -->
             <div
-                class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
+                class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
             >
                 <form @submit.prevent="submitLogin" class="space-y-3.5 py-1">
                     <div class="space-y-1">
@@ -177,7 +177,9 @@ function submitLogin() {
                     </div>
 
                     <div class="space-y-1">
-                        <div class="flex items-center justify-between">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                        >
                             <Label
                                 for="login-modal-password"
                                 class="text-xs font-bold text-slate-900 dark:text-white"

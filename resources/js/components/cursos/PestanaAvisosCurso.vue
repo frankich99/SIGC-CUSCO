@@ -190,11 +190,11 @@ function formatSentAt(iso: string): string {
                 <div
                     class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <div>
+                    <div class="min-w-0">
                         <CardTitle
                             class="flex items-center gap-2 text-base font-black text-slate-950 sm:text-lg dark:text-white"
                         >
-                            <Bell class="size-5 text-[#3484a5]" />
+                            <Bell class="size-5 shrink-0 text-[#3484a5]" />
                             Enviar Recordatorios y Avisos a Participantes
                         </CardTitle>
                         <CardDescription class="mt-0.5 text-xs text-slate-500">
@@ -205,9 +205,9 @@ function formatSentAt(iso: string): string {
                     </div>
 
                     <Badge
-                        class="self-start rounded-full border-sky-300 bg-sky-100 px-3 py-1 text-xs font-extrabold text-[#3484a5] sm:self-auto dark:border-sky-800 dark:bg-[#153542] dark:text-sky-200"
+                        class="shrink-0 self-start rounded-full border-sky-300 bg-sky-100 px-3 py-1 text-xs font-extrabold text-[#3484a5] sm:self-auto dark:border-sky-800 dark:bg-[#153542] dark:text-sky-200"
                     >
-                        <Users class="mr-1.5 size-3.5" />
+                        <Users class="mr-1.5 size-3.5 shrink-0" />
                         {{ totalEnrolled }} destinatario(s) activo(s)
                     </Badge>
                 </div>
@@ -257,7 +257,7 @@ function formatSentAt(iso: string): string {
                 </div>
 
                 <form class="space-y-4" @submit.prevent="submitAnnouncement">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div class="space-y-1.5">
                             <Label
                                 for="announcement-type"
@@ -286,7 +286,7 @@ function formatSentAt(iso: string): string {
                             </p>
                         </div>
 
-                        <div class="space-y-1.5 sm:col-span-2">
+                        <div class="space-y-1.5 md:col-span-2">
                             <Label
                                 for="announcement-title"
                                 class="text-xs font-bold"
@@ -338,9 +338,9 @@ function formatSentAt(iso: string): string {
                             type="submit"
                             size="sm"
                             :disabled="form.processing"
-                            class="min-h-10 cursor-pointer bg-[#3484a5] px-5 text-xs font-black text-white shadow-xs hover:bg-[#256883]"
+                            class="min-h-10 w-full cursor-pointer justify-center bg-[#3484a5] px-5 text-xs font-black text-white shadow-xs hover:bg-[#256883] sm:w-auto"
                         >
-                            <Send class="mr-1.5 size-3.5" />
+                            <Send class="mr-1.5 size-3.5 shrink-0" />
                             {{
                                 form.processing
                                     ? 'Enviando comunicado...'
@@ -362,7 +362,7 @@ function formatSentAt(iso: string): string {
                 <CardTitle
                     class="flex items-center gap-2 text-base font-black text-slate-950 dark:text-white"
                 >
-                    <Mail class="size-4 text-[#3484a5]" />
+                    <Mail class="size-4 shrink-0 text-[#3484a5]" />
                     Historial de Avisos, Horarios y Modificaciones Notificadas
                 </CardTitle>
                 <CardDescription class="text-xs text-slate-500">
@@ -433,12 +433,12 @@ function formatSentAt(iso: string): string {
                         </div>
 
                         <h4
-                            class="mt-2 text-sm font-black text-slate-950 dark:text-white"
+                            class="mt-2 text-sm font-black break-words text-slate-950 dark:text-white"
                         >
                             {{ item.titulo }}
                         </h4>
                         <p
-                            class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                            class="mt-1 text-xs leading-relaxed break-words text-slate-600 dark:text-slate-300"
                         >
                             {{ item.mensaje }}
                         </p>

@@ -155,7 +155,7 @@ function submitRegister() {
 
             <!-- Cuerpo del Formulario con scrollbar sutil redondeado -->
             <div
-                class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
+                class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
             >
                 <form @submit.prevent="submitRegister" class="space-y-3 py-1">
                     <div class="space-y-1">
@@ -178,11 +178,13 @@ function submitRegister() {
                         <InputError :message="form.errors.name" />
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div class="space-y-1">
+                    <div
+                        class="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-paterno"
-                                class="text-xs font-bold text-slate-900 dark:text-white"
+                                class="text-xs leading-snug font-bold text-slate-900 dark:text-white"
                             >
                                 Apellido paterno (opcional)
                             </Label>
@@ -197,10 +199,10 @@ function submitRegister() {
                             <InputError :message="form.errors.paterno" />
                         </div>
 
-                        <div class="space-y-1">
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-materno"
-                                class="text-xs font-bold text-slate-900 dark:text-white"
+                                class="text-xs leading-snug font-bold text-slate-900 dark:text-white"
                             >
                                 Apellido materno (opcional)
                             </Label>
@@ -216,8 +218,10 @@ function submitRegister() {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div class="space-y-1">
+                    <div
+                        class="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-email"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -236,7 +240,7 @@ function submitRegister() {
                             <InputError :message="form.errors.email" />
                         </div>
 
-                        <div class="space-y-1">
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-dni"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -261,8 +265,10 @@ function submitRegister() {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div class="space-y-1">
+                    <div
+                        class="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-password"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -305,7 +311,7 @@ function submitRegister() {
                             <InputError :message="form.errors.password" />
                         </div>
 
-                        <div class="space-y-1">
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-password-conf"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
