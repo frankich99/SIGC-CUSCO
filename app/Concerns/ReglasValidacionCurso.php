@@ -37,7 +37,7 @@ trait ReglasValidacionCurso
             'docente_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('users', 'id')->whereIn('rol', ['admin', 'docente']),
+                Rule::exists('users', 'id')->whereIn('rol', ['superadmin', 'admin', 'docente']),
             ],
             'nombre_docente' => ['required', 'string', 'max:200'],
             'fecha_inicio' => ['required', 'date'],

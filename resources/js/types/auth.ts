@@ -3,7 +3,7 @@ export type User = {
     name: string;
     email: string;
     avatar?: string;
-    rol?: 'admin' | 'docente' | 'participante';
+    rol?: 'superadmin' | 'admin' | 'docente' | 'participante';
     dni?: string | null;
     paterno?: string | null;
     materno?: string | null;

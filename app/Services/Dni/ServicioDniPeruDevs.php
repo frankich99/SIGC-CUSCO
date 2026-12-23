@@ -11,6 +11,10 @@ use Throwable;
 
 class ServicioDniPeruDevs implements ServicioConsultaDni
 {
+    private const string CLAVE_ESTADO_PROVEEDOR = 'dni:perudevs:estado_proveedor';
+
+    protected ?string $ultimoErrorProveedor = null;
+
     public function __construct(
         protected ?string $claveApi = null,
         protected ?string $urlBase = null,
@@ -27,6 +31,7 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
      */
     public function buscar(string $dni): ?PersonaDni
     {
+        $this->ultimoErrorProveedor = null;
         $dniLimpio = trim($dni);
 
         if (! preg_match('/^\d{8}$/', $dniLimpio)) {
@@ -40,6 +45,7 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
         }
 
         $claveCache = "dni:perudevs:{$dniLimpio}";
+        $claveNoEncontrado = "dni:perudevs:no_encontrado:{$dniLimpio}";
 
         /** @var array<string, mixed>|null $datosEnCache */
         $datosEnCache = Cache::get($claveCache);
@@ -48,10 +54,22 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
             return PersonaDni::desdePeruDevs($datosEnCache, $dniLimpio);
         }
 
-        $tiempoEspera = max(5, (int) config('services.perudevs.timeout', 15));
+        if (Cache::has($claveNoEncontrado)) {
+            return null;
+        }
+
+        $estadoProveedor = Cache::get(self::CLAVE_ESTADO_PROVEEDOR);
+        if ($estadoProveedor === 'sin_fondos' || $estadoProveedor === 'no_disponible') {
+            $this->ultimoErrorProveedor = $estadoProveedor;
+
+            return null;
+        }
+
+        $tiempoEspera = max(2, (int) config('services.perudevs.timeout', 4));
+        $tiempoConexion = max(1, (int) config('services.perudevs.connect_timeout', 2));
 
         foreach (['/dni/complete', '/dni/simple'] as $indice => $rutaEndpoint) {
-            $resultado = $this->consultarEndpoint($rutaEndpoint, $dniLimpio, $tiempoEspera);
+            $resultado = $this->consultarEndpoint($rutaEndpoint, $dniLimpio, $tiempoEspera, $tiempoConexion);
 
             if ($resultado['persona'] !== null) {
                 if ($resultado['crudo'] !== null) {
@@ -68,16 +86,35 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
             break;
         }
 
+        if ($this->ultimoErrorProveedor === 'sin_fondos') {
+            Cache::put(self::CLAVE_ESTADO_PROVEEDOR, 'sin_fondos', now()->addMinutes(5));
+        } elseif ($this->ultimoErrorProveedor === 'no_disponible') {
+            Cache::put(self::CLAVE_ESTADO_PROVEEDOR, 'no_disponible', now()->addSeconds(45));
+        } elseif ($this->ultimoErrorProveedor === null) {
+            Cache::put($claveNoEncontrado, true, now()->addMinutes(15));
+        }
+
         return null;
     }
 
     /**
+     * Devuelve el código del último fallo operativo del proveedor ('sin_fondos' | 'no_disponible'), si ocurrió.
+     */
+    public function ultimoErrorProveedor(): ?string
+    {
+        return $this->ultimoErrorProveedor;
+    }
+
+    /**
+     * @phpstan-impure
+     *
      * @return array{persona: ?PersonaDni, crudo: ?array<string, mixed>, debeReintentar: bool}
      */
-    protected function consultarEndpoint(string $rutaEndpoint, string $dniLimpio, int $tiempoEspera): array
+    protected function consultarEndpoint(string $rutaEndpoint, string $dniLimpio, int $tiempoEspera, int $tiempoConexion = 2): array
     {
         try {
-            $respuesta = Http::timeout($tiempoEspera)
+            $respuesta = Http::connectTimeout($tiempoConexion)
+                ->timeout($tiempoEspera)
                 ->acceptJson()
                 ->get("{$this->urlBase}{$rutaEndpoint}", [
                     'document' => $dniLimpio,
@@ -91,6 +128,10 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
                     'estado_http' => $codigoHttp,
                 ]);
 
+                if ($codigoHttp === 401 || $codigoHttp === 403 || $codigoHttp >= 500) {
+                    $this->ultimoErrorProveedor = 'no_disponible';
+                }
+
                 return [
                     'persona' => null,
                     'crudo' => null,
@@ -101,6 +142,22 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
             $datos = $respuesta->json();
 
             if (! is_array($datos) || empty($datos['estado']) || empty($datos['resultado']) || ! is_array($datos['resultado'])) {
+                $mensajeCrudo = is_array($datos) && isset($datos['mensaje']) && is_string($datos['mensaje'])
+                    ? trim($datos['mensaje'])
+                    : '';
+
+                if ($mensajeCrudo !== '') {
+                    $mensajeSeguro = (string) preg_replace('/([?&]key=)[^&\s]+/i', '$1[REDACTED]', $mensajeCrudo);
+                    Log::warning('PeruDevs rechazó la consulta de DNI.', [
+                        'endpoint' => $rutaEndpoint,
+                        'mensaje' => $mensajeSeguro,
+                    ]);
+
+                    if (preg_match('/fondos|saldo|cr[eé]dito|cuota/iu', $mensajeSeguro) === 1) {
+                        $this->ultimoErrorProveedor = 'sin_fondos';
+                    }
+                }
+
                 return [
                     'persona' => null,
                     'crudo' => null,
@@ -138,6 +195,8 @@ class ServicioDniPeruDevs implements ServicioConsultaDni
                 'endpoint' => $rutaEndpoint,
                 'error' => $mensajeSeguro,
             ]);
+
+            $this->ultimoErrorProveedor = 'no_disponible';
 
             return [
                 'persona' => null,

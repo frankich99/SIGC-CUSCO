@@ -1457,16 +1457,16 @@ onUnmounted(() => {
 
             <div
                 v-if="isStaff"
-                class="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-3.5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-3.5 text-white shadow-sm lg:flex-row lg:items-center lg:justify-between"
             >
-                <div class="flex items-center gap-2.5">
+                <div class="flex min-w-0 items-center gap-2.5">
                     <div
                         class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#3484a5] text-amber-300"
                     >
                         <ShieldCheck class="size-4" />
                     </div>
 
-                    <div>
+                    <div class="min-w-0">
                         <div class="text-xs font-black">
                             Personal Autorizado: Docente / Administrador
                         </div>
@@ -1478,7 +1478,9 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div
+                    class="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center lg:shrink-0"
+                >
                     <Button
                         type="button"
                         size="sm"
@@ -1487,7 +1489,7 @@ onUnmounted(() => {
                                 ? 'default'
                                 : 'secondary'
                         "
-                        class="cursor-pointer text-xs font-black"
+                        class="w-full cursor-pointer justify-center text-xs font-black sm:w-auto"
                         :class="
                             staffViewMode === 'management'
                                 ? 'bg-[#3484a5] text-white shadow-xs hover:bg-[#153542]'
@@ -1495,7 +1497,7 @@ onUnmounted(() => {
                         "
                         @click="staffViewMode = 'management'"
                     >
-                        <Users class="mr-1.5 size-3.5" />
+                        <Users class="mr-1.5 size-3.5 shrink-0" />
 
                         Panel Académico (Staff)
                     </Button>
@@ -1506,7 +1508,7 @@ onUnmounted(() => {
                         :variant="
                             staffViewMode === 'public' ? 'default' : 'secondary'
                         "
-                        class="cursor-pointer text-xs font-black"
+                        class="w-full cursor-pointer justify-center text-xs font-black sm:w-auto"
                         :class="
                             staffViewMode === 'public'
                                 ? 'bg-amber-600 text-slate-950 shadow-xs hover:bg-amber-500'
@@ -1514,7 +1516,7 @@ onUnmounted(() => {
                         "
                         @click="staffViewMode = 'public'"
                     >
-                        <Eye class="mr-1.5 size-3.5" />
+                        <Eye class="mr-1.5 size-3.5 shrink-0" />
 
                         Vista Pública Informativa
                     </Button>
@@ -1527,7 +1529,9 @@ onUnmounted(() => {
                 v-if="!isStaff || staffViewMode === 'public'"
                 class="space-y-6"
             >
-                <div class="flex items-center justify-between pb-1">
+                <div
+                    class="flex flex-wrap items-center justify-between gap-2 pb-1"
+                >
                     <Button
                         as-child
                         variant="ghost"
@@ -1576,7 +1580,7 @@ onUnmounted(() => {
                 <div
                     class="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-center md:justify-between dark:border-slate-800"
                 >
-                    <div class="space-y-2">
+                    <div class="min-w-0 flex-1 space-y-2">
                         <div class="flex flex-wrap items-center gap-2">
                             <Button
                                 as-child
@@ -1649,7 +1653,7 @@ onUnmounted(() => {
                         </div>
 
                         <h1
-                            class="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl dark:text-white"
+                            class="text-2xl font-black tracking-tight break-words text-slate-950 sm:text-3xl dark:text-white"
                         >
                             {{ course.titulo }}
                         </h1>
@@ -1659,12 +1663,12 @@ onUnmounted(() => {
                             <!-- Código PDP - SERVIR / MDSJ -->
                             <div
                                 v-if="course.codigo_pdp"
-                                class="flex items-center gap-1.5 rounded-lg border border-indigo-200/90 bg-indigo-50/90 px-3 py-1.5 text-xs font-bold text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-200"
+                                class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-indigo-200/90 bg-indigo-50/90 px-3 py-1.5 text-xs font-bold text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-200"
                             >
                                 <ShieldCheck
                                     class="size-4 shrink-0 text-indigo-600 dark:text-indigo-400"
                                 />
-                                <span
+                                <span class="min-w-0 break-words"
                                     ><span
                                         class="font-extrabold text-indigo-700 dark:text-indigo-400"
                                         >PDP SERVIR:</span
@@ -1681,7 +1685,7 @@ onUnmounted(() => {
                             <!-- Modalidad de Capacitación -->
                             <div
                                 v-if="course.modalidad"
-                                class="flex items-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50/90 px-3 py-1.5 text-xs font-bold text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                                class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-emerald-200/90 bg-emerald-50/90 px-3 py-1.5 text-xs font-bold text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
                             >
                                 <Users
                                     v-if="course.modalidad === 'presencial'"
@@ -1695,7 +1699,7 @@ onUnmounted(() => {
                                     v-else
                                     class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                                 />
-                                <span class="capitalize"
+                                <span class="min-w-0 break-words capitalize"
                                     >Modalidad:
                                     <strong>{{
                                         course.modalidad
@@ -1715,23 +1719,27 @@ onUnmounted(() => {
                                 "
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 transition-colors hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/50"
+                                class="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 transition-colors hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/50"
                             >
                                 <Video
                                     class="size-4 shrink-0 text-purple-600"
                                 />
-                                <span>Ingresar a Sala Virtual</span>
-                                <ExternalLink class="size-3 text-purple-400" />
+                                <span class="min-w-0 break-words"
+                                    >Ingresar a Sala Virtual</span
+                                >
+                                <ExternalLink
+                                    class="size-3 shrink-0 text-purple-400"
+                                />
                             </a>
 
                             <!-- Entidad Organizadora (Azul Institucional MDSJ) -->
                             <div
-                                class="flex items-center gap-1.5 rounded-lg border border-[#1a6b8a]/20 bg-[#1a6b8a]/5 px-3 py-1.5 text-xs font-bold text-[#1a6b8a] dark:border-[#3484a5]/40 dark:bg-[#1a6b8a]/20 dark:text-[#88c0d7]"
+                                class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-[#1a6b8a]/20 bg-[#1a6b8a]/5 px-3 py-1.5 text-xs font-bold text-[#1a6b8a] dark:border-[#3484a5]/40 dark:bg-[#1a6b8a]/20 dark:text-[#88c0d7]"
                             >
                                 <Building2
                                     class="size-4 shrink-0 text-[#1a6b8a] dark:text-[#3484a5]"
                                 />
-                                <span
+                                <span class="min-w-0 break-words"
                                     ><span
                                         class="font-extrabold text-[#1a6b8a] dark:text-[#88c0d7]"
                                         >Organiza:</span
@@ -1745,12 +1753,12 @@ onUnmounted(() => {
 
                             <!-- Ponente / Docente a Cargo (Ambar Vivo) -->
                             <div
-                                class="flex items-center gap-1.5 rounded-lg border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-xs font-bold text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+                                class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-xs font-bold text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
                             >
                                 <GraduationCap
                                     class="size-4 shrink-0 text-amber-600 dark:text-amber-400"
                                 />
-                                <span>
+                                <span class="min-w-0 break-words">
                                     <span
                                         class="font-extrabold text-amber-700 dark:text-amber-400"
                                         >Ponente / Docente:</span
@@ -1766,12 +1774,12 @@ onUnmounted(() => {
 
                             <!-- Duracion y Horas Academicas -->
                             <div
-                                class="flex items-center gap-1.5 rounded-lg border border-sky-200/80 bg-sky-50/70 px-3 py-1.5 text-xs font-semibold text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200"
+                                class="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-sky-200/80 bg-sky-50/70 px-3 py-1.5 text-xs font-semibold text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200"
                             >
                                 <Award
                                     class="size-4 shrink-0 text-sky-600 dark:text-sky-400"
                                 />
-                                <span
+                                <span class="min-w-0 break-words"
                                     >Valor Oficial:
                                     <strong>{{ course.horas }} hrs.</strong> ({{
                                         course.total_sesiones
@@ -1782,7 +1790,9 @@ onUnmounted(() => {
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div
+                        class="flex w-full flex-wrap items-center gap-2 sm:w-auto md:shrink-0"
+                    >
                         <Button
                             v-if="
                                 course.estado === 'abierto' ||
@@ -1792,11 +1802,11 @@ onUnmounted(() => {
                             :class="[
                                 BOTONES_TEMA.primario,
 
-                                'text-xs font-bold shadow-xs',
+                                'flex-1 justify-center text-xs font-bold shadow-xs sm:flex-initial',
                             ]"
                             @click="isEnrollModalOpen = true"
                         >
-                            <Plus class="mr-1.5 size-3.5" />
+                            <Plus class="mr-1.5 size-3.5 shrink-0" />
 
                             Inscribir Participante
                         </Button>
@@ -1806,10 +1816,10 @@ onUnmounted(() => {
                             as-child
                             variant="outline"
                             size="sm"
-                            class="text-xs font-bold"
+                            class="flex-1 justify-center text-xs font-bold sm:flex-initial"
                         >
                             <Link :href="`/cursos/${course.id}/editar`">
-                                <Pencil class="mr-1.5 size-3.5" />
+                                <Pencil class="mr-1.5 size-3.5 shrink-0" />
 
                                 Editar Curso
                             </Link>
@@ -1831,7 +1841,7 @@ onUnmounted(() => {
                     <div
                         class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
                     >
-                        <div class="flex items-center gap-3">
+                        <div class="flex min-w-0 items-center gap-3">
                             <div
                                 class="flex size-9 shrink-0 items-center justify-center rounded-full"
                                 :class="
@@ -1845,7 +1855,7 @@ onUnmounted(() => {
                                 <Wifi v-else class="size-5" />
                             </div>
 
-                            <div>
+                            <div class="min-w-0">
                                 <div class="text-sm font-black">
                                     <span v-if="!isOnline"
                                         >Modo Sin Conexión Activo (Trabajo
@@ -1873,7 +1883,7 @@ onUnmounted(() => {
                             v-if="offlineQueue.length > 0"
                             size="sm"
                             :disabled="!isOnline || isSyncing"
-                            class="shrink-0 bg-amber-700 text-xs font-black text-white hover:bg-amber-800"
+                            class="w-full shrink-0 justify-center bg-amber-700 text-xs font-black text-white hover:bg-amber-800 sm:w-auto"
                             @click="syncOfflineQueue"
                         >
                             <RefreshCw
@@ -1928,7 +1938,7 @@ onUnmounted(() => {
                             </div>
 
                             <CardTitle
-                                class="flex items-baseline gap-2 pt-1 text-2xl font-black text-slate-900 dark:text-white"
+                                class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-1 text-2xl font-black text-slate-900 dark:text-white"
                             >
                                 <span>{{ totalEnrolled }}</span>
 
@@ -2069,10 +2079,10 @@ onUnmounted(() => {
                 <!-- NAVEGACIÓN POR 5 PESTAÑAS ACADÉMICAS (STICKY PERMANENTE EN SCROLL) -->
 
                 <div
-                    class="z-30 -mx-4 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur-md sm:-mx-6 sm:px-6 md:sticky md:top-16 lg:-mx-8 lg:px-8 dark:border-slate-800/90 dark:bg-slate-950/95"
+                    class="sticky top-16 z-30 -mx-4 border-b border-slate-200/90 bg-white/95 px-4 py-2.5 shadow-xs backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 dark:border-slate-800/90 dark:bg-slate-950/95"
                 >
                     <nav
-                        class="custom-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:gap-2"
+                        class="custom-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:gap-2"
                         aria-label="Tabs"
                     >
                         <button
@@ -2327,11 +2337,13 @@ onUnmounted(() => {
                         <CardHeader
                             class="flex flex-col gap-4 border-b bg-slate-50/80 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between dark:bg-slate-900/80"
                         >
-                            <div>
+                            <div class="min-w-0">
                                 <CardTitle
                                     class="flex items-center gap-2 text-base font-black"
                                 >
-                                    <Users class="size-4 text-[#3484a5]" />
+                                    <Users
+                                        class="size-4 shrink-0 text-[#3484a5]"
+                                    />
 
                                     Padrón de Participantes Inscritos (CRUD
                                     Oficial)
@@ -2346,18 +2358,22 @@ onUnmounted(() => {
 
                             <!-- Botones de Acción de Cabecera -->
 
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div
+                                class="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:shrink-0"
+                            >
                                 <Button
                                     v-if="can.manage_enrollments"
                                     size="sm"
                                     :class="[
                                         BOTONES_TEMA.primario,
 
-                                        'text-xs font-black shadow-xs',
+                                        'w-full justify-center text-xs font-black shadow-xs min-[420px]:w-auto',
                                     ]"
                                     @click="isEnrollModalOpen = true"
                                 >
-                                    <UserPlus class="mr-1.5 size-3.5" />
+                                    <UserPlus
+                                        class="mr-1.5 size-3.5 shrink-0"
+                                    />
 
                                     + Inscribir Participante
                                 </Button>
@@ -2366,14 +2382,14 @@ onUnmounted(() => {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="border-slate-300 text-xs font-bold hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
+                                    class="w-full justify-center border-slate-300 text-xs font-bold hover:text-[#3484a5] min-[420px]:w-auto dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                                 >
                                     <a
                                         :href="`/cursos/${course.id}/reportes/asistencia-csv`"
                                         target="_blank"
                                     >
                                         <FileSpreadsheet
-                                            class="mr-1.5 size-3.5 text-emerald-700 dark:text-emerald-400"
+                                            class="mr-1.5 size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                                         />
 
                                         Descargar CSV
@@ -2385,9 +2401,11 @@ onUnmounted(() => {
                         <!-- Barra de Búsqueda y Filtros de Estado -->
 
                         <div
-                            class="flex flex-col items-center justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:flex-row dark:border-slate-800 dark:bg-slate-950"
+                            class="flex flex-col items-stretch justify-between gap-3 border-b border-slate-200 bg-white p-4 md:flex-row md:items-center dark:border-slate-800 dark:bg-slate-950"
                         >
-                            <div class="relative w-full sm:w-80">
+                            <div
+                                class="relative w-full min-w-0 md:max-w-xs md:flex-1"
+                            >
                                 <Search
                                     class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
                                 />
@@ -2403,12 +2421,12 @@ onUnmounted(() => {
                             <!-- Selector de Filtro de Estado -->
 
                             <div
-                                class="flex w-full items-center gap-2 sm:w-auto"
+                                class="flex w-full min-w-0 items-center gap-2 md:w-auto md:shrink-0"
                             >
                                 <span
-                                    class="flex items-center gap-1 text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-400"
+                                    class="flex shrink-0 items-center gap-1 text-xs font-bold whitespace-nowrap text-slate-600 dark:text-slate-400"
                                 >
-                                    <Filter class="size-3.5" />
+                                    <Filter class="size-3.5 shrink-0" />
 
                                     Estado:
                                 </span>
@@ -2422,7 +2440,7 @@ onUnmounted(() => {
                                     "
                                 >
                                     <SelectTrigger
-                                        class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 sm:w-56 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                        class="min-w-0 flex-1 cursor-pointer overflow-hidden rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 md:w-56 md:flex-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                     >
                                         <SelectValue
                                             placeholder="Todos los Estados"
@@ -2979,7 +2997,7 @@ onUnmounted(() => {
                                         </div>
                                         <div
                                             v-if="enrollment.codigo_certificado"
-                                            class="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-amber-700 dark:text-amber-400"
+                                            class="inline-flex max-w-full min-w-0 items-center gap-1 font-mono text-[11px] font-bold break-all text-amber-700 dark:text-amber-400"
                                         >
                                             <Award class="size-3 shrink-0" />
                                             {{ enrollment.codigo_certificado }}
@@ -3046,12 +3064,12 @@ onUnmounted(() => {
 
                                     <div
                                         v-if="can.manage_enrollments"
-                                        class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-800"
+                                        class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 min-[420px]:flex min-[420px]:flex-wrap min-[420px]:items-center min-[420px]:justify-end dark:border-slate-800"
                                     >
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            class="min-h-10 flex-1 text-xs font-bold text-emerald-800 dark:text-emerald-400"
+                                            class="min-h-10 w-full justify-center text-xs font-bold text-emerald-800 min-[420px]:w-auto min-[420px]:flex-1 dark:text-emerald-400"
                                             :disabled="
                                                 isRecordingQuickAttendance ===
                                                 enrollment.id
@@ -3083,7 +3101,7 @@ onUnmounted(() => {
                                             "
                                             size="sm"
                                             variant="outline"
-                                            class="min-h-10 flex-1 text-xs font-bold text-amber-800 dark:border-amber-800/70 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                                            class="min-h-10 w-full justify-center text-xs font-bold text-amber-800 min-[420px]:w-auto min-[420px]:flex-1 dark:border-amber-800/70 dark:text-amber-300 dark:hover:bg-amber-950/40"
                                             :disabled="
                                                 isIssuingSingleCert ===
                                                 enrollment.id
@@ -3110,7 +3128,7 @@ onUnmounted(() => {
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            class="min-h-10 min-w-10 px-3 text-xs font-bold text-slate-700 dark:text-slate-300"
+                                            class="min-h-10 w-full min-w-10 justify-center px-3 text-xs font-bold text-slate-700 min-[420px]:w-auto dark:text-slate-300"
                                             title="Editar matrícula"
                                             :aria-label="`Editar matrícula de ${enrollment.nombres} ${enrollment.paterno}`"
                                             @click="openEditModal(enrollment)"
@@ -3120,7 +3138,7 @@ onUnmounted(() => {
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            class="min-h-10 min-w-10 px-3 text-xs font-bold text-[#22596f] dark:text-[#88c0d7]"
+                                            class="min-h-10 w-full min-w-10 justify-center px-3 text-xs font-bold text-[#22596f] min-[420px]:w-auto dark:text-[#88c0d7]"
                                             title="Desmatricular participante"
                                             :aria-label="`Desmatricular a ${enrollment.nombres} ${enrollment.paterno}`"
                                             :disabled="isActaClosed"
@@ -3138,7 +3156,7 @@ onUnmounted(() => {
                                 v-if="
                                     matriculadosFilteredEnrollments.length === 0
                                 "
-                                class="space-y-3 bg-white p-10 text-center dark:bg-slate-950"
+                                class="space-y-3 bg-white px-4 py-8 text-center sm:p-10 dark:bg-slate-950"
                             >
                                 <div
                                     class="mx-auto flex size-14 items-center justify-center rounded-full bg-sky-50 text-[#3484a5] dark:bg-[#153542] dark:text-[#badbe9]"
@@ -3173,7 +3191,7 @@ onUnmounted(() => {
                                 </p>
 
                                 <div
-                                    class="flex items-center justify-center gap-2 pt-2"
+                                    class="flex flex-wrap items-center justify-center gap-2 pt-2"
                                 >
                                     <Button
                                         v-if="
@@ -3225,7 +3243,7 @@ onUnmounted(() => {
                         class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-950"
                     >
                         <div
-                            class="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
+                            class="flex flex-col gap-3 border-b border-slate-100 pb-3 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800"
                         >
                             <div class="flex flex-wrap items-center gap-2">
                                 <span
@@ -3258,17 +3276,21 @@ onUnmounted(() => {
                                 </div>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div
+                                class="flex w-full flex-col gap-2 min-[440px]:flex-row min-[440px]:flex-wrap lg:w-auto"
+                            >
                                 <Button
                                     as-child
                                     size="sm"
                                     variant="outline"
-                                    class="h-8 shrink-0 border-slate-300 text-xs font-bold hover:border-[#3484a5] hover:bg-sky-50 hover:text-[#153542] dark:border-slate-700 dark:text-slate-200 dark:hover:border-[#3484a5] dark:hover:bg-[#153542]/40 dark:hover:text-sky-200"
+                                    class="min-h-10 w-full shrink-0 justify-center border-slate-300 text-xs font-bold hover:border-[#3484a5] hover:bg-sky-50 hover:text-[#153542] min-[440px]:w-auto sm:min-h-8 dark:border-slate-700 dark:text-slate-200 dark:hover:border-[#3484a5] dark:hover:bg-[#153542]/40 dark:hover:text-sky-200"
                                 >
                                     <Link
                                         :href="`/cursos/${course.id}/kiosco/${selectedSession}?modo=entrada`"
                                     >
-                                        <ScanBarcode class="mr-1.5 size-3.5" />
+                                        <ScanBarcode
+                                            class="mr-1.5 size-3.5 shrink-0"
+                                        />
 
                                         Kiosco DNI (ingreso/salida)
                                     </Link>
@@ -3279,11 +3301,13 @@ onUnmounted(() => {
                                     :class="[
                                         BOTONES_TEMA.primario,
 
-                                        'h-8 shrink-0 text-xs font-black shadow-xs',
+                                        'min-h-10 w-full shrink-0 justify-center text-xs font-black shadow-xs min-[440px]:w-auto sm:min-h-8',
                                     ]"
                                     @click="isQrProjectorOpen = true"
                                 >
-                                    <Maximize2 class="mr-1.5 size-3.5" />
+                                    <Maximize2
+                                        class="mr-1.5 size-3.5 shrink-0"
+                                    />
 
                                     Proyectar QR (Sesión {{ selectedSession }})
                                 </Button>
@@ -3294,9 +3318,9 @@ onUnmounted(() => {
 
                         <form
                             @submit.prevent="registerManualAttendance"
-                            class="flex flex-col gap-2 sm:flex-row"
+                            class="flex flex-col gap-2 md:flex-row"
                         >
-                            <div class="relative flex-1">
+                            <div class="relative min-w-0 flex-1">
                                 <Input
                                     v-model="manualIdentifier"
                                     type="text"
@@ -3316,7 +3340,7 @@ onUnmounted(() => {
                                 "
                             >
                                 <SelectTrigger
-                                    class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 sm:w-36 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                    class="w-full cursor-pointer rounded-xl border-slate-300 bg-white text-xs font-bold text-slate-800 md:w-36 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                 >
                                     <SelectValue />
                                 </SelectTrigger>
@@ -3346,7 +3370,7 @@ onUnmounted(() => {
                                 :class="[
                                     BOTONES_TEMA.primario,
 
-                                    'h-9 shrink-0 px-4 text-xs font-black',
+                                    'min-h-10 w-full shrink-0 justify-center px-4 text-xs font-black md:h-9 md:min-h-9 md:w-auto',
                                 ]"
                             >
                                 <Loader2
@@ -3394,11 +3418,13 @@ onUnmounted(() => {
                         <CardHeader
                             class="flex flex-col gap-4 border-b bg-slate-50/80 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between dark:bg-slate-900/80"
                         >
-                            <div>
+                            <div class="min-w-0">
                                 <CardTitle
                                     class="flex items-center gap-2 text-base font-black"
                                 >
-                                    <QrCode class="size-4 text-[#3484a5]" />
+                                    <QrCode
+                                        class="size-4 shrink-0 text-[#3484a5]"
+                                    />
 
                                     Matriz Integral de Asistencia por
                                     Participante
@@ -3417,14 +3443,14 @@ onUnmounted(() => {
                                 as-child
                                 variant="outline"
                                 size="sm"
-                                class="border-slate-300 text-xs font-bold hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
+                                class="w-full justify-center border-slate-300 text-xs font-bold hover:text-[#3484a5] sm:w-auto sm:self-start lg:self-auto dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                             >
                                 <a
                                     :href="`/cursos/${course.id}/reportes/asistencia-csv`"
                                     target="_blank"
                                 >
                                     <FileSpreadsheet
-                                        class="mr-1.5 size-3.5 text-emerald-700 dark:text-emerald-400"
+                                        class="mr-1.5 size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                                     />
 
                                     Descargar Matriz CSV
@@ -3435,9 +3461,11 @@ onUnmounted(() => {
                         <!-- Barra de Búsqueda -->
 
                         <div
-                            class="flex items-center justify-between gap-3 border-b border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+                            class="flex flex-col items-stretch justify-between gap-2.5 border-b border-slate-200 bg-white p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-950"
                         >
-                            <div class="relative w-full sm:w-80">
+                            <div
+                                class="relative w-full min-w-0 sm:max-w-xs sm:flex-1"
+                            >
                                 <Search
                                     class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
                                 />
@@ -3462,7 +3490,7 @@ onUnmounted(() => {
                         <!-- Tabla de Matriz de Asistencias -->
 
                         <CardContent class="p-0">
-                            <div class="w-full overflow-x-auto">
+                            <div class="hidden w-full overflow-x-auto md:block">
                                 <table
                                     class="w-full border-collapse text-left text-xs"
                                 >
@@ -3476,7 +3504,9 @@ onUnmounted(() => {
                                                 DNI
                                             </th>
 
-                                            <th class="px-3 py-2.5 text-left">
+                                            <th
+                                                class="min-w-[180px] px-3 py-2.5 text-left"
+                                            >
                                                 Participante
                                             </th>
 
@@ -3647,6 +3677,170 @@ onUnmounted(() => {
                                     </tbody>
                                 </table>
                             </div>
+
+                            <!-- Vista Móvil: Tarjetas de Matriz Integral de Asistencias -->
+                            <div
+                                v-if="filteredEnrollments.length > 0"
+                                class="divide-y divide-slate-200 bg-white md:hidden dark:divide-slate-800 dark:bg-slate-950"
+                            >
+                                <div
+                                    v-for="enrollment in filteredEnrollments"
+                                    :key="`matrix-mobile-${enrollment.id}`"
+                                    class="space-y-2.5 p-4"
+                                >
+                                    <div
+                                        class="flex items-start justify-between gap-2"
+                                    >
+                                        <div class="min-w-0 space-y-1">
+                                            <div
+                                                class="flex flex-wrap items-center gap-1.5"
+                                            >
+                                                <span
+                                                    class="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-black text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                                                >
+                                                    {{ enrollment.dni }}
+                                                </span>
+                                                <span
+                                                    class="font-mono text-xs font-black text-slate-700 dark:text-slate-300"
+                                                >
+                                                    {{
+                                                        enrollment.sesiones_asistidas
+                                                    }}/{{ totalSessions }} ·
+                                                    {{
+                                                        enrollment.porcentaje_asistencia
+                                                    }}%
+                                                </span>
+                                            </div>
+                                            <p
+                                                class="text-sm font-black break-words text-slate-950 dark:text-white"
+                                            >
+                                                {{ enrollment.paterno }}
+                                                {{ enrollment.materno || '' }},
+                                                {{ enrollment.nombres }}
+                                            </p>
+                                        </div>
+
+                                        <Badge
+                                            v-if="
+                                                (enrollment.porcentaje_asistencia ||
+                                                    0) >=
+                                                (course.porcentaje_asistencia_minima ||
+                                                    75)
+                                            "
+                                            class="shrink-0 bg-emerald-600 text-[10px] font-black text-white"
+                                        >
+                                            CUMPLE
+                                        </Badge>
+
+                                        <Badge
+                                            v-else
+                                            variant="outline"
+                                            class="shrink-0 border-sky-300 text-[10px] font-bold text-[#3484a5] dark:border-sky-800 dark:text-sky-300"
+                                        >
+                                            FALTA
+                                        </Badge>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span
+                                            v-for="s in totalSessions"
+                                            :key="s"
+                                            class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-black"
+                                            :class="
+                                                enrollment.registros_asistencia?.some(
+                                                    (r) =>
+                                                        r.numero_sesion === s &&
+                                                        r.estado === 'presente',
+                                                )
+                                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                                    : enrollment.registros_asistencia?.some(
+                                                            (r) =>
+                                                                r.numero_sesion ===
+                                                                    s &&
+                                                                r.estado ===
+                                                                    'tardanza',
+                                                        )
+                                                      ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
+                                                      : enrollment.registros_asistencia?.some(
+                                                              (r) =>
+                                                                  r.numero_sesion ===
+                                                                      s &&
+                                                                  r.estado ===
+                                                                      'parcial',
+                                                          )
+                                                        ? 'border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-900 dark:bg-orange-950/70 dark:text-orange-300'
+                                                        : enrollment.registros_asistencia?.some(
+                                                                (r) =>
+                                                                    r.numero_sesion ===
+                                                                        s &&
+                                                                    r.estado ===
+                                                                        'sin_salida',
+                                                            )
+                                                          ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/70 dark:text-rose-300'
+                                                          : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500'
+                                            "
+                                        >
+                                            <span>S{{ s }}:</span>
+                                            <span
+                                                v-if="
+                                                    enrollment.registros_asistencia?.some(
+                                                        (r) =>
+                                                            r.numero_sesion ===
+                                                                s &&
+                                                            r.estado ===
+                                                                'presente',
+                                                    )
+                                                "
+                                                >✓</span
+                                            >
+                                            <span
+                                                v-else-if="
+                                                    enrollment.registros_asistencia?.some(
+                                                        (r) =>
+                                                            r.numero_sesion ===
+                                                                s &&
+                                                            r.estado ===
+                                                                'tardanza',
+                                                    )
+                                                "
+                                                >T</span
+                                            >
+                                            <span
+                                                v-else-if="
+                                                    enrollment.registros_asistencia?.some(
+                                                        (r) =>
+                                                            r.numero_sesion ===
+                                                                s &&
+                                                            r.estado ===
+                                                                'parcial',
+                                                    )
+                                                "
+                                                >P</span
+                                            >
+                                            <span
+                                                v-else-if="
+                                                    enrollment.registros_asistencia?.some(
+                                                        (r) =>
+                                                            r.numero_sesion ===
+                                                                s &&
+                                                            r.estado ===
+                                                                'sin_salida',
+                                                    )
+                                                "
+                                                >S</span
+                                            >
+                                            <span v-else>·</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                v-else
+                                class="p-8 text-center text-xs text-slate-500 md:hidden"
+                            >
+                                No se encontraron registros de asistencia.
+                            </div>
                         </CardContent>
                     </Card>
                 </div>
@@ -3662,14 +3856,14 @@ onUnmounted(() => {
                             class="border-b border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/40"
                         >
                             <div
-                                class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                                class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between"
                             >
-                                <div>
+                                <div class="min-w-0">
                                     <CardTitle
                                         class="flex items-center gap-2 text-base font-black text-slate-950 sm:text-lg dark:text-white"
                                     >
                                         <Barcode
-                                            class="size-5 text-[#3484a5]"
+                                            class="size-5 shrink-0 text-[#3484a5]"
                                         />
                                         Control de Permanencia en Auditorio /
                                         Sala
@@ -3683,10 +3877,12 @@ onUnmounted(() => {
                                     </CardDescription>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-2">
+                                <div
+                                    class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center"
+                                >
                                     <!-- Selector de Sesión -->
                                     <div
-                                        class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
+                                        class="flex items-center justify-between gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs sm:justify-start dark:border-slate-700 dark:bg-slate-800"
                                     >
                                         <span
                                             class="font-bold text-slate-600 dark:text-slate-300"
@@ -3717,48 +3913,60 @@ onUnmounted(() => {
 
                                     <!-- Modo de Marcación -->
                                     <div
-                                        class="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs dark:border-slate-700 dark:bg-slate-800"
+                                        class="grid w-full grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-white p-1 text-xs sm:flex sm:w-auto dark:border-slate-700 dark:bg-slate-800"
                                     >
                                         <button
                                             type="button"
                                             @click="permanenceAction = 'auto'"
-                                            class="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 font-bold transition-colors sm:min-h-8"
+                                            class="inline-flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1.5 font-bold transition-colors sm:min-h-8 sm:gap-1.5 sm:px-3"
                                             :class="
                                                 permanenceAction === 'auto'
                                                     ? 'bg-[#3484a5] text-white shadow-xs'
                                                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                                             "
                                         >
-                                            <RefreshCw class="size-3.5" />
-                                            <span>Auto (Alternar)</span>
+                                            <RefreshCw
+                                                class="size-3.5 shrink-0"
+                                            />
+                                            <span class="truncate"
+                                                >Auto
+                                                <span
+                                                    class="hidden min-[380px]:inline"
+                                                    >(Alternar)</span
+                                                ></span
+                                            >
                                         </button>
                                         <button
                                             type="button"
                                             @click="
                                                 permanenceAction = 'entrada'
                                             "
-                                            class="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 font-bold transition-colors sm:min-h-8"
+                                            class="inline-flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1.5 font-bold transition-colors sm:min-h-8 sm:gap-1.5 sm:px-3"
                                             :class="
                                                 permanenceAction === 'entrada'
                                                     ? 'bg-emerald-600 text-white shadow-xs'
                                                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                                             "
                                         >
-                                            <DoorOpen class="size-3.5" />
-                                            <span>Entrada</span>
+                                            <DoorOpen
+                                                class="size-3.5 shrink-0"
+                                            />
+                                            <span class="truncate"
+                                                >Entrada</span
+                                            >
                                         </button>
                                         <button
                                             type="button"
                                             @click="permanenceAction = 'salida'"
-                                            class="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 font-bold transition-colors sm:min-h-8"
+                                            class="inline-flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1.5 font-bold transition-colors sm:min-h-8 sm:gap-1.5 sm:px-3"
                                             :class="
                                                 permanenceAction === 'salida'
                                                     ? 'bg-[#296d88] text-white shadow-xs'
                                                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                                             "
                                         >
-                                            <LogOut class="size-3.5" />
-                                            <span>Salida</span>
+                                            <LogOut class="size-3.5 shrink-0" />
+                                            <span class="truncate">Salida</span>
                                         </button>
                                     </div>
                                 </div>
@@ -3768,13 +3976,13 @@ onUnmounted(() => {
                         <CardContent class="space-y-6 p-4 sm:p-6">
                             <!-- Input para la Pistola Lectora de Códigos de Barras -->
                             <div
-                                class="rounded-2xl border-2 border-dashed border-[#3484a5]/40 bg-[#3484a5]/5 p-5 dark:border-[#3484a5]/30 dark:bg-[#3484a5]/10"
+                                class="rounded-2xl border-2 border-dashed border-[#3484a5]/40 bg-[#3484a5]/5 p-3.5 sm:p-5 dark:border-[#3484a5]/30 dark:bg-[#3484a5]/10"
                             >
                                 <form
                                     @submit.prevent="handleBarcodeScan"
                                     class="flex flex-col gap-3 sm:flex-row sm:items-center"
                                 >
-                                    <div class="relative flex-1">
+                                    <div class="relative min-w-0 flex-1">
                                         <Barcode
                                             class="absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-[#3484a5]"
                                         />
@@ -3796,7 +4004,7 @@ onUnmounted(() => {
                                             isSubmittingPermanence ||
                                             !permanenceDni.trim()
                                         "
-                                        class="h-auto bg-[#3484a5] px-6 py-3 font-bold text-white hover:bg-[#286a85]"
+                                        class="h-auto w-full shrink-0 justify-center bg-[#3484a5] px-6 py-3 font-bold text-white hover:bg-[#286a85] sm:w-auto"
                                     >
                                         <Loader2
                                             v-if="isSubmittingPermanence"
@@ -3821,7 +4029,7 @@ onUnmounted(() => {
                             <!-- Tarjeta de Última Marcación Realizada -->
                             <div
                                 v-if="lastPermanenceResult"
-                                class="rounded-xl border p-4 transition-all"
+                                class="rounded-xl border p-3.5 transition-all sm:p-5"
                                 :class="[
                                     lastPermanenceResult.success
                                         ? lastPermanenceResult.accion_realizada ===
@@ -3831,8 +4039,12 @@ onUnmounted(() => {
                                         : 'border-rose-300 bg-rose-50/80 text-rose-950 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200',
                                 ]"
                             >
-                                <div class="flex items-start justify-between">
-                                    <div class="flex items-center gap-3">
+                                <div
+                                    class="flex min-w-0 items-start justify-between"
+                                >
+                                    <div
+                                        class="flex min-w-0 items-start gap-3 sm:items-center"
+                                    >
                                         <div
                                             class="flex size-12 shrink-0 items-center justify-center rounded-xl text-xl font-black shadow-xs"
                                             :class="[
@@ -3856,9 +4068,9 @@ onUnmounted(() => {
                                             />
                                         </div>
 
-                                        <div>
+                                        <div class="min-w-0 flex-1">
                                             <div
-                                                class="flex items-center gap-2"
+                                                class="flex flex-wrap items-center gap-2"
                                             >
                                                 <span
                                                     v-if="
@@ -3891,10 +4103,10 @@ onUnmounted(() => {
                                                 v-if="
                                                     lastPermanenceResult.participant
                                                 "
-                                                class="mt-1"
+                                                class="mt-1 min-w-0"
                                             >
                                                 <h4
-                                                    class="text-base font-black text-slate-950 uppercase dark:text-white"
+                                                    class="text-base font-black break-words text-slate-950 uppercase dark:text-white"
                                                 >
                                                     {{
                                                         lastPermanenceResult
@@ -3903,7 +4115,7 @@ onUnmounted(() => {
                                                     }}
                                                 </h4>
                                                 <div
-                                                    class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300"
+                                                    class="mt-0.5 flex flex-wrap items-center gap-2 text-xs break-words text-slate-600 dark:text-slate-300"
                                                 >
                                                     <span
                                                         >DNI:
@@ -3956,7 +4168,7 @@ onUnmounted(() => {
                                             </div>
                                             <p
                                                 v-else
-                                                class="mt-1 text-sm font-semibold"
+                                                class="mt-1 text-sm font-semibold break-words"
                                             >
                                                 {{
                                                     lastPermanenceResult.message
@@ -3969,11 +4181,15 @@ onUnmounted(() => {
 
                             <!-- Historial en Vivo de Puerta (Auditorio) -->
                             <div class="space-y-3">
-                                <div class="flex items-center justify-between">
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2"
+                                >
                                     <h3
                                         class="flex items-center gap-2 text-sm font-black text-slate-950 dark:text-white"
                                     >
-                                        <Clock class="size-4 text-[#3484a5]" />
+                                        <Clock
+                                            class="size-4 shrink-0 text-[#3484a5]"
+                                        />
                                         Historial de Marcaciones de Puerta
                                         (Sesión Actual)
                                     </h3>
@@ -3994,49 +4210,128 @@ onUnmounted(() => {
                                     para comenzar.
                                 </div>
 
-                                <div
-                                    v-else
-                                    class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"
-                                >
-                                    <table class="w-full text-left text-xs">
-                                        <thead
-                                            class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400"
-                                        >
-                                            <tr>
-                                                <th class="px-3 py-2.5">
-                                                    Hora
-                                                </th>
-                                                <th class="px-3 py-2.5">
-                                                    Tipo
-                                                </th>
-                                                <th class="px-3 py-2.5">DNI</th>
-                                                <th class="px-3 py-2.5">
-                                                    Servidor Municipal
-                                                </th>
-                                                <th class="px-3 py-2.5">
-                                                    Unidad Orgánica
-                                                </th>
-                                                <th
-                                                    class="px-3 py-2.5 text-right"
-                                                >
-                                                    Permanencia
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody
-                                            class="divide-y divide-slate-100 dark:divide-slate-800"
-                                        >
-                                            <tr
-                                                v-for="item in doorLog"
-                                                :key="item.id"
-                                                class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                <template v-else>
+                                    <div
+                                        class="hidden overflow-x-auto rounded-xl border border-slate-200 md:block dark:border-slate-800"
+                                    >
+                                        <table class="w-full text-left text-xs">
+                                            <thead
+                                                class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-600 uppercase dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400"
                                             >
-                                                <td
-                                                    class="px-3 py-2 font-mono font-bold text-slate-600 dark:text-slate-300"
+                                                <tr>
+                                                    <th
+                                                        class="px-3 py-2.5 whitespace-nowrap"
+                                                    >
+                                                        Hora
+                                                    </th>
+                                                    <th
+                                                        class="px-3 py-2.5 whitespace-nowrap"
+                                                    >
+                                                        Tipo
+                                                    </th>
+                                                    <th
+                                                        class="px-3 py-2.5 whitespace-nowrap"
+                                                    >
+                                                        DNI
+                                                    </th>
+                                                    <th
+                                                        class="min-w-[160px] px-3 py-2.5"
+                                                    >
+                                                        Servidor Municipal
+                                                    </th>
+                                                    <th
+                                                        class="min-w-[160px] px-3 py-2.5"
+                                                    >
+                                                        Unidad Orgánica
+                                                    </th>
+                                                    <th
+                                                        class="px-3 py-2.5 text-right whitespace-nowrap"
+                                                    >
+                                                        Permanencia
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody
+                                                class="divide-y divide-slate-100 dark:divide-slate-800"
+                                            >
+                                                <tr
+                                                    v-for="item in doorLog"
+                                                    :key="item.id"
+                                                    class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                                                 >
-                                                    {{ item.time }}
-                                                </td>
-                                                <td class="px-3 py-2">
+                                                    <td
+                                                        class="px-3 py-2 font-mono font-bold whitespace-nowrap text-slate-600 dark:text-slate-300"
+                                                    >
+                                                        {{ item.time }}
+                                                    </td>
+                                                    <td
+                                                        class="px-3 py-2 whitespace-nowrap"
+                                                    >
+                                                        <span
+                                                            class="rounded px-1.5 py-0.5 text-[10px] font-black uppercase"
+                                                            :class="
+                                                                item.accion_realizada ===
+                                                                'entrada'
+                                                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                                                    : 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300'
+                                                            "
+                                                        >
+                                                            {{
+                                                                item.accion_realizada ===
+                                                                'entrada'
+                                                                    ? 'Entrada'
+                                                                    : 'Salida'
+                                                            }}
+                                                        </span>
+                                                    </td>
+                                                    <td
+                                                        class="px-3 py-2 font-mono font-bold whitespace-nowrap text-slate-900 dark:text-white"
+                                                    >
+                                                        {{ item.dni }}
+                                                    </td>
+                                                    <td
+                                                        class="min-w-[160px] px-3 py-2 font-bold text-slate-900 dark:text-white"
+                                                    >
+                                                        {{
+                                                            item.nombre_completo
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="min-w-[160px] px-3 py-2 text-slate-600 dark:text-slate-300"
+                                                    >
+                                                        {{
+                                                            item.unidad_organica
+                                                        }}
+                                                    </td>
+                                                    <td
+                                                        class="px-3 py-2 text-right font-mono font-bold whitespace-nowrap text-slate-800 dark:text-slate-200"
+                                                    >
+                                                        {{
+                                                            item.minutos_asistidos
+                                                                ? `${item.minutos_asistidos} min`
+                                                                : '-'
+                                                        }}
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Vista Móvil Compacta de Historial de Puerta -->
+                                    <div
+                                        class="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white md:hidden dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950"
+                                    >
+                                        <div
+                                            v-for="item in doorLog"
+                                            :key="`door-mobile-${item.id}`"
+                                            class="space-y-1.5 p-3.5 text-xs"
+                                        >
+                                            <div
+                                                class="flex flex-wrap items-center justify-between gap-2"
+                                            >
+                                                <div
+                                                    class="flex items-center gap-1.5"
+                                                >
                                                     <span
                                                         class="rounded px-1.5 py-0.5 text-[10px] font-black uppercase"
                                                         :class="
@@ -4053,35 +4348,44 @@ onUnmounted(() => {
                                                                 : 'Salida'
                                                         }}
                                                     </span>
-                                                </td>
-                                                <td
-                                                    class="px-3 py-2 font-mono font-bold text-slate-900 dark:text-white"
+                                                    <span
+                                                        class="font-mono font-bold text-slate-900 dark:text-white"
+                                                    >
+                                                        {{ item.dni }}
+                                                    </span>
+                                                </div>
+                                                <div
+                                                    class="flex items-center gap-2 font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300"
                                                 >
-                                                    {{ item.dni }}
-                                                </td>
-                                                <td
-                                                    class="px-3 py-2 font-bold text-slate-900 dark:text-white"
-                                                >
-                                                    {{ item.nombre_completo }}
-                                                </td>
-                                                <td
-                                                    class="px-3 py-2 text-slate-600 dark:text-slate-300"
-                                                >
-                                                    {{ item.unidad_organica }}
-                                                </td>
-                                                <td
-                                                    class="px-3 py-2 text-right font-mono font-bold text-slate-800 dark:text-slate-200"
-                                                >
-                                                    {{
-                                                        item.minutos_asistidos
-                                                            ? `${item.minutos_asistidos} min`
-                                                            : '-'
-                                                    }}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                    <span>{{ item.time }}</span>
+                                                    <span
+                                                        v-if="
+                                                            item.minutos_asistidos
+                                                        "
+                                                        class="text-slate-900 dark:text-white"
+                                                    >
+                                                        ·
+                                                        {{
+                                                            item.minutos_asistidos
+                                                        }}
+                                                        min
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div
+                                                class="font-bold break-words text-slate-950 dark:text-white"
+                                            >
+                                                {{ item.nombre_completo }}
+                                            </div>
+                                            <div
+                                                v-if="item.unidad_organica"
+                                                class="text-[11px] break-words text-slate-500 dark:text-slate-400"
+                                            >
+                                                {{ item.unidad_organica }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                         </CardContent>
                     </Card>
@@ -4113,11 +4417,13 @@ onUnmounted(() => {
                         <CardHeader
                             class="flex flex-col gap-4 border-b bg-slate-50/80 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between dark:bg-slate-900/80"
                         >
-                            <div>
+                            <div class="min-w-0">
                                 <CardTitle
                                     class="flex items-center gap-2 text-base font-black"
                                 >
-                                    <FileText class="size-4 text-[#3484a5]" />
+                                    <FileText
+                                        class="size-4 shrink-0 text-[#3484a5]"
+                                    />
 
                                     Nómina Oficial de Calificaciones Vigesimales
                                     (0 - 20)
@@ -4131,7 +4437,9 @@ onUnmounted(() => {
                                 </CardDescription>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
+                            <div
+                                class="flex w-full flex-wrap items-center gap-2 lg:w-auto"
+                            >
                                 <Button
                                     v-if="
                                         can.manage_enrollments && !isActaClosed
@@ -4140,11 +4448,11 @@ onUnmounted(() => {
                                     :class="[
                                         BOTONES_TEMA.primario,
 
-                                        'text-xs font-black shadow-xs',
+                                        'w-full justify-center text-xs font-black shadow-xs min-[440px]:w-auto',
                                     ]"
                                     @click="isCloseActaModalOpen = true"
                                 >
-                                    <Lock class="mr-1.5 size-3.5" />
+                                    <Lock class="mr-1.5 size-3.5 shrink-0" />
 
                                     Cerrar Acta Oficial del Curso
                                 </Button>
@@ -4153,7 +4461,7 @@ onUnmounted(() => {
                                     <Badge
                                         class="bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white"
                                     >
-                                        <Lock class="mr-1 size-3" />
+                                        <Lock class="mr-1 size-3 shrink-0" />
 
                                         Acta Cerrada Oficialmente
                                     </Badge>
@@ -4163,12 +4471,12 @@ onUnmounted(() => {
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        class="cursor-pointer border-amber-600 bg-amber-50 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
+                                        class="w-full cursor-pointer justify-center border-amber-600 bg-amber-50 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100 min-[440px]:w-auto dark:border-amber-600 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/60"
                                         title="Reabrir acta oficial para corregir o modificar notas y calificaciones"
                                         @click="isReopenActaModalOpen = true"
                                     >
                                         <Unlock
-                                            class="mr-1.5 size-3.5 text-amber-700"
+                                            class="mr-1.5 size-3.5 shrink-0 text-amber-700"
                                         />
 
                                         Reabrir / Modificar Acta
@@ -4179,14 +4487,14 @@ onUnmounted(() => {
                                     as-child
                                     variant="outline"
                                     size="sm"
-                                    class="border-slate-300 text-xs font-bold hover:text-[#3484a5] dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
+                                    class="w-full justify-center border-slate-300 text-xs font-bold hover:text-[#3484a5] min-[440px]:w-auto dark:border-slate-700 dark:text-slate-200 dark:hover:text-[#88c0d7]"
                                 >
                                     <a
                                         :href="`/cursos/${course.id}/reportes/acta-csv`"
                                         target="_blank"
                                     >
                                         <FileSpreadsheet
-                                            class="mr-1.5 size-3.5 text-emerald-700 dark:text-emerald-400"
+                                            class="mr-1.5 size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                                         />
 
                                         Descargar Acta CSV
@@ -4196,13 +4504,15 @@ onUnmounted(() => {
                                 <Button
                                     as-child
                                     size="sm"
-                                    class="cursor-pointer bg-[#3484a5] text-xs font-bold text-white shadow-xs hover:bg-[#256883]"
+                                    class="w-full cursor-pointer justify-center bg-[#3484a5] text-xs font-bold text-white shadow-xs hover:bg-[#256883] min-[440px]:w-auto"
                                 >
                                     <a
                                         :href="`/cursos/${course.id}/reportes/acta`"
                                         target="_blank"
                                     >
-                                        <Printer class="mr-1.5 size-3.5" />
+                                        <Printer
+                                            class="mr-1.5 size-3.5 shrink-0"
+                                        />
 
                                         Imprimir / Ver Acta (PDF)
                                     </a>
@@ -4213,9 +4523,11 @@ onUnmounted(() => {
                         <!-- Barra de Búsqueda y Filtros -->
 
                         <div
-                            class="flex flex-col items-center justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:flex-row dark:border-slate-800 dark:bg-slate-950"
+                            class="flex flex-col items-stretch justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-950"
                         >
-                            <div class="relative w-full sm:w-80">
+                            <div
+                                class="relative w-full min-w-0 sm:max-w-xs sm:flex-1"
+                            >
                                 <Search
                                     class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
                                 />
@@ -4229,7 +4541,7 @@ onUnmounted(() => {
                             </div>
 
                             <div
-                                class="flex items-center gap-2 text-xs font-bold"
+                                class="flex flex-wrap items-center gap-2 text-xs font-bold"
                             >
                                 <span
                                     class="text-emerald-700 dark:text-emerald-400"
@@ -4253,7 +4565,7 @@ onUnmounted(() => {
                         <!-- Tabla de Notas -->
 
                         <CardContent class="p-0">
-                            <div class="w-full overflow-x-auto">
+                            <div class="hidden w-full overflow-x-auto md:block">
                                 <table
                                     class="w-full border-collapse text-left text-xs"
                                 >
@@ -4267,7 +4579,9 @@ onUnmounted(() => {
                                                 DNI
                                             </th>
 
-                                            <th class="px-3 py-2.5 text-left">
+                                            <th
+                                                class="min-w-[170px] px-3 py-2.5 text-left"
+                                            >
                                                 Participante
                                             </th>
 
@@ -4429,6 +4743,143 @@ onUnmounted(() => {
                                     </tbody>
                                 </table>
                             </div>
+
+                            <!-- Vista Móvil: Tarjetas de Calificaciones y Acta -->
+                            <div
+                                v-if="filteredEnrollments.length > 0"
+                                class="divide-y divide-slate-200 bg-white md:hidden dark:divide-slate-800 dark:bg-slate-950"
+                            >
+                                <div
+                                    v-for="enrollment in filteredEnrollments"
+                                    :key="`grade-mobile-${enrollment.id}`"
+                                    class="space-y-2.5 p-4"
+                                >
+                                    <div
+                                        class="flex items-start justify-between gap-2"
+                                    >
+                                        <div class="min-w-0 space-y-1">
+                                            <span
+                                                class="inline-block rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-black text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                                            >
+                                                {{ enrollment.dni }}
+                                            </span>
+                                            <p
+                                                class="text-sm font-black break-words text-slate-950 dark:text-white"
+                                            >
+                                                {{ enrollment.paterno }}
+                                                {{ enrollment.materno || '' }},
+                                                {{ enrollment.nombres }}
+                                            </p>
+                                        </div>
+
+                                        <Badge
+                                            v-if="
+                                                enrollment.estado === 'aprobado'
+                                            "
+                                            class="shrink-0 bg-emerald-600 text-[10px] font-black text-white"
+                                        >
+                                            APROBADO
+                                        </Badge>
+
+                                        <Badge
+                                            v-else-if="
+                                                enrollment.estado ===
+                                                'reprobado'
+                                            "
+                                            variant="destructive"
+                                            class="shrink-0 text-[10px] font-black"
+                                        >
+                                            REPROBADO
+                                        </Badge>
+
+                                        <Badge
+                                            v-else
+                                            variant="outline"
+                                            class="shrink-0 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                                        >
+                                            {{
+                                                (
+                                                    enrollment.estado ||
+                                                    'EN CURSO'
+                                                ).toUpperCase()
+                                            }}
+                                        </Badge>
+                                    </div>
+
+                                    <div
+                                        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/60"
+                                    >
+                                        <div class="flex items-center gap-3">
+                                            <span>
+                                                <span
+                                                    class="text-[10px] font-bold text-slate-500 uppercase"
+                                                    >Asist.:</span
+                                                >
+                                                <strong
+                                                    class="ml-1 font-mono text-slate-900 dark:text-white"
+                                                    >{{
+                                                        enrollment.porcentaje_asistencia
+                                                    }}%</strong
+                                                >
+                                            </span>
+                                            <span>
+                                                <span
+                                                    class="text-[10px] font-bold text-slate-500 uppercase"
+                                                    >Nota:</span
+                                                >
+                                                <span
+                                                    v-if="
+                                                        enrollment.nota_final !==
+                                                            null &&
+                                                        enrollment.nota_final !==
+                                                            undefined
+                                                    "
+                                                    :class="[
+                                                        'ml-1 inline-block rounded border px-1.5 py-0.5 font-mono text-xs font-black',
+                                                        Number(
+                                                            enrollment.nota_final,
+                                                        ) >= 11
+                                                            ? 'border-sky-300 bg-sky-50 text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200'
+                                                            : 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200',
+                                                    ]"
+                                                >
+                                                    {{
+                                                        Number(
+                                                            enrollment.nota_final,
+                                                        ).toFixed(1)
+                                                    }}
+                                                </span>
+                                                <span
+                                                    v-else
+                                                    class="ml-1 font-bold text-slate-400"
+                                                    >-</span
+                                                >
+                                            </span>
+                                        </div>
+
+                                        <Button
+                                            v-if="can.manage_enrollments"
+                                            size="sm"
+                                            variant="outline"
+                                            class="min-h-9 cursor-pointer text-xs font-bold"
+                                            :aria-label="`Editar calificación de ${enrollment.nombres} ${enrollment.paterno}`"
+                                            @click="openEditModal(enrollment)"
+                                        >
+                                            <Pencil
+                                                class="mr-1.5 size-3.5 shrink-0"
+                                            />
+                                            Editar Nota
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                v-else
+                                class="p-8 text-center text-xs text-slate-500 md:hidden"
+                            >
+                                No se encontraron registros de calificaciones.
+                            </div>
                         </CardContent>
                     </Card>
                 </div>
@@ -4532,11 +4983,11 @@ onUnmounted(() => {
                     </DialogDescription>
                 </DialogHeader>
 
-                <DialogFooter class="flex items-center justify-end gap-2 pt-2">
+                <DialogFooter class="gap-2 pt-2">
                     <Button
                         variant="outline"
                         size="sm"
-                        class="text-xs font-bold"
+                        class="w-full justify-center text-xs font-bold sm:w-auto"
                         @click="isCloseActaModalOpen = false"
                     >
                         Cancelar
@@ -4548,7 +4999,7 @@ onUnmounted(() => {
                         :class="[
                             BOTONES_TEMA.primario,
 
-                            'text-xs font-black shadow-xs',
+                            'w-full justify-center text-xs font-black shadow-xs sm:w-auto',
                         ]"
                         @click="confirmCloseActa"
                     >
@@ -4601,11 +5052,11 @@ onUnmounted(() => {
                     </DialogDescription>
                 </DialogHeader>
 
-                <DialogFooter class="flex items-center justify-end gap-2 pt-2">
+                <DialogFooter class="gap-2 pt-2">
                     <Button
                         variant="outline"
                         size="sm"
-                        class="text-xs font-bold"
+                        class="w-full justify-center text-xs font-bold sm:w-auto"
                         @click="isReopenActaModalOpen = false"
                     >
                         Cancelar
@@ -4614,7 +5065,7 @@ onUnmounted(() => {
                     <Button
                         size="sm"
                         :disabled="isReopeningActa"
-                        class="cursor-pointer bg-amber-600 text-xs font-black text-white shadow-xs hover:bg-amber-700"
+                        class="w-full cursor-pointer justify-center bg-amber-600 text-xs font-black text-white shadow-xs hover:bg-amber-700 sm:w-auto"
                         @click="confirmReopenActa"
                     >
                         <Loader2
@@ -4636,9 +5087,11 @@ onUnmounted(() => {
             <DialogContent
                 class="max-h-[90dvh] w-[94vw] overflow-y-auto rounded-2xl border bg-white p-0 shadow-2xl sm:max-w-lg dark:bg-slate-950"
             >
-                <div class="border-b bg-slate-50 p-5 dark:bg-slate-900">
+                <div
+                    class="border-b bg-slate-50 p-4 pr-12 sm:p-5 sm:pr-12 dark:bg-slate-900"
+                >
                     <DialogHeader class="space-y-1 text-left">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span
                                 class="rounded bg-sky-100 px-2 py-0.5 font-mono text-xs font-black text-sky-950 dark:bg-[#153542] dark:text-sky-200"
                             >
@@ -4647,14 +5100,14 @@ onUnmounted(() => {
 
                             <span
                                 v-if="editingEnrollment?.codigo_credencial"
-                                class="font-mono text-xs font-bold text-slate-500"
+                                class="font-mono text-xs font-bold break-all text-slate-500"
                             >
                                 {{ editingEnrollment.codigo_credencial }}
                             </span>
                         </div>
 
                         <DialogTitle
-                            class="pt-1 text-base font-black text-slate-950 dark:text-white"
+                            class="pt-1 text-base font-black break-words text-slate-950 dark:text-white"
                         >
                             Editar Matrícula: {{ editingEnrollment?.nombres }}
 
@@ -4665,7 +5118,7 @@ onUnmounted(() => {
 
                 <form
                     @submit.prevent="saveEnrollment"
-                    class="space-y-4 p-5 text-xs"
+                    class="space-y-4 p-4 text-xs sm:p-5"
                 >
                     <div
                         v-if="editError"
@@ -4676,9 +5129,9 @@ onUnmounted(() => {
 
                     <div
                         v-if="isActaClosed"
-                        class="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                        class="flex flex-col items-start justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 min-[400px]:flex-row min-[400px]:items-center dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
                     >
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex min-w-0 items-center gap-1.5">
                             <Lock
                                 class="size-3.5 shrink-0 text-amber-700 dark:text-amber-400"
                             />
@@ -4891,12 +5344,12 @@ onUnmounted(() => {
                         </p>
                     </div>
 
-                    <DialogFooter class="flex justify-end gap-2 border-t pt-3">
+                    <DialogFooter class="gap-2 border-t pt-3">
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            class="text-xs font-bold"
+                            class="w-full justify-center text-xs font-bold sm:w-auto"
                             @click="isEditModalOpen = false"
                             >Cancelar</Button
                         >
@@ -4908,7 +5361,7 @@ onUnmounted(() => {
                             :class="[
                                 BOTONES_TEMA.primario,
 
-                                'text-xs font-black disabled:cursor-not-allowed disabled:opacity-60',
+                                'w-full justify-center text-xs font-black disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto',
                             ]"
                         >
                             <Loader2
@@ -4963,14 +5416,12 @@ onUnmounted(() => {
                     </DialogDescription>
                 </DialogHeader>
 
-                <DialogFooter
-                    class="flex flex-col items-center justify-end gap-2 pt-4 sm:flex-row"
-                >
+                <DialogFooter class="gap-2 pt-4">
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        class="w-full text-xs font-bold sm:w-auto"
+                        class="w-full justify-center text-xs font-bold sm:w-auto"
                         @click="isDeleteModalOpen = false"
                         :disabled="isDeletingEnrollment"
                     >
@@ -4981,7 +5432,7 @@ onUnmounted(() => {
                         type="button"
                         variant="destructive"
                         size="sm"
-                        class="w-full text-xs font-black text-white shadow-md sm:w-auto"
+                        class="w-full justify-center text-xs font-black text-white shadow-md sm:w-auto"
                         :disabled="isDeletingEnrollment || isActaClosed"
                         @click="confirmDeleteEnrollment"
                     >
@@ -5021,12 +5472,12 @@ onUnmounted(() => {
 
         <!-- Modal para Agregar Material o Grabación Didáctica -->
         <Dialog v-model:open="isMaterialModalOpen">
-            <DialogContent class="w-[94vw] rounded-2xl sm:max-w-md">
+            <DialogContent class="w-[94vw] rounded-2xl p-5 sm:max-w-md sm:p-6">
                 <DialogHeader>
                     <DialogTitle
-                        class="flex items-center gap-2 text-base font-black text-slate-950 dark:text-white"
+                        class="flex items-center gap-2 pr-8 text-base font-black text-slate-950 dark:text-white"
                     >
-                        <Video class="size-5 text-[#3484a5]" />
+                        <Video class="size-5 shrink-0 text-[#3484a5]" />
                         Agregar Material o Grabación
                     </DialogTitle>
                     <DialogDescription class="text-xs text-slate-500">
@@ -5156,6 +5607,7 @@ onUnmounted(() => {
                             type="button"
                             variant="outline"
                             size="sm"
+                            class="w-full justify-center sm:w-auto"
                             @click="isMaterialModalOpen = false"
                         >
                             Cancelar
@@ -5164,7 +5616,7 @@ onUnmounted(() => {
                             type="submit"
                             size="sm"
                             :disabled="materialForm.processing"
-                            class="bg-[#3484a5] font-bold text-white hover:bg-[#286a85]"
+                            class="w-full justify-center bg-[#3484a5] font-bold text-white hover:bg-[#286a85] sm:w-auto"
                         >
                             <Loader2
                                 v-if="materialForm.processing"

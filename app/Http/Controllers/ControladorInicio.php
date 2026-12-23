@@ -29,8 +29,10 @@ class ControladorInicio extends Controller
             ->get();
 
         $estadisticas = [
-            'total_cursos' => Curso::count(),
-            'cursos_abiertos' => Curso::where('estado', EstadoCurso::Abierto->value)->count(),
+            'total_cursos' => $cursos->count(),
+            'cursos_abiertos' => $cursos->filter(
+                fn (Curso $curso): bool => $curso->estado === EstadoCurso::Abierto || $curso->estado === EstadoCurso::Abierto->value,
+            )->count(),
             'total_inscritos' => Inscripcion::where('estado', '!=', EstadoInscripcion::Cancelado->value)->count(),
         ];
 

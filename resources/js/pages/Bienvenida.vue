@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, defineAsyncComponent, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     GraduationCap,
@@ -32,13 +32,20 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import ModalInscripcion from '@/components/ModalInscripcion.vue';
-import LoginModal from '@/components/auth/LoginModal.vue';
-import RegisterModal from '@/components/auth/RegisterModal.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import GlobalToast from '@/components/GlobalToast.vue';
 import PeruGeoBadge from '@/components/PeruGeoBadge.vue';
-import { useAuthModal } from '@/composables/useAuthModal';
+import { useAuthModal, useAuthModalHost } from '@/composables/useAuthModal';
+
+const ModalInscripcion = defineAsyncComponent(
+    () => import('@/components/ModalInscripcion.vue'),
+);
+const LoginModal = defineAsyncComponent(
+    () => import('@/components/auth/LoginModal.vue'),
+);
+const RegisterModal = defineAsyncComponent(
+    () => import('@/components/auth/RegisterModal.vue'),
+);
 import {
     formatearFecha,
     formatearRangoFechas,
@@ -90,12 +97,37 @@ const {
     switchToLogin,
 } = useAuthModal();
 
+const hasOpenedLogin = ref(isLoginModalOpen.value);
+const hasOpenedRegister = ref(isRegisterModalOpen.value);
+
+useAuthModalHost(() => !authUser.value);
+
+watch(isLoginModalOpen, (open) => {
+    if (open) {
+        hasOpenedLogin.value = true;
+    }
+});
+
+watch(isRegisterModalOpen, (open) => {
+    if (open) {
+        hasOpenedRegister.value = true;
+    }
+});
+
 const selectedCourseForEnrollment = ref<CourseItem | null>(null);
-const isEnrollmentModalOpen = ref(false);
+const isEnrollModalOpen = ref(false);
+const hasOpenedEnroll = ref(false);
+
+watch(isEnrollModalOpen, (open) => {
+    if (open) {
+        hasOpenedEnroll.value = true;
+    }
+});
 
 function openEnrollment(course: CourseItem) {
     selectedCourseForEnrollment.value = course;
-    isEnrollmentModalOpen.value = true;
+    hasOpenedEnroll.value = true;
+    isEnrollModalOpen.value = true;
 }
 
 // Filtered courses
@@ -149,12 +181,12 @@ function statusBadgeInfo(status: string) {
                 <!-- Pill tags -->
                 <div class="flex flex-wrap items-center justify-center gap-2">
                     <div
-                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-950 shadow-xs dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                        class="inline-flex max-w-full items-center gap-1.5 rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-950 shadow-xs sm:rounded-full dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
                     >
                         <Sparkles
-                            class="size-3.5 text-emerald-700 dark:text-emerald-400"
+                            class="size-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                         />
-                        <span
+                        <span class="min-w-0 break-words"
                             >Convocatorias {{ currentYear }} •
                             {{ institutionName }}</span
                         >
@@ -164,11 +196,11 @@ function statusBadgeInfo(status: string) {
 
                 <!-- Headline Ampliado, Proporcional y de Alto Impacto -->
                 <h1
-                    class="mx-auto max-w-4xl text-4xl leading-[1.12] font-black tracking-tight text-slate-950 sm:text-5xl md:text-6xl lg:text-7xl dark:text-white"
+                    class="mx-auto max-w-4xl text-3xl leading-[1.2] font-black tracking-tight text-slate-950 sm:text-5xl sm:leading-[1.12] md:text-6xl lg:text-7xl dark:text-white"
                 >
                     Capacitaciones con
                     <span
-                        class="text-emerald-600 underline decoration-[#f0c84f] decoration-4 underline-offset-8 dark:text-emerald-400"
+                        class="text-emerald-600 underline decoration-[#f0c84f] decoration-3 underline-offset-4 sm:decoration-4 sm:underline-offset-8 dark:text-emerald-400"
                         >Asistencia QR</span
                     >
                     y Certificación Oficial
@@ -185,15 +217,17 @@ function statusBadgeInfo(status: string) {
 
                 <!-- CTA Buttons -->
                 <div
-                    class="flex flex-col items-center justify-center gap-3 pt-3 sm:flex-row"
+                    class="flex flex-col flex-wrap items-center justify-center gap-3 pt-3 sm:flex-row"
                 >
                     <Button
                         as-child
                         size="lg"
-                        class="w-full bg-emerald-600 px-7 py-6 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-transform hover:scale-[1.02] hover:bg-emerald-700 sm:w-auto sm:text-base"
+                        class="h-auto min-h-12 w-full bg-emerald-600 px-5 py-3.5 text-center text-sm font-bold whitespace-normal text-white shadow-lg shadow-emerald-600/25 transition-transform hover:scale-[1.02] hover:bg-emerald-700 sm:w-auto sm:px-6 md:text-base"
                     >
                         <a href="#cursos">
-                            <GraduationCap class="mr-2 size-5 text-[#f0c84f]" />
+                            <GraduationCap
+                                class="mr-2 size-5 shrink-0 text-[#f0c84f]"
+                            />
                             Ver Cursos Disponibles
                         </a>
                     </Button>
@@ -201,10 +235,12 @@ function statusBadgeInfo(status: string) {
                         as-child
                         variant="outline"
                         size="lg"
-                        class="w-full border-2 border-[#153542] px-7 py-6 text-sm font-bold text-[#153542] transition-all hover:bg-[#153542] hover:text-white sm:w-auto sm:text-base dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950"
+                        class="h-auto min-h-12 w-full border-2 border-[#153542] px-5 py-3.5 text-center text-sm font-bold whitespace-normal text-[#153542] transition-all hover:bg-[#153542] hover:text-white sm:w-auto sm:px-6 md:text-base dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950"
                     >
                         <Link href="/certificados">
-                            <Award class="mr-2 size-5 text-amber-500" />
+                            <Award
+                                class="mr-2 size-5 shrink-0 text-amber-500"
+                            />
                             Consultar Certificado por DNI
                         </Link>
                     </Button>
@@ -343,12 +379,13 @@ function statusBadgeInfo(status: string) {
                                 class="flex w-full min-w-0 items-center justify-between gap-1.5"
                             >
                                 <span
-                                    class="shrink-0 rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                                    class="max-w-[45%] truncate rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                                 >
                                     {{ course.codigo }}
                                 </span>
-                                <span
-                                    class="max-w-[62%] shrink-0 truncate rounded-full border px-2 py-0.5 text-center text-[10px] font-bold sm:text-[11px]"
+                                <Badge
+                                    variant="outline"
+                                    class="max-w-[55%] min-w-0 shrink truncate rounded-full border px-2 py-0.5 text-center text-[10px] font-bold sm:text-[11px]"
                                     :class="
                                         statusBadgeInfo(course.estado).clase
                                     "
@@ -356,7 +393,7 @@ function statusBadgeInfo(status: string) {
                                     {{
                                         statusBadgeInfo(course.estado).etiqueta
                                     }}
-                                </span>
+                                </Badge>
                             </div>
 
                             <CardTitle
@@ -421,7 +458,9 @@ function statusBadgeInfo(status: string) {
                             </div>
 
                             <!-- Meta info: dates & hours -->
-                            <div class="grid min-w-0 grid-cols-2 gap-2 text-xs">
+                            <div
+                                class="grid min-w-0 grid-cols-1 gap-2 text-xs min-[400px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
+                            >
                                 <div
                                     class="flex min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
                                 >
@@ -509,7 +548,7 @@ function statusBadgeInfo(status: string) {
                                 as-child
                                 variant="outline"
                                 size="sm"
-                                class="flex-1 border-slate-300 text-xs font-bold text-slate-800 hover:border-[#153542] hover:text-[#153542] dark:border-slate-700 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-200"
+                                class="min-w-0 flex-1 shrink border-slate-300 text-xs font-bold text-slate-800 hover:border-[#153542] hover:text-[#153542] dark:border-slate-700 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-200"
                             >
                                 <Link :href="`/cursos/${course.id}`">
                                     Detalles
@@ -524,15 +563,17 @@ function statusBadgeInfo(status: string) {
                                         0
                                 "
                                 size="sm"
-                                class="flex-1 bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 active:scale-95"
+                                class="min-w-0 flex-1 shrink bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 active:scale-95"
                                 @click="openEnrollment(course)"
                             >
-                                <CheckCircle2 class="mr-1.5 size-3.5" />
-                                Inscribirme
+                                <CheckCircle2
+                                    class="mr-1.5 size-3.5 shrink-0"
+                                />
+                                <span class="truncate">Inscribirme</span>
                             </Button>
                             <div
                                 v-else
-                                class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black shadow-xs transition-all select-none"
+                                class="flex min-w-0 flex-1 shrink items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black shadow-xs transition-all select-none"
                                 :class="
                                     course.estado !== 'abierto'
                                         ? 'border border-rose-300 bg-rose-100/90 text-rose-800 dark:border-rose-600 dark:bg-rose-950/80 dark:text-rose-200'
@@ -677,18 +718,21 @@ function statusBadgeInfo(status: string) {
 
         <!-- REUSABLE ENROLLMENT MODAL (CON RENIEC DNI INTEGRADO) -->
         <ModalInscripcion
+            v-if="isEnrollModalOpen || hasOpenedEnroll"
             :course="selectedCourseForEnrollment"
-            v-model:open="isEnrollmentModalOpen"
-            @enrolled="isEnrollmentModalOpen = false"
+            v-model:open="isEnrollModalOpen"
+            @enrolled="isEnrollModalOpen = false"
         />
 
         <!-- AUTH MODALS: LOGIN & REGISTER -->
         <LoginModal
+            v-if="!authUser && (isLoginModalOpen || hasOpenedLogin)"
             v-model:open="isLoginModalOpen"
             @switch-to-register="switchToRegister"
         />
 
         <RegisterModal
+            v-if="!authUser && (isRegisterModalOpen || hasOpenedRegister)"
             v-model:open="isRegisterModalOpen"
             @switch-to-login="switchToLogin"
         />

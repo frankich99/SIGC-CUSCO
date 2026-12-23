@@ -177,14 +177,14 @@ class ControladorCurso extends Controller
                 'cerradorActa:id,name,paterno',
                 'avisos' => fn ($consulta) => $consulta->with('emisor:id,name,paterno')->latest('enviado_en')->take(25),
             ]);
-            $curso->inscripciones->each(function (Inscripcion $inscripcion) use ($curso): void {
+            $curso->inscripciones->each(function (Inscripcion $inscripcion) use ($curso, $generadorQr): void {
                 $inscripcion->setRelation('curso', $curso);
 
                 if (! empty($inscripcion->codigo_certificado) && ! empty($inscripcion->hash_certificado)) {
                     $firmaQr = ServicioCertificado::generarFirmaQr($inscripcion);
                     $urlVerificacion = route('certificados.verificar', ['codigo' => $inscripcion->codigo_certificado]).'?sig='.$firmaQr;
 
-                    $inscripcion->setAttribute('qr_certificado_svg', ServicioCertificado::generarQrSvg($urlVerificacion, 220));
+                    $inscripcion->setAttribute('qr_certificado_svg', $generadorQr->generar($urlVerificacion, 220));
                     $inscripcion->setAttribute('url_verificacion_certificado', $urlVerificacion);
                     $inscripcion->setAttribute('firma_qr_certificado', $firmaQr);
                 }
@@ -254,7 +254,7 @@ class ControladorCurso extends Controller
             'modulos' => $configuracionCertificado['modulos'],
             'configuracion_certificado' => $esPersonalAutorizado ? $configuracionCertificado : null,
             'configuracion_certificado_defecto' => $configuracionPorDefecto,
-            'qr_ejemplo_svg' => $esPersonalAutorizado ? ServicioCertificado::generarQrSvg(route('certificados.indice'), 220) : null,
+            'qr_ejemplo_svg' => $esPersonalAutorizado ? $generadorQr->generar(route('certificados.indice'), 220) : null,
             'unidades_municipales' => UnidadMunicipal::opciones(),
             'permisos' => [
                 'actualizar' => $usuario?->can('actualizar', $curso) ?? false,
@@ -354,7 +354,7 @@ class ControladorCurso extends Controller
     private function opcionesDocentes(): Collection
     {
         return Usuario::query()
-            ->whereIn('rol', [RolUsuario::Admin, RolUsuario::Docente])
+            ->whereIn('rol', [RolUsuario::SuperAdmin, RolUsuario::Admin, RolUsuario::Docente])
             ->orderBy('name')
             ->get(['id', 'name', 'paterno', 'materno', 'email', 'rol']);
     }

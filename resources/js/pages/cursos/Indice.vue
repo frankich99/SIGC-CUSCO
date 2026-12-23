@@ -207,14 +207,16 @@ function formatPaginationLink(label: string): {
             <div
                 class="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800"
             >
-                <div>
+                <div class="min-w-0">
                     <h1
                         class="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-neutral-100"
                     >
                         <GraduationCap
-                            class="size-7 text-[#3484a5] dark:text-[#88c0d7]"
+                            class="size-7 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                         />
-                        Capacitaciones y Cursos
+                        <span class="min-w-0 break-words"
+                            >Capacitaciones y Cursos</span
+                        >
                     </h1>
                     <p
                         class="mt-1 text-sm font-medium text-slate-600 dark:text-neutral-400"
@@ -223,7 +225,7 @@ function formatPaginationLink(label: string): {
                         QR y certificaciones.
                     </p>
                 </div>
-                <div v-if="can.create">
+                <div v-if="can.create" class="shrink-0">
                     <Button
                         as-child
                         class="h-9 bg-[#3484a5] px-4 text-xs font-black text-white shadow-xs hover:bg-[#256883]"
@@ -232,7 +234,9 @@ function formatPaginationLink(label: string): {
                             href="/cursos/crear"
                             class="flex items-center gap-1.5"
                         >
-                            <Plus class="size-4 stroke-[2.5] text-amber-300" />
+                            <Plus
+                                class="size-4 shrink-0 stroke-[2.5] text-amber-300"
+                            />
                             <span>Agregar Curso</span>
                         </Link>
                     </Button>
@@ -242,7 +246,7 @@ function formatPaginationLink(label: string): {
             <!-- Main Catalog with Filters -->
             <div class="space-y-6">
                 <!-- Search and Status Bar -->
-                <div class="flex flex-col gap-3 sm:flex-row">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
                     <form
                         class="flex min-w-0 flex-1 gap-2"
                         @submit.prevent="applyFilters"
@@ -268,7 +272,7 @@ function formatPaginationLink(label: string): {
                         </Button>
                     </form>
                     <div
-                        class="custom-scrollbar flex max-w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:pb-0"
+                        class="custom-scrollbar flex max-w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 lg:max-w-[55%] lg:pb-0"
                     >
                         <button
                             v-for="st in [
@@ -310,18 +314,19 @@ function formatPaginationLink(label: string): {
                                 class="flex w-full min-w-0 items-center justify-between gap-1.5"
                             >
                                 <span
-                                    class="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-mono text-xs font-bold text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542]/60 dark:text-[#badbe9]"
+                                    class="max-w-[45%] truncate rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-mono text-xs font-bold text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542]/60 dark:text-[#badbe9]"
                                 >
                                     {{ course.codigo }}
                                 </span>
-                                <span
+                                <Badge
+                                    variant="outline"
                                     :class="[
-                                        'max-w-[62%] shrink-0 truncate rounded-full border px-2.5 py-0.5 text-center text-[10px] font-bold sm:text-[11px]',
+                                        'max-w-[55%] min-w-0 shrink truncate rounded-full border px-2.5 py-0.5 text-center text-[10px] font-bold sm:text-[11px]',
                                         getStatusBadge(course.estado).clase,
                                     ]"
                                 >
                                     {{ getStatusBadge(course.estado).etiqueta }}
-                                </span>
+                                </Badge>
                             </div>
 
                             <!-- 1. Título Principal del Programa -->
@@ -384,16 +389,14 @@ function formatPaginationLink(label: string): {
                             </div>
 
                             <!-- 4. Fechas y Duración Certificada -->
-                            <div
-                                class="grid grid-cols-1 gap-2 text-xs min-[360px]:grid-cols-2"
-                            >
+                            <div class="flex flex-wrap gap-2 text-xs">
                                 <div
-                                    class="flex min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
+                                    class="flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
                                 >
                                     <Calendar
                                         class="size-3.5 shrink-0 text-sky-600 dark:text-sky-400"
                                     />
-                                    <span class="truncate">{{
+                                    <span class="min-w-0 break-words">{{
                                         formatearRangoFechas(
                                             course.fecha_inicio,
                                             course.fecha_fin,
@@ -402,12 +405,12 @@ function formatPaginationLink(label: string): {
                                     }}</span>
                                 </div>
                                 <div
-                                    class="flex min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
+                                    class="flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-1 font-semibold text-slate-800 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200"
                                 >
                                     <Clock
                                         class="size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
                                     />
-                                    <span class="truncate">{{
+                                    <span class="min-w-0 break-words">{{
                                         formatearHoras(course.horas)
                                     }}</span>
                                 </div>
@@ -415,13 +418,13 @@ function formatPaginationLink(label: string): {
 
                             <!-- 5. Cupos y Vacantes con Colores Vivos -->
                             <div
-                                class="flex min-w-0 items-center justify-between gap-2 pt-1 text-[11px] font-bold text-slate-700 dark:text-slate-300"
+                                class="flex min-w-0 flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-bold text-slate-700 dark:text-slate-300"
                             >
                                 <span
-                                    class="inline-flex shrink-0 items-center gap-1.5"
+                                    class="inline-flex min-w-0 items-center gap-1.5"
                                 >
                                     <Users
-                                        class="size-3.5 text-emerald-600 dark:text-emerald-400"
+                                        class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                                     />
                                     <span
                                         >Matriculados:
@@ -439,7 +442,7 @@ function formatPaginationLink(label: string): {
                                             (course.inscripciones_count || 0) >
                                         0
                                     "
-                                    class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                    class="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                                 >
                                     {{
                                         course.capacidad -
@@ -449,7 +452,7 @@ function formatPaginationLink(label: string): {
                                 </span>
                                 <span
                                     v-else
-                                    class="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-800 dark:bg-red-950 dark:text-red-300"
+                                    class="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold text-red-800 dark:bg-red-950 dark:text-red-300"
                                 >
                                     Agotado
                                 </span>
@@ -463,11 +466,11 @@ function formatPaginationLink(label: string): {
                                 as-child
                                 variant="outline"
                                 size="sm"
-                                class="min-h-10 min-w-[90px] flex-1 text-xs font-semibold sm:min-h-9"
+                                class="min-h-10 min-w-0 flex-1 shrink text-xs font-semibold sm:min-h-9"
                             >
                                 <Link :href="`/cursos/${course.id}`">
-                                    <Eye class="mr-1 size-3.5" />
-                                    Ver curso
+                                    <Eye class="mr-1 size-3.5 shrink-0" />
+                                    <span class="truncate">Ver curso</span>
                                 </Link>
                             </Button>
 
@@ -480,13 +483,13 @@ function formatPaginationLink(label: string): {
                                 as-child
                                 size="sm"
                                 variant="outline"
-                                class="min-h-10 min-w-[100px] flex-1 border-emerald-600 bg-emerald-50 text-xs font-black text-emerald-800 sm:min-h-9 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                class="min-h-10 min-w-0 flex-1 shrink border-emerald-600 bg-emerald-50 text-xs font-black text-emerald-800 sm:min-h-9 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                             >
                                 <Link :href="`/cursos/${course.id}`">
                                     <CheckCircle2
-                                        class="mr-1 size-3.5 text-emerald-600"
+                                        class="mr-1 size-3.5 shrink-0 text-emerald-600"
                                     />
-                                    Matriculado
+                                    <span class="truncate">Matriculado</span>
                                 </Link>
                             </Button>
 
@@ -500,11 +503,11 @@ function formatPaginationLink(label: string): {
                                 "
                                 as-child
                                 size="sm"
-                                class="min-h-10 min-w-[100px] flex-1 bg-amber-700 text-xs font-bold text-white shadow-xs hover:bg-amber-800 sm:min-h-9"
+                                class="min-h-10 min-w-0 flex-1 shrink bg-amber-700 text-xs font-bold text-white shadow-xs hover:bg-amber-800 sm:min-h-9"
                             >
                                 <Link :href="`/cursos/${course.id}`">
-                                    <BookOpen class="mr-1 size-3.5" />
-                                    Gestionar
+                                    <BookOpen class="mr-1 size-3.5 shrink-0" />
+                                    <span class="truncate">Gestionar</span>
                                 </Link>
                             </Button>
 
@@ -517,33 +520,33 @@ function formatPaginationLink(label: string): {
                                         course.inscripciones_count <=
                                         0
                                 "
-                                class="flex min-w-[100px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-100/90 px-3 py-1.5 text-xs font-black text-amber-900 shadow-xs select-none dark:border-amber-600 dark:bg-amber-950/80 dark:text-amber-200"
+                                class="flex min-w-0 flex-1 shrink items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-100/90 px-3 py-1.5 text-xs font-black text-amber-900 shadow-xs select-none dark:border-amber-600 dark:bg-amber-950/80 dark:text-amber-200"
                             >
                                 <AlertCircle
                                     class="size-3.5 shrink-0 text-amber-600 dark:text-amber-300"
                                 />
-                                <span>Agotado</span>
+                                <span class="truncate">Agotado</span>
                             </div>
 
                             <!-- Si la convocatoria está abierta para postulaciones -->
                             <Button
                                 v-else-if="course.estado === 'abierto'"
                                 size="sm"
-                                class="min-h-10 min-w-[100px] flex-1 cursor-pointer bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 sm:min-h-9"
+                                class="min-h-10 min-w-0 flex-1 shrink cursor-pointer bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 sm:min-h-9"
                                 @click="openEnroll(course)"
                             >
-                                Inscribirme
+                                <span class="truncate">Inscribirme</span>
                             </Button>
 
                             <!-- Si no está abierto (concluido, cerrado o cancelado) -->
                             <div
                                 v-else
-                                class="flex min-w-[100px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-100/90 px-3 py-1.5 text-xs font-black text-rose-800 shadow-xs select-none dark:border-rose-600 dark:bg-rose-950/80 dark:text-rose-200"
+                                class="flex min-w-0 flex-1 shrink items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-100/90 px-3 py-1.5 text-xs font-black text-rose-800 shadow-xs select-none dark:border-rose-600 dark:bg-rose-950/80 dark:text-rose-200"
                             >
                                 <XCircle
                                     class="size-3.5 shrink-0 text-rose-600 dark:text-rose-300"
                                 />
-                                <span>{{
+                                <span class="truncate">{{
                                     course.estado === 'cancelado'
                                         ? 'Cancelado'
                                         : 'Cerrado'
@@ -551,7 +554,7 @@ function formatPaginationLink(label: string): {
                             </div>
                             <div
                                 v-if="can.create"
-                                class="flex shrink-0 items-center gap-1"
+                                class="ml-auto flex shrink-0 items-center gap-1"
                             >
                                 <Button
                                     as-child
@@ -704,7 +707,9 @@ function formatPaginationLink(label: string): {
                         <Trash2 class="size-5 shrink-0" />
                         <span>Eliminar Capacitación</span>
                     </DialogTitle>
-                    <DialogDescription class="text-xs leading-relaxed">
+                    <DialogDescription
+                        class="min-w-0 text-xs leading-relaxed break-words"
+                    >
                         ¿Confirmas eliminar
                         <strong class="text-slate-900 dark:text-white">{{
                             courseToDelete?.titulo

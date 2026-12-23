@@ -25,6 +25,7 @@ import {
     formatearHoras,
 } from '@/lib/formateadores';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
+import { consultarDniConCache, esAbortoConsultaDni } from '@/lib/dniCache';
 import { notify } from '@/lib/notify';
 import type { DestinoCursoInscripcion } from '@/types/cursos';
 import {
@@ -127,16 +128,34 @@ const submitSuccess = ref(false);
 const submitError = ref<string | null>(null);
 const lastAutoQueriedDni = ref('');
 let autoLookupTimer: ReturnType<typeof setTimeout> | null = null;
+let dniAbortController: AbortController | null = null;
 
-function clearAutoLookupTimer() {
+function clearAutoLookupTimer(): void {
     if (autoLookupTimer !== null) {
         clearTimeout(autoLookupTimer);
         autoLookupTimer = null;
     }
 }
 
+function abortarConsultaDni(): void {
+    if (dniAbortController !== null) {
+        const controladorActivo = dniAbortController;
+        dniAbortController = null;
+        controladorActivo.abort();
+    }
+    isLookingUpDni.value = false;
+}
+
+watch(manualEntry, (esManual) => {
+    if (esManual) {
+        clearAutoLookupTimer();
+        abortarConsultaDni();
+    }
+});
+
 onUnmounted(() => {
     clearAutoLookupTimer();
+    abortarConsultaDni();
 });
 
 // Validation computed properties
@@ -156,9 +175,14 @@ function onPhoneInput(e: Event) {
 function onDniInput(e: Event) {
     const target = e.target as HTMLInputElement;
     const cleaned = soloDigitos(target.value, 8);
+    const cambioDni = cleaned !== dni.value;
     dni.value = cleaned;
     dniLookupError.value = null;
     clearAutoLookupTimer();
+
+    if (cambioDni) {
+        abortarConsultaDni();
+    }
 
     if (cleaned.length < 8) {
         lastAutoQueriedDni.value = '';
@@ -176,7 +200,8 @@ function onDniInput(e: Event) {
             if (
                 dni.value.trim() === cleaned &&
                 !dniLookupSuccess.value &&
-                !isLookingUpDni.value
+                !isLookingUpDni.value &&
+                !manualEntry.value
             ) {
                 lastAutoQueriedDni.value = cleaned;
                 void lookupDni();
@@ -208,6 +233,7 @@ watch(
     () => props.open,
     (isOpen) => {
         clearAutoLookupTimer();
+        abortarConsultaDni();
 
         if (isOpen) {
             submitSuccess.value = false;
@@ -258,43 +284,42 @@ watch(
     },
 );
 
-// Consulta DNI en API RENIEC
-async function lookupDni() {
-    if (isLookingUpDni.value) return;
-
+// Consulta DNI en API RENIEC con caché local y cancelación instantánea
+async function lookupDni(): Promise<void> {
     clearAutoLookupTimer();
 
     const cleanDni = dni.value.trim();
     if (!/^[0-9]{8}$/.test(cleanDni)) {
+        abortarConsultaDni();
         dniLookupError.value =
             'El DNI debe contener exactamente 8 dígitos numéricos.';
         dniLookupSuccess.value = false;
         return;
     }
 
+    abortarConsultaDni();
+
+    const controller = new AbortController();
+    dniAbortController = controller;
     lastAutoQueriedDni.value = cleanDni;
     isLookingUpDni.value = true;
     dniLookupError.value = null;
     dniLookupSuccess.value = false;
 
     try {
-        const response = await fetch(`/api/dni/${cleanDni}`, {
-            headers: {
-                Accept: 'application/json',
-            },
-        });
+        const resultado = await consultarDniConCache(
+            cleanDni,
+            controller.signal,
+        );
 
-        const data = await response.json().catch(() => ({}));
-        const p = data.datos || data.data || {};
+        if (controller.signal.aborted || dniAbortController !== controller) {
+            return;
+        }
 
-        if (
-            response.ok &&
-            (data.exito || data.success) &&
-            (p.nombres || p.nombre_completo)
-        ) {
-            nombres.value = (p.nombres || '').trim();
-            paterno.value = (p.paterno || p.apellido_paterno || '').trim();
-            materno.value = (p.materno || p.apellido_materno || '').trim();
+        if (resultado.exito && resultado.datos) {
+            nombres.value = resultado.datos.nombres;
+            paterno.value = resultado.datos.paterno;
+            materno.value = resultado.datos.materno;
             dniLookupSuccess.value = true;
             dniLookupError.value = null;
             manualEntry.value = false;
@@ -304,12 +329,7 @@ async function lookupDni() {
                 2000,
             );
         } else {
-            dniLookupError.value =
-                response.status === 429
-                    ? 'Demasiadas consultas en poco tiempo. Espera unos segundos o ingresa tus datos manualmente.'
-                    : data.mensaje ||
-                      data.message ||
-                      'No se encontraron datos en RENIEC. Puedes ingresar los nombres y apellidos manualmente.';
+            dniLookupError.value = resultado.mensaje;
             manualEntry.value = true;
             dniLookupSuccess.value = false;
             notify.info(
@@ -318,7 +338,15 @@ async function lookupDni() {
                 2500,
             );
         }
-    } catch {
+    } catch (error) {
+        if (
+            controller.signal.aborted ||
+            dniAbortController !== controller ||
+            esAbortoConsultaDni(error)
+        ) {
+            return;
+        }
+
         dniLookupError.value =
             'Error al comunicarse con RENIEC. Puedes ingresar los datos manualmente.';
         manualEntry.value = true;
@@ -329,13 +357,17 @@ async function lookupDni() {
             2500,
         );
     } finally {
-        isLookingUpDni.value = false;
+        if (dniAbortController === controller) {
+            dniAbortController = null;
+            isLookingUpDni.value = false;
+        }
     }
 }
 
 // Reset DNI to allow querying another citizen
-function resetDni() {
+function resetDni(): void {
     clearAutoLookupTimer();
+    abortarConsultaDni();
     lastAutoQueriedDni.value = '';
     dniLookupSuccess.value = false;
     manualEntry.value = false;
@@ -425,7 +457,9 @@ function submitEnrollment() {
     );
 }
 
-function closeModal() {
+function closeModal(): void {
+    clearAutoLookupTimer();
+    abortarConsultaDni();
     emit('update:open', false);
 }
 </script>
@@ -436,13 +470,13 @@ function closeModal() {
         <DialogContent :class="MODAL_TEMA.dialogoInscripcion">
             <!-- Header Superior del Modal (FIJO / PINNED) -->
             <div
-                class="shrink-0 border-b border-slate-200 bg-white p-5 pr-12 sm:px-7 sm:py-5 dark:border-slate-800 dark:bg-slate-950"
+                class="shrink-0 border-b border-slate-200 bg-white p-4 pr-11 sm:px-7 sm:py-5 dark:border-slate-800 dark:bg-slate-950"
             >
-                <DialogHeader class="space-y-1.5 text-left">
+                <DialogHeader class="min-w-0 space-y-1.5 text-left">
                     <div
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
-                        <div class="flex items-center gap-2">
+                        <div class="flex min-w-0 flex-wrap items-center gap-2">
                             <span
                                 class="rounded border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-xs font-black text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                             >
@@ -450,24 +484,26 @@ function closeModal() {
                             </span>
                             <span
                                 v-if="course?.institucion"
-                                class="rounded border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542]/60 dark:text-sky-200"
+                                class="max-w-full rounded border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-bold break-words text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542]/60 dark:text-sky-200"
                             >
                                 {{ course.institucion }}
                             </span>
                         </div>
 
                         <div
-                            class="flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-black text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542] dark:text-[#badbe9]"
+                            class="flex max-w-full items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-black text-[#3484a5] sm:rounded-full dark:border-[#296d88] dark:bg-[#153542] dark:text-[#badbe9]"
                         >
-                            <ShieldCheck class="size-4 text-[#296d88]" />
-                            <span
+                            <ShieldCheck
+                                class="size-4 shrink-0 text-[#296d88]"
+                            />
+                            <span class="min-w-0 break-words"
                                 >Inscripción Oficial con Validación RENIEC</span
                             >
                         </div>
                     </div>
 
                     <DialogTitle
-                        class="pt-1 text-xl leading-snug font-black text-slate-950 sm:text-2xl dark:text-white"
+                        class="pt-1 text-lg leading-snug font-black break-words text-slate-950 sm:text-2xl dark:text-white"
                     >
                         Ficha de Inscripción: {{ course?.titulo }}
                     </DialogTitle>
@@ -482,14 +518,17 @@ function closeModal() {
 
             <!-- Contenedor Scrollable Interno con scrollbar redondeado y limpio -->
             <div
-                class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7"
+                class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7"
             >
                 <!-- Success State -->
-                <div v-if="submitSuccess" class="space-y-6 py-6 text-center">
+                <div
+                    v-if="submitSuccess"
+                    class="space-y-4 py-2 text-center sm:py-4"
+                >
                     <div
-                        class="mx-auto flex size-20 items-center justify-center rounded-full bg-sky-100 text-[#296d88] shadow-inner ring-8 ring-sky-50 dark:bg-[#153542] dark:text-[#badbe9] dark:ring-[#3484a5]/40"
+                        class="mx-auto flex size-16 items-center justify-center rounded-full bg-sky-100 text-[#296d88] shadow-inner ring-6 ring-sky-50 dark:bg-[#153542] dark:text-[#badbe9] dark:ring-[#3484a5]/40"
                     >
-                        <CheckCircle2 class="size-10" />
+                        <CheckCircle2 class="size-8" />
                     </div>
                     <div class="space-y-1.5">
                         <h3
@@ -571,6 +610,16 @@ function closeModal() {
                                 cada clase y descargar tu diploma digital.</span
                             >
                         </div>
+                        <div
+                            class="flex items-center gap-2 pt-1 text-xs font-medium text-slate-600 dark:text-slate-300"
+                        >
+                            <Mail class="size-4 shrink-0 text-[#3484a5]" />
+                            <span
+                                >Enviamos el comprobante con los datos de tu
+                                inscripción y tu código de credencial a tu
+                                correo electrónico.</span
+                            >
+                        </div>
                     </div>
 
                     <div class="pt-2">
@@ -591,11 +640,11 @@ function closeModal() {
                 >
                     <!-- Grilla Principal: Izquierda (Resumen) + Derecha (Formulario) -->
                     <div
-                        class="grid grid-cols-1 items-start gap-6 md:grid-cols-12"
+                        class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
                     >
                         <!-- Columna Izquierda (5 cols): Resumen del Programa -->
                         <div
-                            class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 md:col-span-5 dark:border-slate-800 dark:bg-slate-900/60"
+                            class="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900/60"
                         >
                             <div
                                 class="flex items-center gap-1.5 border-b pb-2 text-xs font-black tracking-wider text-[#3484a5] uppercase dark:text-[#88c0d7]"
@@ -732,7 +781,7 @@ function closeModal() {
                         </div>
 
                         <!-- Columna Derecha (7 cols): Formulario de Matrícula y Validación -->
-                        <div class="space-y-5 md:col-span-7">
+                        <div class="min-w-0 space-y-5 lg:col-span-7">
                             <!-- Paso 1: Verificación de DNI con RENIEC -->
                             <div
                                 class="space-y-2.5 rounded-xl border border-sky-200/90 bg-sky-50/40 p-4 dark:border-[#3484a5]/60 dark:bg-[#153542]/20"
@@ -882,7 +931,9 @@ function closeModal() {
                                         <div
                                             class="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-[#3484a5] dark:text-[#badbe9]"
                                         >
-                                            <ShieldCheck class="size-3.5" />
+                                            <ShieldCheck
+                                                class="size-3.5 shrink-0"
+                                            />
                                             <span
                                                 >Identidad verificada
                                                 exitosamente en la base de datos
@@ -898,7 +949,7 @@ function closeModal() {
                                 class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
                             >
                                 <div
-                                    class="flex items-center justify-between border-b pb-2"
+                                    class="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2"
                                 >
                                     <div
                                         class="flex items-center gap-1.5 text-xs font-black text-slate-950 dark:text-white"
@@ -936,10 +987,12 @@ function closeModal() {
                                 <div
                                     class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="nombres"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 >Nombres Completos
@@ -989,10 +1042,10 @@ function closeModal() {
                                         </div>
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="paterno"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 >Apellido Paterno
@@ -1037,10 +1090,10 @@ function closeModal() {
                                         </div>
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="materno"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span>Apellido Materno</span>
                                             <span
@@ -1095,10 +1148,12 @@ function closeModal() {
                                 <div
                                     class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="email"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 class="flex items-center gap-1"
@@ -1139,7 +1194,9 @@ function closeModal() {
                                         </span>
                                     </div>
 
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="phone"
                                             class="flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -1197,10 +1254,12 @@ function closeModal() {
                                 <div
                                     class="grid grid-cols-1 gap-3 sm:grid-cols-2"
                                 >
-                                    <div class="space-y-1 sm:col-span-2">
+                                    <div
+                                        class="min-w-0 space-y-1 sm:col-span-2"
+                                    >
                                         <Label
                                             for="org_unit"
-                                            class="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200"
+                                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                                         >
                                             <span
                                                 >Unidad Orgánica / Área
@@ -1215,7 +1274,7 @@ function closeModal() {
                                         <Select v-model="organizationalUnit">
                                             <SelectTrigger
                                                 id="org_unit"
-                                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                                class="w-full min-w-0 cursor-pointer overflow-hidden rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
                                                 <SelectValue
                                                     placeholder="Seleccionar..."
@@ -1234,7 +1293,7 @@ function closeModal() {
                                         </Select>
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="pos"
                                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -1250,7 +1309,7 @@ function closeModal() {
                                         />
                                     </div>
 
-                                    <div class="space-y-1">
+                                    <div class="min-w-0 space-y-1">
                                         <Label
                                             for="regime"
                                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
@@ -1260,7 +1319,7 @@ function closeModal() {
                                         <Select v-model="employmentRegime">
                                             <SelectTrigger
                                                 id="regime"
-                                                class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                                class="w-full min-w-0 cursor-pointer overflow-hidden rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 focus-visible:border-[#3484a5] dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                             >
                                                 <SelectValue
                                                     placeholder="Seleccionar..."
@@ -1345,16 +1404,19 @@ function closeModal() {
                                     type="submit"
                                     size="default"
                                     :class="[
-                                        'h-10 w-full cursor-pointer px-6 text-xs font-black shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto',
+                                        'h-auto min-h-10 w-full cursor-pointer px-4 py-2.5 text-center text-xs font-black whitespace-normal shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6',
                                         BOTONES_TEMA.primario,
                                     ]"
                                     :disabled="!canSubmit || isSubmitting"
                                 >
                                     <Loader2
                                         v-if="isSubmitting"
-                                        class="mr-2 size-4 animate-spin"
+                                        class="mr-2 size-4 shrink-0 animate-spin"
                                     />
-                                    <CheckCircle2 v-else class="mr-2 size-4" />
+                                    <CheckCircle2
+                                        v-else
+                                        class="mr-2 size-4 shrink-0"
+                                    />
                                     Confirmar Inscripción Oficial
                                 </Button>
                             </div>

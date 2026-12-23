@@ -40,19 +40,24 @@ const currentYear = new Date().getFullYear();
             class="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 shadow-xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
         >
             <div
-                class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
+                class="mx-auto flex h-16 max-w-7xl min-w-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"
             >
                 <!-- Logotipo Principal MDSJ Cusco -->
-                <Link :href="home()" class="flex shrink-0 items-center gap-3">
+                <Link
+                    :href="home()"
+                    prefetch
+                    class="flex min-w-0 items-center gap-3 overflow-hidden"
+                >
                     <AppLogo />
                 </Link>
 
                 <!-- Navegación Central (Desktop) -->
                 <nav
-                    class="hidden items-center gap-6 text-xs font-bold text-slate-700 md:flex dark:text-slate-300"
+                    class="hidden shrink-0 items-center text-xs font-bold whitespace-nowrap text-slate-700 lg:flex lg:gap-4 xl:gap-6 dark:text-slate-300"
                 >
                     <Link
                         :href="home()"
+                        prefetch
                         class="flex items-center gap-1.5 transition-colors hover:text-[#3484a5] dark:hover:text-[#88c0d7]"
                     >
                         <Globe class="size-4 text-blue-600" />
@@ -60,6 +65,7 @@ const currentYear = new Date().getFullYear();
                     </Link>
                     <Link
                         href="/cursos"
+                        prefetch
                         class="flex items-center gap-1.5 transition-colors hover:text-[#3484a5] dark:hover:text-[#88c0d7]"
                     >
                         <GraduationCap class="size-4 text-[#296d88]" />
@@ -67,6 +73,7 @@ const currentYear = new Date().getFullYear();
                     </Link>
                     <Link
                         href="/certificados"
+                        prefetch
                         class="flex items-center gap-1.5 transition-colors hover:text-[#3484a5] dark:hover:text-[#88c0d7]"
                     >
                         <Award class="size-4 text-amber-600" />
@@ -75,14 +82,14 @@ const currentYear = new Date().getFullYear();
                 </nav>
 
                 <!-- Acciones Derecha (Desktop) -->
-                <div class="hidden items-center gap-3 md:flex">
+                <div class="hidden shrink-0 items-center gap-3 lg:flex">
                     <Button
                         as-child
                         variant="outline"
                         size="sm"
                         class="border-slate-300 text-xs font-bold hover:bg-sky-50 hover:text-[#3484a5] dark:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-[#88c0d7]"
                     >
-                        <Link :href="home()">
+                        <Link :href="home()" prefetch>
                             <ArrowLeft
                                 class="mr-1 size-3.5 text-[#3484a5] dark:text-[#88c0d7]"
                             />
@@ -91,8 +98,8 @@ const currentYear = new Date().getFullYear();
                     </Button>
                 </div>
 
-                <!-- Botón Menú Móvil (< md) -->
-                <div class="flex md:hidden">
+                <!-- Botón Menú Móvil (< lg) -->
+                <div class="flex shrink-0 lg:hidden">
                     <Sheet v-model:open="mobileMenuOpen">
                         <SheetTrigger as-child>
                             <Button
@@ -113,13 +120,14 @@ const currentYear = new Date().getFullYear();
                                 >Navegación Institucional</SheetTitle
                             >
                             <SheetHeader
-                                class="border-b border-slate-200 pb-4 dark:border-slate-800"
+                                class="flex-row items-center border-b border-slate-200 p-0 pr-8 pb-4 text-left dark:border-slate-800"
                             >
                                 <AppLogo />
                             </SheetHeader>
                             <div class="space-y-4 py-4 text-sm font-bold">
                                 <Link
                                     :href="home()"
+                                    prefetch
                                     class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-800 hover:bg-sky-50 dark:text-slate-200 dark:hover:bg-slate-900"
                                     @click="mobileMenuOpen = false"
                                 >
@@ -128,6 +136,7 @@ const currentYear = new Date().getFullYear();
                                 </Link>
                                 <Link
                                     href="/cursos"
+                                    prefetch
                                     class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-800 hover:bg-sky-50 dark:text-slate-200 dark:hover:bg-slate-900"
                                     @click="mobileMenuOpen = false"
                                 >
@@ -138,6 +147,7 @@ const currentYear = new Date().getFullYear();
                                 </Link>
                                 <Link
                                     href="/certificados"
+                                    prefetch
                                     class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-slate-800 hover:bg-sky-50 dark:text-slate-200 dark:hover:bg-slate-900"
                                     @click="mobileMenuOpen = false"
                                 >
@@ -191,20 +201,20 @@ const currentYear = new Date().getFullYear();
             class="border-t border-slate-200/80 bg-white/80 py-4 text-xs font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400"
         >
             <div
-                class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row"
+                class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 lg:flex-row"
             >
                 <div
-                    class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center font-bold text-slate-800 dark:text-slate-200"
                 >
-                    <GraduationCap class="size-4 text-[#3484a5]" />
+                    <GraduationCap class="size-4 shrink-0 text-[#3484a5]" />
                     <span
                         >SIGC-MDSJ • Municipalidad Distrital de San
                         Jerónimo</span
                     >
                 </div>
-                <div class="flex items-center gap-4">
+                <div class="flex max-w-full shrink-0 items-center gap-4">
                     <PeruGeoBadge />
-                    <span class="hidden md:inline"
+                    <span class="hidden whitespace-nowrap xl:inline"
                         >San Jerónimo, Cusco {{ currentYear }}</span
                     >
                 </div>

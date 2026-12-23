@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\RolUsuario;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\SolicitudRol;
 use App\Models\Usuario;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,9 +20,35 @@ class ProfileController extends Controller
 {
     public function edit(Request $solicitud): Response
     {
+        /** @var Usuario $usuario */
+        $usuario = $solicitud->user();
+
+        $solicitudes = $usuario->solicitudesRol()
+            ->latest('id')
+            ->take(5)
+            ->get()
+            ->map(static fn (SolicitudRol $item): array => [
+                'id' => $item->id,
+                'rol_actual' => $item->rol_actual,
+                'rol_solicitado' => $item->rol_solicitado,
+                'motivo' => $item->motivo,
+                'referencia' => $item->referencia,
+                'estado' => $item->estado,
+                'observacion_revision' => $item->observacion_revision,
+                'revisado_en' => $item->revisado_en?->toISOString(),
+                'created_at' => $item->created_at?->toISOString(),
+            ])
+            ->all();
+
+        $tienePendiente = collect($solicitudes)->contains(
+            static fn (array $item): bool => $item['estado'] === SolicitudRol::ESTADO_PENDIENTE,
+        );
+
         return Inertia::render('settings/Profile', [
-            'mustVerifyEmail' => $solicitud->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => true,
             'status' => $solicitud->session()->get('status'),
+            'solicitudes_rol' => $solicitudes,
+            'tiene_solicitud_rol_pendiente' => $tienePendiente,
         ]);
     }
 
@@ -58,7 +85,7 @@ class ProfileController extends Controller
 
             return to_route('profile.edit')->with(
                 'warning',
-                'Perfil actualizado. Hemos enviado un enlace de verificación a tu nuevo correo electrónico.',
+                'Perfil actualizado. Hemos enviado un código de verificación a tu nuevo correo electrónico.',
             );
         }
 
@@ -73,9 +100,20 @@ class ProfileController extends Controller
         $usuarioId = $usuario->id;
 
         $puedeEliminar = DB::transaction(function () use ($usuario, $usuarioId): bool {
+            if ($usuario->esSuperAdmin()) {
+                $totalSuperAdmins = Usuario::query()
+                    ->where('rol', RolUsuario::SuperAdmin->value)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($totalSuperAdmins <= 1) {
+                    return false;
+                }
+            }
+
             if ($usuario->esAdmin()) {
                 $totalAdmins = Usuario::query()
-                    ->where('rol', 'admin')
+                    ->whereIn('rol', [RolUsuario::SuperAdmin->value, RolUsuario::Admin->value])
                     ->lockForUpdate()
                     ->count();
 

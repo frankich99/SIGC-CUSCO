@@ -136,14 +136,16 @@ function modalityBadgeClass(modality: string): string {
             <div
                 class="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800"
             >
-                <div>
+                <div class="min-w-0">
                     <h1
                         class="flex items-center gap-2 text-2xl font-black tracking-tight text-slate-950 dark:text-white"
                     >
                         <Calendar
-                            class="size-7 text-[#3484a5] dark:text-[#88c0d7]"
+                            class="size-7 shrink-0 text-[#3484a5] dark:text-[#88c0d7]"
                         />
-                        Consulta de Horarios y Sesiones
+                        <span class="min-w-0 break-words"
+                            >Consulta de Horarios y Sesiones</span
+                        >
                     </h1>
                     <p
                         class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-400"
@@ -152,10 +154,10 @@ function modalityBadgeClass(modality: string): string {
                         modalidad y fechas por sesión.
                     </p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2">
                     <Badge
                         variant="outline"
-                        class="border-[#3484a5]/40 bg-sky-50 px-3 py-1 text-xs font-black text-[#153542] dark:bg-[#153542] dark:text-sky-200"
+                        class="shrink-0 border-[#3484a5]/40 bg-sky-50 px-3 py-1 text-xs font-black text-[#153542] dark:bg-[#153542] dark:text-sky-200"
                     >
                         {{ schedules.length }} programas encontrados
                     </Badge>
@@ -167,9 +169,11 @@ function modalityBadgeClass(modality: string): string {
                 <CardContent class="p-4 sm:p-5">
                     <form
                         @submit.prevent="applyFilters"
-                        class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end"
+                        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
                     >
-                        <div class="space-y-1 md:col-span-4">
+                        <div
+                            class="min-w-0 space-y-1 sm:col-span-2 lg:col-span-3"
+                        >
                             <label
                                 for="schedule-search"
                                 class="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -189,7 +193,7 @@ function modalityBadgeClass(modality: string): string {
                             </div>
                         </div>
 
-                        <div class="space-y-1 md:col-span-2">
+                        <div class="min-w-0 space-y-1 lg:col-span-2">
                             <label
                                 for="schedule-modality"
                                 class="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -199,7 +203,7 @@ function modalityBadgeClass(modality: string): string {
                             <Select v-model="selectedModality">
                                 <SelectTrigger
                                     id="schedule-modality"
-                                    class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    class="w-full min-w-0 cursor-pointer overflow-hidden rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
                                     <SelectValue placeholder="Todas" />
                                 </SelectTrigger>
@@ -222,7 +226,7 @@ function modalityBadgeClass(modality: string): string {
                             </Select>
                         </div>
 
-                        <div class="space-y-1 md:col-span-2">
+                        <div class="min-w-0 space-y-1 lg:col-span-2">
                             <label
                                 for="schedule-status"
                                 class="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -232,7 +236,7 @@ function modalityBadgeClass(modality: string): string {
                             <Select v-model="selectedStatus">
                                 <SelectTrigger
                                     id="schedule-status"
-                                    class="w-full cursor-pointer rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    class="w-full min-w-0 cursor-pointer overflow-hidden rounded-md border-slate-300 bg-white text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                                 >
                                     <SelectValue placeholder="Todos" />
                                 </SelectTrigger>
@@ -255,7 +259,7 @@ function modalityBadgeClass(modality: string): string {
                             </Select>
                         </div>
 
-                        <div class="space-y-1 md:col-span-2">
+                        <div class="min-w-0 space-y-1 lg:col-span-2">
                             <label
                                 for="schedule-date"
                                 class="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -266,11 +270,11 @@ function modalityBadgeClass(modality: string): string {
                                 id="schedule-date"
                                 v-model="selectedDate"
                                 type="date"
-                                class="h-9 text-xs font-medium"
+                                class="h-9 w-full min-w-0 px-2.5 text-xs font-medium"
                             />
                         </div>
 
-                        <div class="flex gap-2 md:col-span-2">
+                        <div class="flex min-w-0 gap-2 lg:col-span-3">
                             <Button
                                 type="submit"
                                 size="sm"
@@ -307,7 +311,7 @@ function modalityBadgeClass(modality: string): string {
                         <div
                             class="flex flex-col justify-between gap-3 md:flex-row md:items-center"
                         >
-                            <div class="space-y-1.5">
+                            <div class="min-w-0 space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
                                         class="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 font-mono text-xs font-black text-[#3484a5] dark:border-[#296d88] dark:bg-[#153542] dark:text-[#badbe9]"
@@ -338,7 +342,7 @@ function modalityBadgeClass(modality: string): string {
                                     </span>
                                 </div>
                                 <CardTitle
-                                    class="text-base font-black text-slate-950 sm:text-lg dark:text-white"
+                                    class="text-base font-black break-words text-slate-950 sm:text-lg dark:text-white"
                                 >
                                     {{ item.titulo }}
                                 </CardTitle>
@@ -346,18 +350,20 @@ function modalityBadgeClass(modality: string): string {
                                     class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-600 dark:text-slate-400"
                                 >
                                     <span
-                                        class="inline-flex items-center gap-1"
+                                        class="inline-flex min-w-0 items-center gap-1"
                                     >
                                         <GraduationCap
-                                            class="size-3.5 text-amber-600"
+                                            class="size-3.5 shrink-0 text-amber-600"
                                         />
-                                        {{ item.docente }}
+                                        <span class="min-w-0 break-words">{{
+                                            item.docente
+                                        }}</span>
                                     </span>
                                     <span
-                                        class="inline-flex items-center gap-1"
+                                        class="inline-flex min-w-0 items-center gap-1"
                                     >
                                         <Clock
-                                            class="size-3.5 text-[#3484a5]"
+                                            class="size-3.5 shrink-0 text-[#3484a5]"
                                         />
                                         Horario:
                                         <strong
@@ -366,12 +372,14 @@ function modalityBadgeClass(modality: string): string {
                                         >
                                     </span>
                                     <span
-                                        class="inline-flex items-center gap-1"
+                                        class="inline-flex min-w-0 items-center gap-1"
                                     >
                                         <MapPin
-                                            class="size-3.5 text-emerald-600"
+                                            class="size-3.5 shrink-0 text-emerald-600"
                                         />
-                                        {{ item.ubicacion }}
+                                        <span class="min-w-0 break-words">{{
+                                            item.ubicacion
+                                        }}</span>
                                     </span>
                                 </CardDescription>
                             </div>
@@ -398,7 +406,9 @@ function modalityBadgeClass(modality: string): string {
                             class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-400"
                         >
                             <span class="inline-flex items-center gap-1.5">
-                                <Layers class="size-3.5 text-[#3484a5]" />
+                                <Layers
+                                    class="size-3.5 shrink-0 text-[#3484a5]"
+                                />
                                 Cronograma de {{ item.total_sesiones }}
                                 {{
                                     item.total_sesiones === 1
@@ -426,10 +436,10 @@ function modalityBadgeClass(modality: string): string {
                             <div
                                 v-for="session in item.sesiones"
                                 :key="session.numero_sesion"
-                                class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
+                                class="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50"
                             >
                                 <div
-                                    class="flex items-center justify-between text-[11px] font-black text-[#3484a5] dark:text-[#88c0d7]"
+                                    class="flex items-center justify-between gap-2 text-[11px] font-black text-[#3484a5] dark:text-[#88c0d7]"
                                 >
                                     <span
                                         >SESIÓN
@@ -440,7 +450,9 @@ function modalityBadgeClass(modality: string): string {
                                 <div
                                     class="mt-1 flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white"
                                 >
-                                    <Clock class="size-3.5 text-amber-600" />
+                                    <Clock
+                                        class="size-3.5 shrink-0 text-amber-600"
+                                    />
                                     <span>{{ session.rango_horario }} hrs</span>
                                 </div>
                                 <div

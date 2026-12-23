@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import {
     Award,
     Download,
@@ -12,8 +12,11 @@ import {
     Search,
 } from '@lucide/vue';
 import { datosInscripcion } from '@/actions/App/Http/Controllers/ControladorConfiguracionCertificado';
-import DialogoDiplomaCertificado from '@/components/certificados/DialogoDiplomaCertificado.vue';
 import PanelConfiguracionCertificado from '@/components/cursos/PanelConfiguracionCertificado.vue';
+
+const DialogoDiplomaCertificado = defineAsyncComponent(
+    () => import('@/components/certificados/DialogoDiplomaCertificado.vue'),
+);
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +62,13 @@ const activeSubTab = ref<'emision' | 'diseno'>('emision');
 const loadingEnrollmentId = ref<number | null>(null);
 const activePreviewRecord = ref<RegistroCertificado | null>(null);
 const isPreviewDialogOpen = ref(false);
+const hasOpenedPreviewDialog = ref(false);
+
+watch(isPreviewDialogOpen, (open) => {
+    if (open) {
+        hasOpenedPreviewDialog.value = true;
+    }
+});
 
 function buildFallbackConfig(
     course: DetalleCurso,
@@ -200,6 +210,7 @@ async function openDiplomaPreview(
         return;
     }
     activePreviewRecord.value = record;
+    hasOpenedPreviewDialog.value = true;
     isPreviewDialogOpen.value = true;
 }
 
@@ -220,32 +231,34 @@ async function handlePrintDiploma(
         <div
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-950"
         >
-            <div class="flex flex-wrap items-center gap-2">
+            <div
+                class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center"
+            >
                 <button
                     type="button"
                     :class="[
-                        'flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-black transition-all',
+                        'flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-center text-xs font-black transition-all sm:w-auto',
                         activeSubTab === 'emision'
                             ? 'bg-[#3484a5] text-white shadow-xs'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
                     ]"
                     @click="activeSubTab = 'emision'"
                 >
-                    <Award class="size-3.5" />
+                    <Award class="size-3.5 shrink-0" />
                     Emisión y Nómina ({{ approvedStudents.length }})
                 </button>
 
                 <button
                     type="button"
                     :class="[
-                        'flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-black transition-all',
+                        'flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-center text-xs font-black transition-all sm:w-auto',
                         activeSubTab === 'diseno'
                             ? 'bg-[#3484a5] text-white shadow-xs'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800',
                     ]"
                     @click="activeSubTab = 'diseno'"
                 >
-                    <Palette class="size-3.5" />
+                    <Palette class="size-3.5 shrink-0" />
                     Configuración y Diseño del Certificado
                 </button>
             </div>
@@ -269,7 +282,7 @@ async function handlePrintDiploma(
                     <CardTitle
                         class="flex items-center gap-2 text-base font-black"
                     >
-                        <Award class="size-4 text-[#3484a5]" />
+                        <Award class="size-4 shrink-0 text-[#3484a5]" />
                         Registro y Emisión de Certificados Digitales
                     </CardTitle>
 
@@ -279,7 +292,7 @@ async function handlePrintDiploma(
                     </CardDescription>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <Button
                         v-if="isActaClosed && canManageEnrollments"
                         size="sm"
@@ -289,15 +302,15 @@ async function handlePrintDiploma(
                         "
                         :class="[
                             BOTONES_TEMA.primario,
-                            'min-h-9 cursor-pointer text-xs font-black shadow-xs',
+                            'h-auto min-h-9 w-full cursor-pointer justify-center py-2 text-center text-xs font-black whitespace-normal shadow-xs sm:w-auto',
                         ]"
                         @click="emit('bulkIssue')"
                     >
                         <Loader2
                             v-if="isIssuingCertificates"
-                            class="mr-1.5 size-3.5 animate-spin"
+                            class="mr-1.5 size-3.5 shrink-0 animate-spin"
                         />
-                        <Award v-else class="mr-1.5 size-3.5" />
+                        <Award v-else class="mr-1.5 size-3.5 shrink-0" />
                         Emitir Certificados ({{ approvedStudents.length }}
                         Aprobados)
                     </Button>
@@ -354,7 +367,7 @@ async function handlePrintDiploma(
                 <div
                     class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
                 >
-                    <div class="relative w-full sm:w-80">
+                    <div class="relative w-full min-w-0 sm:max-w-xs sm:flex-1">
                         <Search
                             class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
                         />
@@ -371,7 +384,7 @@ async function handlePrintDiploma(
                     </div>
 
                     <span
-                        class="text-xs font-bold whitespace-nowrap text-emerald-700 dark:text-emerald-400"
+                        class="text-xs font-bold text-emerald-700 sm:whitespace-nowrap dark:text-emerald-400"
                     >
                         {{ approvedStudents.length }} Participantes Certificados
                         / Aptos
@@ -400,14 +413,14 @@ async function handlePrintDiploma(
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <div
-                                        class="text-sm font-black text-slate-950 dark:text-white"
+                                        class="text-sm font-black break-words text-slate-950 dark:text-white"
                                     >
                                         {{ enrollment.paterno }}
                                         {{ enrollment.materno || '' }},
                                         {{ enrollment.nombres }}
                                     </div>
                                     <div
-                                        class="mt-0.5 font-mono text-[11px] font-semibold text-slate-500"
+                                        class="mt-0.5 font-mono text-[11px] font-semibold break-all text-slate-500"
                                     >
                                         DNI {{ enrollment.dni }} •
                                         {{
@@ -443,7 +456,7 @@ async function handlePrintDiploma(
                                     :disabled="
                                         loadingEnrollmentId === enrollment.id
                                     "
-                                    class="min-h-9 flex-1 cursor-pointer text-xs font-bold"
+                                    class="min-h-9 flex-1 cursor-pointer text-xs font-bold sm:flex-initial"
                                     @click="openDiplomaPreview(enrollment)"
                                 >
                                     <Loader2
@@ -463,7 +476,7 @@ async function handlePrintDiploma(
                                     :disabled="
                                         loadingEnrollmentId === enrollment.id
                                     "
-                                    class="min-h-9 cursor-pointer text-xs font-bold"
+                                    class="min-h-9 flex-1 cursor-pointer text-xs font-bold sm:flex-initial"
                                     @click="handlePrintDiploma(enrollment)"
                                 >
                                     <Download class="mr-1.5 size-3.5" />
@@ -474,7 +487,7 @@ async function handlePrintDiploma(
                                     as-child
                                     size="sm"
                                     variant="ghost"
-                                    class="min-h-9 text-xs font-bold text-[#3484a5]"
+                                    class="min-h-9 flex-1 text-xs font-bold text-[#3484a5] sm:flex-initial"
                                 >
                                     <a
                                         :href="`/certificados?codigo=${encodeURIComponent(enrollment.codigo_certificado)}`"
@@ -657,6 +670,7 @@ async function handlePrintDiploma(
 
         <!-- MODAL VISOR INDIVIDUAL PARA PARTICIPANTE -->
         <DialogoDiplomaCertificado
+            v-if="isPreviewDialogOpen || hasOpenedPreviewDialog"
             :open="isPreviewDialogOpen"
             :certificate="activePreviewRecord"
             @update:open="isPreviewDialogOpen = $event"

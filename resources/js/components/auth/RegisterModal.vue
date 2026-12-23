@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import {
@@ -14,12 +14,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, Loader2, UserPlus } from '@lucide/vue';
 import { soloDigitos } from '@/lib/formateadores';
+import { consultarDniConCache } from '@/lib/dniCache';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
-import {
-    registerModalHost,
-    unregisterModalHost,
-    useAuthModal,
-} from '@/composables/useAuthModal';
+import { useAuthModal } from '@/composables/useAuthModal';
 import { notify } from '@/lib/notify';
 import { store as registerStore } from '@/routes/register';
 
@@ -48,12 +45,17 @@ const politicaContrasena = computed(() => {
 const { isRegisterModalOpen, switchToLogin: composableSwitchToLogin } =
     useAuthModal();
 
-onMounted(() => {
-    registerModalHost();
-});
+let dniAbortController: AbortController | null = null;
+
+function cancelarAutocompletadoDni(): void {
+    if (dniAbortController !== null) {
+        dniAbortController.abort();
+        dniAbortController = null;
+    }
+}
 
 onUnmounted(() => {
-    unregisterModalHost();
+    cancelarAutocompletadoDni();
 });
 
 watch(
@@ -75,6 +77,12 @@ const isOpen = computed({
     },
 });
 
+watch(isOpen, (abierto) => {
+    if (!abierto) {
+        cancelarAutocompletadoDni();
+    }
+});
+
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
 
@@ -93,7 +101,73 @@ function handleSwitchToLogin() {
     composableSwitchToLogin();
 }
 
-function submitRegister() {
+async function autocompletarPorDni(dniLimpio: string): Promise<void> {
+    if (
+        form.name.trim() !== '' &&
+        form.paterno.trim() !== '' &&
+        form.materno.trim() !== ''
+    ) {
+        return;
+    }
+
+    cancelarAutocompletadoDni();
+    const controller = new AbortController();
+    dniAbortController = controller;
+
+    try {
+        const resultado = await consultarDniConCache(
+            dniLimpio,
+            controller.signal,
+        );
+        if (
+            controller.signal.aborted ||
+            form.dni !== dniLimpio ||
+            !resultado.exito ||
+            !resultado.datos
+        ) {
+            return;
+        }
+
+        if (!form.name.trim() && resultado.datos.nombres) {
+            form.name = resultado.datos.nombres;
+            form.clearErrors('name');
+        }
+        if (!form.paterno.trim() && resultado.datos.paterno) {
+            form.paterno = resultado.datos.paterno;
+            form.clearErrors('paterno');
+        }
+        if (!form.materno.trim() && resultado.datos.materno) {
+            form.materno = resultado.datos.materno;
+            form.clearErrors('materno');
+        }
+    } catch {
+        // Silencioso para no bloquear el registro si RENIEC no está disponible
+    } finally {
+        if (dniAbortController === controller) {
+            dniAbortController = null;
+        }
+    }
+}
+
+function actualizarDniRegistro(valor: string | number): void {
+    const limpio = soloDigitos(String(valor), 8);
+    form.dni = limpio;
+    form.clearErrors('dni');
+
+    if (limpio.length === 8) {
+        void autocompletarPorDni(limpio);
+    } else {
+        cancelarAutocompletadoDni();
+    }
+}
+
+function submitRegister(): void {
+    if (form.processing) {
+        return;
+    }
+
+    cancelarAutocompletadoDni();
+
     form.post(registerStore.url(), {
         onSuccess: () => {
             isOpen.value = false;
@@ -134,7 +208,7 @@ function submitRegister() {
                                 class="size-4.5 object-contain"
                                 width="18"
                                 height="18"
-                                loading="eager"
+                                loading="lazy"
                             />
                         </picture>
                         <span>MDSJ • Registro Oficial</span>
@@ -155,7 +229,7 @@ function submitRegister() {
 
             <!-- Cuerpo del Formulario con scrollbar sutil redondeado -->
             <div
-                class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
+                class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
             >
                 <form @submit.prevent="submitRegister" class="space-y-3 py-1">
                     <div class="space-y-1">
@@ -174,15 +248,18 @@ function submitRegister() {
                             class="h-9 text-xs font-medium"
                             required
                             autofocus
+                            @update:model-value="form.clearErrors('name')"
                         />
                         <InputError :message="form.errors.name" />
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div class="space-y-1">
+                    <div
+                        class="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-paterno"
-                                class="text-xs font-bold text-slate-900 dark:text-white"
+                                class="text-xs leading-snug font-bold text-slate-900 dark:text-white"
                             >
                                 Apellido paterno (opcional)
                             </Label>
@@ -193,14 +270,17 @@ function submitRegister() {
                                 autocomplete="family-name"
                                 placeholder="Ej: Quispe"
                                 class="h-9 text-xs font-medium"
+                                @update:model-value="
+                                    form.clearErrors('paterno')
+                                "
                             />
                             <InputError :message="form.errors.paterno" />
                         </div>
 
-                        <div class="space-y-1">
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-materno"
-                                class="text-xs font-bold text-slate-900 dark:text-white"
+                                class="text-xs leading-snug font-bold text-slate-900 dark:text-white"
                             >
                                 Apellido materno (opcional)
                             </Label>
@@ -211,13 +291,18 @@ function submitRegister() {
                                 autocomplete="additional-name"
                                 placeholder="Ej: Condori"
                                 class="h-9 text-xs font-medium"
+                                @update:model-value="
+                                    form.clearErrors('materno')
+                                "
                             />
                             <InputError :message="form.errors.materno" />
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div class="space-y-1">
+                    <div
+                        class="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-email"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -232,11 +317,12 @@ function submitRegister() {
                                 placeholder="correo@ejemplo.com"
                                 class="h-9 text-xs font-medium"
                                 required
+                                @update:model-value="form.clearErrors('email')"
                             />
                             <InputError :message="form.errors.email" />
                         </div>
 
-                        <div class="space-y-1">
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-dni"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -246,10 +332,7 @@ function submitRegister() {
                             <Input
                                 id="register-modal-dni"
                                 :model-value="form.dni"
-                                @update:model-value="
-                                    (val) =>
-                                        (form.dni = soloDigitos(String(val), 8))
-                                "
+                                @update:model-value="actualizarDniRegistro"
                                 type="text"
                                 inputmode="numeric"
                                 maxlength="8"
@@ -261,8 +344,10 @@ function submitRegister() {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div class="space-y-1">
+                    <div
+                        class="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2"
+                    >
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-password"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -278,6 +363,9 @@ function submitRegister() {
                                     placeholder="••••••••"
                                     class="h-9 pr-8 text-xs font-medium"
                                     required
+                                    @update:model-value="
+                                        form.clearErrors('password')
+                                    "
                                 />
                                 <button
                                     type="button"
@@ -305,7 +393,7 @@ function submitRegister() {
                             <InputError :message="form.errors.password" />
                         </div>
 
-                        <div class="space-y-1">
+                        <div class="grid content-start gap-1">
                             <Label
                                 for="register-modal-password-conf"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -325,6 +413,11 @@ function submitRegister() {
                                     placeholder="Repetir clave"
                                     class="h-9 pr-8 text-xs font-medium"
                                     required
+                                    @update:model-value="
+                                        form.clearErrors(
+                                            'password_confirmation',
+                                        )
+                                    "
                                 />
                                 <button
                                     type="button"

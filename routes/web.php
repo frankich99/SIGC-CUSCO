@@ -13,10 +13,14 @@ use App\Http\Controllers\ControladorKioscoAsistencia;
 use App\Http\Controllers\ControladorMaterialCurso;
 use App\Http\Controllers\ControladorNotificacionCurso;
 use App\Http\Controllers\ControladorPanel;
+use App\Http\Controllers\ControladorRegistroPendiente;
 use App\Http\Controllers\ControladorReporteCurso;
 use App\Http\Controllers\ControladorSgd;
+use App\Http\Controllers\ControladorSolicitudRol;
 use App\Http\Controllers\ControladorUsuario;
 use App\Http\Controllers\ControladorVerificacionCertificado;
+use App\Http\Controllers\ControladorVerificacionCorreo;
+use App\Http\Middleware\NormalizarCredencialesAuth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ControladorInicio::class)->name('inicio');
@@ -58,6 +62,27 @@ Route::get('api/certificados/consultar', [ControladorVerificacionCertificado::cl
 Route::post('api/certificados/verificar-integridad', [ControladorVerificacionCertificado::class, 'verificarIntegridad'])
     ->name('certificados.verificar_integridad')
     ->middleware('throttle:60,1');
+
+// Registro en dos pasos: no se inserta en users hasta validar el código de 6 dígitos enviado al correo.
+Route::middleware(['guest', NormalizarCredencialesAuth::class])->group(function (): void {
+    Route::post('register', [ControladorRegistroPendiente::class, 'registrar'])
+        ->middleware('throttle:10,1')
+        ->name('register.store');
+    Route::get('registro/verificar', [ControladorRegistroPendiente::class, 'mostrarVerificacion'])
+        ->name('registro.verificar');
+    Route::post('registro/verificar', [ControladorRegistroPendiente::class, 'verificar'])
+        ->middleware('throttle:6,1')
+        ->name('registro.verificar.store');
+    Route::post('registro/verificar/reenviar', [ControladorRegistroPendiente::class, 'reenviar'])
+        ->middleware('throttle:6,1')
+        ->name('registro.verificar.reenviar');
+    Route::post('registro/verificar/cancelar', [ControladorRegistroPendiente::class, 'cancelar'])
+        ->name('registro.verificar.cancelar');
+});
+
+Route::post('email/verificar-codigo', [ControladorVerificacionCorreo::class, 'verificarCodigo'])
+    ->middleware(['auth', 'throttle:6,1'])
+    ->name('verification.code');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('panel', ControladorPanel::class)->name('panel');
@@ -111,7 +136,16 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('notificaciones/leer-todas', [ControladorNotificacionCurso::class, 'marcarTodasComoLeidas'])->name('notificaciones.leer-todas');
     Route::post('notificaciones/{notificacion}/leer', [ControladorNotificacionCurso::class, 'marcarComoLeida'])->name('notificaciones.leer');
 
-    // Administración de Usuarios y Roles (Solo Administrador)
+    // Solicitudes de ascenso de rol (participante/docente -> superadmin)
+    Route::post('solicitudes-rol', [ControladorSolicitudRol::class, 'guardar'])
+        ->middleware('throttle:5,1')
+        ->name('solicitudes-rol.guardar');
+    Route::post('solicitudes-rol/{solicitudRol}/aprobar', [ControladorSolicitudRol::class, 'aprobar'])
+        ->name('solicitudes-rol.aprobar');
+    Route::post('solicitudes-rol/{solicitudRol}/rechazar', [ControladorSolicitudRol::class, 'rechazar'])
+        ->name('solicitudes-rol.rechazar');
+
+    // Administración de Usuarios y Roles (Solo Administrador / Super Administrador)
     Route::get('usuarios', [ControladorUsuario::class, 'indice'])->name('usuarios.indice');
     Route::put('usuarios/{usuario}/rol', [ControladorUsuario::class, 'actualizarRol'])->name('usuarios.actualizar-rol');
 });

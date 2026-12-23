@@ -8,7 +8,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -26,7 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
             append: [
                 HandleAppearance::class,
                 HandleInertiaRequests::class,
-                AddLinkHeadersForPreloadedAssets::class,
             ],
             replace: [
                 PreventRequestForgery::class => ValidarTokenCsrfSinCookie::class,

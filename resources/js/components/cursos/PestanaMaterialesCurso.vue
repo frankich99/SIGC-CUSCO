@@ -46,13 +46,13 @@ function badgeClass(type: ElementoMaterialCurso['tipo']): string {
                 class="border-b border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/40"
             >
                 <div
-                    class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+                    class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
                 >
-                    <div>
+                    <div class="min-w-0">
                         <CardTitle
                             class="flex items-center gap-2 text-base font-black text-slate-950 sm:text-lg dark:text-white"
                         >
-                            <Video class="size-5 text-[#3484a5]" />
+                            <Video class="size-5 shrink-0 text-[#3484a5]" />
                             Recursos Didácticos y Grabaciones Oficiales
                         </CardTitle>
                         <CardDescription class="text-xs text-slate-500">
@@ -66,10 +66,10 @@ function badgeClass(type: ElementoMaterialCurso['tipo']): string {
                         v-if="canManage"
                         type="button"
                         size="sm"
-                        class="min-h-11 bg-[#3484a5] px-4 font-bold text-white hover:bg-[#286a85] sm:min-h-9"
+                        class="min-h-11 w-full shrink-0 justify-center bg-[#3484a5] px-4 text-xs font-bold text-white hover:bg-[#286a85] sm:min-h-9 md:w-auto"
                         @click="emit('add')"
                     >
-                        <Plus class="mr-1.5 size-4" />
+                        <Plus class="mr-1.5 size-4 shrink-0" />
                         Agregar Material / Grabación
                     </Button>
                 </div>
@@ -112,9 +112,9 @@ function badgeClass(type: ElementoMaterialCurso['tipo']): string {
                     <div
                         v-for="mat in materials"
                         :key="mat.id"
-                        class="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                        class="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
                     >
-                        <div>
+                        <div class="min-w-0">
                             <div
                                 class="flex items-center justify-between gap-2"
                             >
@@ -129,7 +129,7 @@ function badgeClass(type: ElementoMaterialCurso['tipo']): string {
                                     v-if="canManage"
                                     type="button"
                                     @click="emit('delete', mat.id)"
-                                    class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 sm:min-h-8 sm:min-w-8 dark:hover:bg-red-950/30"
+                                    class="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 sm:min-h-8 sm:min-w-8 dark:hover:bg-red-950/30"
                                     title="Eliminar recurso"
                                     aria-label="Eliminar recurso"
                                 >
@@ -138,14 +138,14 @@ function badgeClass(type: ElementoMaterialCurso['tipo']): string {
                             </div>
 
                             <h4
-                                class="mt-2.5 line-clamp-2 text-sm font-black text-slate-950 dark:text-white"
+                                class="mt-2.5 line-clamp-2 text-sm font-black break-words text-slate-950 dark:text-white"
                             >
                                 {{ mat.titulo }}
                             </h4>
 
                             <p
                                 v-if="mat.descripcion"
-                                class="mt-1 line-clamp-3 text-xs text-slate-500"
+                                class="mt-1 line-clamp-3 text-xs break-words text-slate-500"
                             >
                                 {{ mat.descripcion }}
                             </p>

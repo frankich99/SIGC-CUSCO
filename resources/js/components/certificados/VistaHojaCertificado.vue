@@ -40,12 +40,33 @@ const props = withDefaults(
 
 const svgUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 const wrapperRef = ref<HTMLElement | null>(null);
-const measuredWidth = ref<number>(920);
+const measuredWidth = ref<number>(
+    typeof window !== 'undefined'
+        ? Math.min(920, Math.max(220, window.innerWidth - 64))
+        : 920,
+);
 let observer: ResizeObserver | null = null;
 
 function updateWidth(): void {
     if (!wrapperRef.value) {
         return;
+    }
+    const scrollParent = wrapperRef.value.closest(
+        '.overflow-x-auto',
+    ) as HTMLElement | null;
+    if (scrollParent && typeof window !== 'undefined') {
+        const style = window.getComputedStyle(scrollParent);
+        const padX =
+            (parseFloat(style.paddingLeft) || 0) +
+            (parseFloat(style.paddingRight) || 0);
+        const availableWidth = Math.min(
+            BASE_WIDTH,
+            Math.max(0, scrollParent.clientWidth - padX),
+        );
+        if (availableWidth > 0) {
+            measuredWidth.value = availableWidth;
+            return;
+        }
     }
     const nextWidth = wrapperRef.value.clientWidth;
     if (nextWidth > 0) {
@@ -58,6 +79,12 @@ onMounted(() => {
     if (typeof ResizeObserver !== 'undefined' && wrapperRef.value) {
         observer = new ResizeObserver(() => updateWidth());
         observer.observe(wrapperRef.value);
+        const scrollParent = wrapperRef.value.closest(
+            '.overflow-x-auto',
+        ) as HTMLElement | null;
+        if (scrollParent) {
+            observer.observe(scrollParent);
+        }
     }
 });
 
@@ -80,7 +107,7 @@ const scaleFactor = computed(() => {
             ? props.maxHeight / BASE_HEIGHT
             : 1;
     const baseFit = Math.min(1, baseWidthFit, baseHeightFit);
-    return Math.max(0.22, baseFit * (props.zoomScale / 100));
+    return Math.max(0.18, baseFit * (props.zoomScale / 100));
 });
 
 const scaledWidthPx = computed(() =>
@@ -273,14 +300,11 @@ const diplomadoModuleColumns = computed(() => {
 </script>
 
 <template>
-    <div
-        ref="wrapperRef"
-        class="flex w-full min-w-0 flex-col items-center gap-6"
-    >
+    <div ref="wrapperRef" class="flex w-full min-w-0 flex-col gap-6">
         <!-- PÁGINA 1: ANVERSO -->
         <div
             v-if="face === 'anverso' || face === 'completa'"
-            class="flex flex-col items-center"
+            class="mx-auto flex w-fit flex-col items-center"
         >
             <div
                 v-if="showFaceLabel || face === 'completa'"
@@ -1703,7 +1727,7 @@ const diplomadoModuleColumns = computed(() => {
         <!-- PÁGINA 2: REVERSO -->
         <div
             v-if="face === 'reverso' || face === 'completa'"
-            class="flex flex-col items-center"
+            class="mx-auto flex w-fit flex-col items-center"
         >
             <div
                 v-if="showFaceLabel || face === 'completa'"

@@ -11,7 +11,12 @@ withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-    <header :class="variant === 'small' ? '' : 'mb-8 space-y-0.5'">
+    <header
+        :class="[
+            'min-w-0 break-words',
+            variant === 'small' ? '' : 'mb-8 space-y-0.5',
+        ]"
+    >
         <h2
             :class="
                 variant === 'small'

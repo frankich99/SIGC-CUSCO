@@ -112,7 +112,9 @@ watch(
 
 <template>
     <Dialog :open="isOpen" @update:open="isOpen = $event">
-        <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent
+            class="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-md sm:p-6"
+        >
             <DialogHeader class="flex items-center justify-center">
                 <div
                     class="mb-3 w-auto rounded-full border border-border bg-card p-0.5 shadow-sm"
@@ -150,7 +152,7 @@ watch(
             </DialogHeader>
 
             <div
-                class="relative flex w-auto flex-col items-center justify-center space-y-5"
+                class="relative flex w-full flex-col items-center justify-center space-y-5"
             >
                 <template v-if="!showVerificationStep">
                     <AlertError v-if="errors?.length" :errors="errors" />
@@ -185,7 +187,7 @@ watch(
                             </div>
                         </div>
 
-                        <div class="flex w-full items-center space-x-5">
+                        <div class="flex w-full items-center gap-3">
                             <Button class="w-full" @click="handleModalNextStep">
                                 {{ modalConfig.buttonText }}
                             </Button>
@@ -197,14 +199,13 @@ watch(
                             <div
                                 class="absolute inset-0 top-1/2 h-px w-full bg-border"
                             />
-                            <span class="relative bg-card px-2 py-1"
+                            <span
+                                class="relative bg-background px-2 py-1 text-center text-xs"
                                 >o ingresa la clave manualmente</span
                             >
                         </div>
 
-                        <div
-                            class="flex w-full items-center justify-center space-x-2"
-                        >
+                        <div class="flex w-full items-center justify-center">
                             <div
                                 class="flex w-full items-stretch overflow-hidden rounded-xl border border-border"
                             >
@@ -219,7 +220,7 @@ watch(
                                         type="text"
                                         readonly
                                         :value="manualSetupKey"
-                                        class="h-full w-full bg-background p-3 text-foreground"
+                                        class="h-full min-w-0 flex-1 bg-background p-3 font-mono text-xs text-foreground"
                                     />
                                     <button
                                         type="button"
@@ -229,7 +230,7 @@ watch(
                                                 : 'Copiar clave de configuración'
                                         "
                                         @click="copy(manualSetupKey || '')"
-                                        class="relative block h-auto border-l border-border px-3 hover:bg-muted"
+                                        class="relative block h-auto shrink-0 border-l border-border px-3 hover:bg-muted"
                                     >
                                         <Check
                                             v-if="copied"
@@ -248,6 +249,7 @@ watch(
                         v-bind="confirm.form()"
                         error-bag="confirmTwoFactorAuthentication"
                         reset-on-error
+                        class="w-full"
                         @finish="code = ''"
                         @success="isOpen = false"
                         v-slot="{ errors, processing }"
@@ -278,7 +280,7 @@ watch(
                                 <InputError :message="errors?.code" />
                             </div>
 
-                            <div class="flex w-full items-center space-x-5">
+                            <div class="flex w-full items-center gap-3">
                                 <Button
                                     type="button"
                                     variant="outline"

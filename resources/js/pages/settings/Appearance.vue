@@ -232,7 +232,7 @@ function handleReset() {
                             :key="p.key"
                             type="button"
                             @click="selectPreset(p)"
-                            class="group relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-all hover:scale-[1.01]"
+                            class="group relative flex min-w-0 cursor-pointer items-start gap-2 rounded-xl border p-3.5 text-left transition-all hover:scale-[1.01] sm:gap-3"
                             :class="
                                 presetKey === p.key
                                     ? 'border-[#3484a5] bg-sky-50/70 shadow-sm ring-2 ring-[#3484a5]/40 dark:border-[#3484a5] dark:bg-[#153542]/40'
@@ -288,12 +288,12 @@ function handleReset() {
                             </p>
                         </div>
 
-                        <div class="flex items-center gap-3">
+                        <div class="flex shrink-0 items-center gap-3">
                             <input
                                 type="color"
                                 :value="safePrimaryColor"
                                 @input="onManualColorInput"
-                                class="size-10 cursor-pointer rounded-xl border border-slate-300 p-0.5 shadow-xs dark:border-slate-700"
+                                class="size-10 shrink-0 cursor-pointer rounded-xl border border-slate-300 p-0.5 shadow-xs dark:border-slate-700"
                                 title="Haz clic para abrir el selector de color"
                             />
                             <div class="relative w-32">
@@ -434,18 +434,18 @@ function handleReset() {
                         class="space-y-4 rounded-2xl border-2 border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                     >
                         <div
-                            class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800"
+                            class="flex min-w-0 items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800"
                         >
-                            <div class="flex items-center gap-2">
-                                <Eye class="size-4 text-emerald-500" />
+                            <div class="flex min-w-0 items-center gap-2">
+                                <Eye class="size-4 shrink-0 text-emerald-500" />
                                 <h3
-                                    class="text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200"
+                                    class="truncate text-xs font-black tracking-wider text-slate-800 uppercase dark:text-slate-200"
                                 >
                                     Vista Previa en Vivo
                                 </h3>
                             </div>
                             <span
-                                class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase"
+                                class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase"
                                 :style="{ backgroundColor: safePrimaryColor }"
                             >
                                 <span
@@ -461,9 +461,11 @@ function handleReset() {
                                 Cabecera del Sistema
                             </div>
                             <div
-                                class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
+                                class="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
                             >
-                                <div class="flex items-center gap-2.5">
+                                <div
+                                    class="flex min-w-0 flex-1 items-center gap-2.5"
+                                >
                                     <div
                                         class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-2xs dark:bg-slate-900"
                                     >
@@ -480,7 +482,7 @@ function handleReset() {
                                             "
                                         />
                                     </div>
-                                    <div class="min-w-0">
+                                    <div class="min-w-0 flex-1">
                                         <div
                                             class="truncate text-xs font-black text-slate-900 dark:text-white"
                                         >
@@ -497,7 +499,7 @@ function handleReset() {
                                     </div>
                                 </div>
                                 <div
-                                    class="rounded-md px-2 py-0.5 text-[10px] font-black text-white"
+                                    class="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-black text-white"
                                     :style="{
                                         backgroundColor: safePrimaryColor,
                                     }"
@@ -566,21 +568,23 @@ function handleReset() {
                     >
                         <Button
                             type="button"
-                            class="h-11 w-full cursor-pointer justify-center text-xs font-black text-white shadow-sm transition-transform hover:scale-[1.01]"
+                            class="h-auto min-h-11 w-full cursor-pointer justify-center py-2.5 text-center text-xs leading-tight font-black whitespace-normal text-white shadow-sm transition-transform hover:scale-[1.01]"
                             :style="{ backgroundColor: safePrimaryColor }"
                             @click="applyAllChanges"
                         >
-                            <Check class="mr-1.5 size-4 stroke-[2.5]" />
+                            <Check class="size-4 shrink-0 stroke-[2.5]" />
                             Guardar Cambios Institucionales
                         </Button>
 
                         <Button
                             type="button"
                             variant="outline"
-                            class="h-10 w-full cursor-pointer justify-center border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            class="h-auto min-h-11 w-full cursor-pointer justify-center border-slate-300 py-2.5 text-center text-xs leading-tight font-bold whitespace-normal text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                             @click="handleReset"
                         >
-                            <RotateCcw class="mr-1.5 size-3.5 text-slate-500" />
+                            <RotateCcw
+                                class="size-3.5 shrink-0 text-slate-500"
+                            />
                             Restablecer Oficial MDSJ
                         </Button>
 

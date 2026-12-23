@@ -138,7 +138,7 @@ class ControladorInscripcion extends Controller
                 'nombres' => mb_strtoupper($datosParticipante['nombres']),
                 'paterno' => mb_strtoupper($datosParticipante['paterno']),
                 'materno' => $maternoNormalizado !== '' ? mb_strtoupper($maternoNormalizado) : null,
-                'correo' => $datosParticipante['correo'],
+                'correo' => mb_strtolower(trim((string) $datosParticipante['correo'])),
                 'telefono' => $telefonoNormalizado !== '' ? $telefonoNormalizado : null,
                 'unidad_organica' => $unidadNormalizada !== '' ? $unidadNormalizada : null,
                 'cargo' => $cargoNormalizado !== '' ? $cargoNormalizado : null,

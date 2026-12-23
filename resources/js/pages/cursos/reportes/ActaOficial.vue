@@ -56,44 +56,50 @@ function formatGrade(value: string | number | null | undefined): string {
             class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-xs backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 print:hidden"
         >
             <div
-                class="mx-auto flex max-w-5xl items-center justify-between gap-4"
+                class="mx-auto flex max-w-5xl items-center justify-between gap-2 sm:gap-4"
             >
-                <div class="flex items-center gap-3">
+                <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
                     <Button
                         as-child
                         variant="ghost"
                         size="sm"
-                        class="text-xs font-bold text-slate-600 dark:text-slate-300"
+                        class="shrink-0 text-xs font-bold text-slate-600 dark:text-slate-300"
                     >
                         <Link :href="`/cursos/${course.id}`">
-                            <ArrowLeft class="mr-1.5 size-4" />
-                            Volver al Curso
+                            <ArrowLeft class="size-4 shrink-0" />
+                            <span class="min-[380px]:hidden">Volver</span>
+                            <span class="hidden min-[380px]:inline"
+                                >Volver al Curso</span
+                            >
                         </Link>
                     </Button>
                     <div
-                        class="hidden h-4 w-px bg-slate-300 sm:block dark:bg-slate-700"
+                        class="hidden h-4 w-px shrink-0 bg-slate-300 sm:block dark:bg-slate-700"
                     />
                     <span
-                        class="hidden rounded border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-xs font-black text-sky-950 sm:inline dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
+                        class="hidden shrink-0 rounded border border-sky-300 bg-sky-100 px-2.5 py-0.5 font-mono text-xs font-black text-sky-950 sm:inline dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                     >
                         {{ course.codigo }}
                     </span>
                     <span
-                        class="hidden max-w-xs truncate text-xs font-bold text-slate-600 md:inline md:max-w-md dark:text-slate-400"
+                        class="hidden min-w-0 flex-1 truncate text-xs font-bold text-slate-600 md:block dark:text-slate-400"
                     >
                         {{ course.titulo }}
                     </span>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2">
                     <Button
                         type="button"
                         size="sm"
                         class="cursor-pointer bg-[#3484a5] text-xs font-bold text-white shadow-sm hover:bg-[#256883]"
                         @click="printDocument"
                     >
-                        <Printer class="mr-1.5 size-4" />
-                        Imprimir / Guardar en PDF
+                        <Printer class="size-4 shrink-0" />
+                        <span class="min-[420px]:hidden">Imprimir / PDF</span>
+                        <span class="hidden min-[420px]:inline"
+                            >Imprimir / Guardar en PDF</span
+                        >
                     </Button>
                 </div>
             </div>
@@ -109,7 +115,9 @@ function formatGrade(value: string | number | null | undefined): string {
                     <div
                         class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 print:flex-row"
                     >
-                        <div class="flex items-center gap-4">
+                        <div
+                            class="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4"
+                        >
                             <div
                                 class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-sky-950/20 print:ring-0"
                             >
@@ -125,15 +133,15 @@ function formatGrade(value: string | number | null | undefined): string {
                                         height="60"
                                 /></picture>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <h2
-                                    class="text-xs font-black tracking-widest text-[#153542] uppercase sm:text-sm"
+                                    class="text-xs font-black tracking-widest break-words text-[#153542] uppercase sm:text-sm"
                                 >
                                     Municipalidad Distrital de San Jerónimo ·
                                     Cusco
                                 </h2>
                                 <h3
-                                    class="text-[11px] font-bold tracking-wider text-slate-600 uppercase sm:text-xs"
+                                    class="text-[11px] font-bold tracking-wider break-words text-slate-600 uppercase sm:text-xs"
                                 >
                                     Sistema Integral de Gestión de
                                     Capacitaciones — SIGC-MDSJ
@@ -149,7 +157,7 @@ function formatGrade(value: string | number | null | undefined): string {
 
                         <div class="shrink-0 text-left sm:text-right">
                             <div
-                                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black tracking-wider uppercase"
+                                class="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-black tracking-wider uppercase sm:px-3 sm:text-xs"
                                 :class="
                                     course.acta_cerrada
                                         ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
@@ -158,7 +166,7 @@ function formatGrade(value: string | number | null | undefined): string {
                             >
                                 <Lock
                                     v-if="course.acta_cerrada"
-                                    class="size-3.5 text-emerald-700"
+                                    class="size-3.5 shrink-0 text-emerald-700"
                                 />
                                 <span>{{
                                     course.acta_cerrada
@@ -177,12 +185,12 @@ function formatGrade(value: string | number | null | undefined): string {
                     <!-- TÍTULO PRINCIPAL DEL ACTA -->
                     <div class="mt-6 text-center">
                         <h1
-                            class="text-xl font-black tracking-wide text-slate-950 uppercase sm:text-2xl"
+                            class="text-xl font-black tracking-wide break-words text-slate-950 uppercase sm:text-2xl"
                         >
                             Acta Oficial de Evaluación y Asistencia
                         </h1>
                         <p
-                            class="mt-1 text-xs font-semibold text-[#3484a5] sm:text-sm"
+                            class="mt-1 text-xs font-semibold break-words text-[#3484a5] sm:text-sm"
                         >
                             {{ course.titulo }}
                         </p>
@@ -191,7 +199,7 @@ function formatGrade(value: string | number | null | undefined): string {
 
                 <!-- METADATOS DEL CURSO -->
                 <section
-                    class="mb-6 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs min-[420px]:grid-cols-2 md:grid-cols-4 print:bg-slate-50"
+                    class="mb-6 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs min-[420px]:grid-cols-2 md:grid-cols-4 print:grid-cols-4 print:bg-slate-50"
                 >
                     <div>
                         <span
@@ -242,14 +250,16 @@ function formatGrade(value: string | number | null | undefined): string {
                             class="block text-[10px] font-bold text-sky-800 uppercase"
                             >Plan de Desarrollo de Personas (PDP / MDSJ):</span
                         >
-                        <span class="font-mono font-bold text-slate-900">{{
-                            course.codigo_pdp
-                        }}</span>
-                        <span
-                            v-if="course.categoria_pdp"
-                            class="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800"
-                            >{{ course.categoria_pdp }}</span
-                        >
+                        <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span class="font-mono font-bold text-slate-900">{{
+                                course.codigo_pdp
+                            }}</span>
+                            <span
+                                v-if="course.categoria_pdp"
+                                class="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800"
+                                >{{ course.categoria_pdp }}</span
+                            >
+                        </div>
                     </div>
                     <div
                         v-if="course.modalidad"
@@ -267,7 +277,7 @@ function formatGrade(value: string | number | null | undefined): string {
 
                 <!-- CUADRO DE RESUMEN ESTADÍSTICO -->
                 <section
-                    class="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5 print:grid-cols-5"
+                    class="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 print:grid-cols-5"
                 >
                     <div
                         class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center"
@@ -466,7 +476,7 @@ function formatGrade(value: string | number | null | undefined): string {
                                         </span>
                                     </td>
                                     <td
-                                        class="border border-slate-300 px-2 py-1.5 text-center font-mono text-[9px] font-bold text-slate-800"
+                                        class="border border-slate-300 px-2 py-1.5 text-center font-mono text-[9px] font-bold whitespace-nowrap text-slate-800 print:whitespace-normal"
                                     >
                                         {{ p.codigo_certificado }}
                                     </td>
@@ -512,7 +522,7 @@ function formatGrade(value: string | number | null | undefined): string {
                                 class="mx-auto max-w-[200px] border-t border-slate-800 pt-2"
                             >
                                 <div
-                                    class="text-[11px] font-bold text-slate-900 uppercase"
+                                    class="text-[11px] font-bold break-words text-slate-900 uppercase"
                                 >
                                     {{ course.nombre_docente }}
                                 </div>
@@ -526,7 +536,7 @@ function formatGrade(value: string | number | null | undefined): string {
                                 class="mx-auto max-w-[200px] border-t border-slate-800 pt-2"
                             >
                                 <div
-                                    class="text-[11px] font-bold text-slate-900 uppercase"
+                                    class="text-[11px] font-bold break-words text-slate-900 uppercase"
                                 >
                                     Coordinación Académica
                                 </div>
@@ -540,7 +550,7 @@ function formatGrade(value: string | number | null | undefined): string {
                                 class="mx-auto max-w-[200px] border-t border-slate-800 pt-2"
                             >
                                 <div
-                                    class="text-[11px] font-bold text-slate-900 uppercase"
+                                    class="text-[11px] font-bold break-words text-slate-900 uppercase"
                                 >
                                     Dirección General
                                 </div>

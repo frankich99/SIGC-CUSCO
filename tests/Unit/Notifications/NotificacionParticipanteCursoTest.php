@@ -53,16 +53,16 @@ it('construye el correo con asunto, saludo personalizado, acción y despedida in
     $correoUsuario = $notificacion->toMail($usuario);
     $correoAnonimo = $notificacion->toMail($anonimo);
 
-    expect($correoUsuario->subject)->toBe('[SIGC] Inicio próximo de sesiones — SIGC-2026-042');
-    expect($correoUsuario->greeting)->toBe('Hola, Ana Quispe Mamani:');
+    expect($correoUsuario->subject)->toBe('[SIGC-MDSJ] Inicio próximo de sesiones — SIGC-2026-042');
+    expect($correoUsuario->greeting)->toBe('¡Hola, Ana Quispe Mamani!');
     expect($correoUsuario->introLines)->toBe([
         'Capacitación: Seguridad de la Información Municipal (SIGC-2026-042)',
         'Las sesiones comienzan mañana a las 08:30 en el Auditorio Municipal.',
     ]);
     expect($correoUsuario->actionText)->toBe('Ir al aula virtual');
     expect($correoUsuario->actionUrl)->toBe('https://sigc.mdsj.gob.pe/cursos/42');
-    expect($correoUsuario->salutation)->toBe('Atentamente, Sistema Integral de Gestión de Capacitaciones (SIGC-CUSCO)');
-    expect($correoAnonimo->greeting)->toBe('Hola, Participante:');
+    expect($correoUsuario->salutation)->toBe('Atentamente, Sistema Integral de Gestión de Capacitaciones (SIGC-MDSJ)');
+    expect($correoAnonimo->greeting)->toBe('¡Hola, Participante!');
 });
 
 it('serializa exactamente las siete claves esperadas para la notificación en base de datos', function (): void {

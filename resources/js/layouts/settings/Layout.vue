@@ -36,13 +36,13 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
         <div
             class="flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-6 sm:flex-row sm:items-center dark:border-slate-800"
         >
-            <div class="flex items-center gap-3">
+            <div class="flex min-w-0 items-center gap-3">
                 <div
                     class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#3484a5] text-white shadow-xs"
                 >
                     <SlidersHorizontal class="size-5 text-amber-300" />
                 </div>
-                <div>
+                <div class="min-w-0">
                     <h1
                         class="text-xl font-black tracking-tight text-slate-950 sm:text-2xl dark:text-white"
                     >
@@ -56,9 +56,9 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                     </p>
                 </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center gap-2">
                 <span
-                    class="rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-black text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
+                    class="shrink-0 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-black whitespace-nowrap text-sky-950 dark:border-[#296d88] dark:bg-[#153542] dark:text-sky-200"
                 >
                     SIGC-MDSJ
                 </span>
@@ -76,7 +76,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
                         v-for="item in sidebarNavItems"
                         :key="toUrl(item.href)"
                         :href="item.href"
-                        class="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold whitespace-nowrap transition-all sm:gap-2.5 sm:px-4 sm:py-2.5"
                         :class="
                             isCurrentOrParentUrl(item.href)
                                 ? 'bg-[#3484a5] text-white shadow-xs dark:bg-[#3484a5] dark:text-white'

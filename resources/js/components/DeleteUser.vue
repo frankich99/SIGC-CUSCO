@@ -55,7 +55,7 @@ const passwordInput = useTemplateRef('passwordInput');
                         class="space-y-6"
                         v-slot="{ errors, processing, reset, clearErrors }"
                     >
-                        <DialogHeader class="space-y-3">
+                        <DialogHeader class="space-y-3 pr-8">
                             <DialogTitle
                                 >¿Estás seguro de que deseas eliminar tu
                                 cuenta?</DialogTitle

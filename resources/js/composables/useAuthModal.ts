@@ -1,5 +1,12 @@
 import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import {
+    type MaybeRefOrGetter,
+    onMounted,
+    onUnmounted,
+    ref,
+    toValue,
+    watch,
+} from 'vue';
 
 // Estado reactivo singleton global para los modales de autenticación
 const isLoginModalOpen = ref(false);
@@ -12,6 +19,43 @@ export function registerModalHost(): void {
 
 export function unregisterModalHost(): void {
     mountedModalHosts = Math.max(0, mountedModalHosts - 1);
+}
+
+/**
+ * Registra el layout o página actual como anfitrión de los modales de
+ * autenticación mientras el usuario sea invitado (`enabled === true`),
+ * permitiendo interceptar enlaces `/login` y `/register` desde el primer clic
+ * incluso antes de montar los chunks diferidos de `LoginModal`/`RegisterModal`.
+ */
+export function useAuthModalHost(
+    enabled: MaybeRefOrGetter<boolean> = true,
+): void {
+    let isRegistered = false;
+
+    function syncHost(shouldRegister: boolean): void {
+        if (shouldRegister && !isRegistered) {
+            registerModalHost();
+            isRegistered = true;
+        } else if (!shouldRegister && isRegistered) {
+            unregisterModalHost();
+            isRegistered = false;
+        }
+    }
+
+    onMounted(() => {
+        syncHost(Boolean(toValue(enabled)));
+    });
+
+    watch(
+        () => Boolean(toValue(enabled)),
+        (shouldRegister) => {
+            syncHost(shouldRegister);
+        },
+    );
+
+    onUnmounted(() => {
+        syncHost(false);
+    });
 }
 
 export function useAuthModal() {
@@ -53,13 +97,18 @@ export function useAuthModal() {
 
 // Inicializar escuchas globales en el navegador
 if (typeof window !== 'undefined') {
+    const ventanaConModales = window as Window & {
+        openLoginModal?: () => void;
+        openRegisterModal?: () => void;
+    };
+
     // Exponer helpers en window para disparadores globales
-    (window as any).openLoginModal = () => {
+    ventanaConModales.openLoginModal = () => {
         isRegisterModalOpen.value = false;
         isLoginModalOpen.value = true;
     };
 
-    (window as any).openRegisterModal = () => {
+    ventanaConModales.openRegisterModal = () => {
         isLoginModalOpen.value = false;
         isRegisterModalOpen.value = true;
     };

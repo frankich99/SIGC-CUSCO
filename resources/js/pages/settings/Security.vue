@@ -48,7 +48,7 @@ defineOptions({
     <div class="w-full min-w-0 space-y-8">
         <!-- Tarjeta de Contraseña -->
         <div
-            class="space-y-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
+            class="space-y-6 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
         >
             <Heading
                 variant="small"
@@ -132,7 +132,7 @@ defineOptions({
         <!-- Tarjeta de Autenticación en Dos Pasos (2FA) -->
         <div
             v-if="canManageTwoFactor"
-            class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
+            class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
         >
             <ManageTwoFactor
                 :canManageTwoFactor="canManageTwoFactor"
@@ -144,7 +144,7 @@ defineOptions({
         <!-- Tarjeta de Llaves de Acceso (Passkeys) -->
         <div
             v-if="canManagePasskeys"
-            class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
+            class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs sm:p-7 dark:border-slate-800 dark:bg-slate-900"
         >
             <ManagePasskeys
                 :canManagePasskeys="canManagePasskeys"

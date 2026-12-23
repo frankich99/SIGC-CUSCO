@@ -12,6 +12,7 @@ use App\Models\Inscripcion;
 use App\Models\RegistroAsistencia;
 use App\Models\Usuario;
 use App\Notifications\NotificacionParticipanteCurso;
+use App\Services\Dni\ServicioDniPeruDevs;
 use App\Services\ServicioCertificado;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Channels\MailChannel;
@@ -77,6 +78,21 @@ it('retorna 404 cuando el proveedor de DNI no encuentra coincidencias', function
             'exito' => false,
             'datos' => null,
             'mensaje' => 'No se encontraron datos para el DNI ingresado.',
+        ]);
+});
+
+it('retorna 503 con mensaje claro cuando PeruDevs reporta saldo o créditos agotados', function (): void {
+    $servicio = Mockery::mock(ServicioDniPeruDevs::class);
+    $servicio->shouldReceive('buscar')->once()->with('74056499')->andReturnNull();
+    $servicio->shouldReceive('ultimoErrorProveedor')->once()->andReturn('sin_fondos');
+    $this->app->instance(ServicioConsultaDni::class, $servicio);
+
+    $this->getJson(route('dni.consultar', ['dni' => '74056499']))
+        ->assertStatus(503)
+        ->assertJson([
+            'exito' => false,
+            'datos' => null,
+            'mensaje' => 'El servicio RENIEC no tiene créditos disponibles en este momento. Ingresa tus nombres y apellidos manualmente.',
         ]);
 });
 

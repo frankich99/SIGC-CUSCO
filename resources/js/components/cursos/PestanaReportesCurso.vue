@@ -25,11 +25,13 @@ defineProps<{
             <CardHeader
                 class="flex flex-col gap-4 border-b bg-slate-50/80 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between dark:bg-slate-900/80"
             >
-                <div>
+                <div class="min-w-0">
                     <CardTitle
                         class="flex items-center gap-2 text-base font-black"
                     >
-                        <FileSpreadsheet class="size-4 text-[#3484a5]" />
+                        <FileSpreadsheet
+                            class="size-4 shrink-0 text-[#3484a5]"
+                        />
                         Centro Oficial de Reportes Académicos CSV
                     </CardTitle>
                     <CardDescription class="mt-0.5 text-xs">
@@ -38,7 +40,7 @@ defineProps<{
                     </CardDescription>
                 </div>
 
-                <span class="text-xs font-bold text-slate-500">
+                <span class="shrink-0 text-xs font-bold text-slate-500">
                     Total Matriculados: <strong>{{ totalEnrolled }}</strong>
                 </span>
             </CardHeader>
@@ -46,13 +48,15 @@ defineProps<{
             <CardContent class="p-4 sm:p-6">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div
-                        class="flex flex-col justify-between space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-900/50"
+                        class="flex min-w-0 flex-col justify-between space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/50"
                     >
                         <div class="space-y-1.5">
                             <div
                                 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"
                             >
-                                <QrCode class="size-4 text-[#3484a5]" />
+                                <QrCode
+                                    class="size-4 shrink-0 text-[#3484a5]"
+                                />
                                 Matriz Integral de Asistencia
                             </div>
                             <p
@@ -76,20 +80,24 @@ defineProps<{
                                 :href="`/cursos/${courseId}/reportes/asistencia-csv`"
                                 download
                             >
-                                <FileSpreadsheet class="mr-1.5 size-3.5" />
+                                <FileSpreadsheet
+                                    class="mr-1.5 size-3.5 shrink-0"
+                                />
                                 Descargar Matriz CSV
                             </a>
                         </Button>
                     </div>
 
                     <div
-                        class="flex flex-col justify-between space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-900/50"
+                        class="flex min-w-0 flex-col justify-between space-y-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/50"
                     >
                         <div class="space-y-1.5">
                             <div
                                 class="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white"
                             >
-                                <FileText class="size-4 text-[#3484a5]" />
+                                <FileText
+                                    class="size-4 shrink-0 text-[#3484a5]"
+                                />
                                 Acta Oficial de Calificaciones Vigesimales
                             </div>
                             <p
@@ -102,7 +110,9 @@ defineProps<{
                             </p>
                         </div>
 
-                        <div class="flex w-full flex-col gap-2 sm:flex-row">
+                        <div
+                            class="flex w-full flex-col gap-2 sm:flex-row md:flex-col xl:flex-row"
+                        >
                             <Button
                                 as-child
                                 size="sm"
@@ -113,7 +123,9 @@ defineProps<{
                                     :href="`/cursos/${courseId}/reportes/acta-csv`"
                                     download
                                 >
-                                    <FileText class="mr-1.5 size-3.5" />
+                                    <FileText
+                                        class="mr-1.5 size-3.5 shrink-0"
+                                    />
                                     Descargar CSV
                                 </a>
                             </Button>
@@ -127,7 +139,7 @@ defineProps<{
                                     :href="`/cursos/${courseId}/reportes/acta`"
                                     target="_blank"
                                 >
-                                    <Printer class="mr-1.5 size-3.5" />
+                                    <Printer class="mr-1.5 size-3.5 shrink-0" />
                                     Imprimir Acta (PDF)
                                 </a>
                             </Button>

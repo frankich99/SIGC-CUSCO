@@ -1,10 +1,16 @@
 import { createInertiaApp, http, router } from '@inertiajs/vue3';
+import { defineAsyncComponent } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import { loadBranding } from '@/composables/useBranding';
-import AppLayout from '@/layouts/AppLayout.vue';
-import AuthLayout from '@/layouts/AuthLayout.vue';
-import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { setupInertiaFlashListener } from '@/lib/notify';
+
+const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'));
+const AuthLayout = defineAsyncComponent(
+    () => import('@/layouts/AuthLayout.vue'),
+);
+const SettingsLayout = defineAsyncComponent(
+    () => import('@/layouts/settings/Layout.vue'),
+);
 
 const appName = import.meta.env.VITE_APP_NAME || 'SIGC-MDSJ';
 

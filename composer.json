@@ -54,7 +54,19 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@php artisan dev"
+            "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"composer run serve:fast\" \"composer run queue:fast\" \"npm run dev\" --names=server,queue,vite --kill-others"
+        ],
+        "serve:fast": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d zend_extension=opcache -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.memory_consumption=256 -d opcache.max_accelerated_files=20000 -d opcache.revalidate_freq=2 -d realpath_cache_size=16384K -d realpath_cache_ttl=600 -S 127.0.0.1:8000 -t public server.php"
+        ],
+        "queue:fast": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d zend_extension=opcache -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.memory_consumption=256 -d opcache.max_accelerated_files=20000 -d opcache.revalidate_freq=2 -d realpath_cache_size=16384K -d realpath_cache_ttl=600 artisan queue:work --tries=3 --backoff=5 --sleep=1"
+        ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -c \"#93c5fd,#c4b5fd\" \"composer run serve:fast\" \"composer run queue:fast\" --names=server,queue --kill-others"
         ],
         "lint": [
             "pint --parallel"

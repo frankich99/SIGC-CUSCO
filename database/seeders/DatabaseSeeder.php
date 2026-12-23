@@ -45,8 +45,8 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
             ],
         );
-        if ($administrador->rol !== RolUsuario::Admin) {
-            $administrador->forceFill(['rol' => RolUsuario::Admin])->save();
+        if ($administrador->rol !== RolUsuario::SuperAdmin) {
+            $administrador->forceFill(['rol' => RolUsuario::SuperAdmin])->save();
         }
 
         $docente1 = Usuario::firstOrCreate(

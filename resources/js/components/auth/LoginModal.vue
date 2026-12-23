@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import InputError from '@/components/InputError.vue';
 import {
@@ -15,11 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Eye, EyeOff, Loader2, LogIn } from '@lucide/vue';
 import { BOTONES_TEMA, MODAL_TEMA } from '@/lib/tema';
-import {
-    registerModalHost,
-    unregisterModalHost,
-    useAuthModal,
-} from '@/composables/useAuthModal';
+import { useAuthModal } from '@/composables/useAuthModal';
 import { notify } from '@/lib/notify';
 import { store as loginStore } from '@/routes/login';
 import { request as passwordRequest } from '@/routes/password';
@@ -40,14 +36,6 @@ const emit = defineEmits<{
 
 const { isLoginModalOpen, switchToRegister: composableSwitchToRegister } =
     useAuthModal();
-
-onMounted(() => {
-    registerModalHost();
-});
-
-onUnmounted(() => {
-    unregisterModalHost();
-});
 
 watch(
     () => props.open,
@@ -81,7 +69,11 @@ function handleSwitchToRegister() {
     composableSwitchToRegister();
 }
 
-function submitLogin() {
+function submitLogin(): void {
+    if (form.processing) {
+        return;
+    }
+
     form.post(loginStore.url(), {
         onSuccess: (page) => {
             isOpen.value = false;
@@ -132,7 +124,7 @@ function submitLogin() {
                                 class="size-4.5 object-contain"
                                 width="18"
                                 height="18"
-                                loading="eager"
+                                loading="lazy"
                             />
                         </picture>
                         <span>MDSJ • Acceso al Sistema</span>
@@ -153,7 +145,7 @@ function submitLogin() {
 
             <!-- Cuerpo del Formulario con scrollbar sutil redondeado -->
             <div
-                class="custom-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
+                class="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6"
             >
                 <form @submit.prevent="submitLogin" class="space-y-3.5 py-1">
                     <div class="space-y-1">
@@ -172,12 +164,15 @@ function submitLogin() {
                             class="h-9 text-xs font-medium"
                             required
                             autofocus
+                            @update:model-value="form.clearErrors('email')"
                         />
                         <InputError :message="form.errors.email" />
                     </div>
 
                     <div class="space-y-1">
-                        <div class="flex items-center justify-between">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+                        >
                             <Label
                                 for="login-modal-password"
                                 class="text-xs font-bold text-slate-900 dark:text-white"
@@ -201,6 +196,9 @@ function submitLogin() {
                                 placeholder="••••••••"
                                 class="h-9 pr-9 text-xs font-medium"
                                 required
+                                @update:model-value="
+                                    form.clearErrors('password')
+                                "
                             />
                             <button
                                 type="button"

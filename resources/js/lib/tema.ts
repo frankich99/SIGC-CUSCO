@@ -124,7 +124,7 @@ export function obtenerInsigniaEstadoInscripcion(estado?: string | null): {
 }
 
 export function obtenerInsigniaRolUsuario(rol?: string | null): {
-    clave: 'admin' | 'docente' | 'participante';
+    clave: 'superadmin' | 'admin' | 'docente' | 'participante';
     etiquetaCorta: string;
     etiqueta: string;
     descripcion: string;
@@ -132,6 +132,18 @@ export function obtenerInsigniaRolUsuario(rol?: string | null): {
     claseInsigniaSolida: string;
 } {
     switch (rol) {
+        case 'superadmin':
+            return {
+                clave: 'superadmin',
+                etiquetaCorta: 'Super Admin',
+                etiqueta: 'Super Administrador',
+                descripcion:
+                    'Propietario del sistema con control total y aprobación de solicitudes de rol.',
+                claseInsignia:
+                    'bg-gradient-to-r from-[#153542] to-indigo-700 text-amber-200 font-black shadow-xs',
+                claseInsigniaSolida:
+                    'bg-indigo-900 text-amber-200 font-extrabold border-amber-400/60 shadow-2xs',
+            };
         case 'admin':
             return {
                 clave: 'admin',
@@ -170,13 +182,13 @@ export function obtenerInsigniaRolUsuario(rol?: string | null): {
 
 export const MODAL_TEMA = {
     dialogoAutenticacion:
-        'w-[94vw] sm:max-w-md max-h-[92dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[94vw] sm:max-w-md max-h-[92dvh] flex flex-col gap-0 p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
     dialogoMediano:
-        'w-[94vw] sm:max-w-lg max-h-[90dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[94vw] sm:max-w-lg max-h-[90dvh] flex flex-col gap-0 p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
     dialogoInscripcion:
-        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90dvh] flex flex-col gap-0 p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
     dialogoFormulario:
-        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90dvh] flex flex-col p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
+        'w-[96vw] sm:max-w-3xl md:max-w-4xl lg:max-w-5xl max-h-[90dvh] flex flex-col gap-0 p-0 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-hidden',
 } as const;
 
 export const ENTRADA_TEMA = {

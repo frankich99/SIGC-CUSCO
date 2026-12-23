@@ -47,8 +47,12 @@ onUnmounted(() => clearTwoFactorAuthData());
             </p>
 
             <div>
-                <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continuar configuración
+                <Button
+                    v-if="hasSetupData"
+                    class="h-auto min-h-9 py-2 whitespace-normal"
+                    @click="showSetupModal = true"
+                >
+                    <ShieldCheck class="shrink-0" />Continuar configuración
                 </Button>
                 <Form
                     v-else
@@ -56,7 +60,11 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @success="showSetupModal = true"
                     #default="{ processing }"
                 >
-                    <Button type="submit" :disabled="processing">
+                    <Button
+                        type="submit"
+                        class="h-auto min-h-9 py-2 whitespace-normal"
+                        :disabled="processing"
+                    >
                         Habilitar 2FA
                     </Button>
                 </Form>
@@ -70,7 +78,7 @@ onUnmounted(() => clearTwoFactorAuthData());
                 autenticación en tu teléfono.
             </p>
 
-            <div class="relative inline">
+            <div class="relative">
                 <Form v-bind="disable.form()" #default="{ processing }">
                     <Button
                         variant="destructive"

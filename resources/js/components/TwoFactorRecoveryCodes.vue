@@ -34,27 +34,28 @@ const toggleRecoveryCodesVisibility = async () => {
 
 <template>
     <Card class="w-full">
-        <CardHeader>
+        <CardHeader class="px-4 sm:px-6">
             <CardTitle class="flex gap-3">
-                <LockKeyhole class="size-4" />Códigos de recuperación 2FA
+                <LockKeyhole class="size-4 shrink-0" />Códigos de recuperación
+                2FA
             </CardTitle>
             <CardDescription>
                 Los códigos de recuperación te permiten acceder a tu cuenta si
                 pierdes tu dispositivo móvil. Guárdalos en un lugar seguro.
             </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent class="px-4 sm:px-6">
             <div
                 class="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between"
             >
                 <Button
                     type="button"
                     @click="toggleRecoveryCodesVisibility"
-                    class="w-fit"
+                    class="h-auto min-h-9 w-full max-w-full py-2 text-xs whitespace-normal sm:w-fit sm:text-sm"
                 >
                     <component
                         :is="isRecoveryCodesVisible ? EyeOff : Eye"
-                        class="size-4"
+                        class="size-4 shrink-0"
                     />
                     {{ isRecoveryCodesVisible ? 'Ocultar' : 'Ver' }} códigos de
                     recuperación
@@ -65,15 +66,17 @@ const toggleRecoveryCodesVisibility = async () => {
                     v-bind="regenerateRecoveryCodes.form()"
                     method="post"
                     :options="{ preserveScroll: true }"
+                    class="w-full sm:w-auto"
                     @success="fetchRecoveryCodes"
                     #default="{ processing }"
                 >
                     <Button
                         variant="secondary"
                         type="submit"
+                        class="w-full sm:w-auto"
                         :disabled="processing"
                     >
-                        <RefreshCw /> Regenerar códigos
+                        <RefreshCw class="shrink-0" /> Regenerar códigos
                     </Button>
                 </Form>
             </div>
@@ -84,7 +87,7 @@ const toggleRecoveryCodesVisibility = async () => {
                 <div v-else class="mt-3 space-y-3">
                     <div
                         ref="recoveryCodeSectionRef"
-                        class="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
+                        class="grid gap-1 rounded-lg bg-muted p-3 font-mono text-xs break-all sm:p-4 sm:text-sm"
                     >
                         <div v-if="!recoveryCodesList.length" class="space-y-2">
                             <div

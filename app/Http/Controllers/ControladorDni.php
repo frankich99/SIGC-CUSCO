@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Contracts\ServicioConsultaDni;
+use App\Services\Dni\ServicioDniPeruDevs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -26,6 +27,22 @@ class ControladorDni extends Controller
         $persona = $servicioDni->buscar($dniLimpio);
 
         if (! $persona) {
+            if ($servicioDni instanceof ServicioDniPeruDevs) {
+                $errorProveedor = $servicioDni->ultimoErrorProveedor();
+
+                if ($errorProveedor !== null) {
+                    $mensaje = $errorProveedor === 'sin_fondos'
+                        ? 'El servicio RENIEC no tiene créditos disponibles en este momento. Ingresa tus nombres y apellidos manualmente.'
+                        : 'El servicio RENIEC no está disponible temporalmente. Puedes ingresar tus nombres y apellidos manualmente.';
+
+                    return response()->json([
+                        'exito' => false,
+                        'datos' => null,
+                        'mensaje' => $mensaje,
+                    ], 503);
+                }
+            }
+
             return response()->json([
                 'exito' => false,
                 'datos' => null,

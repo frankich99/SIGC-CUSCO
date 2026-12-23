@@ -21,14 +21,14 @@ const tabs = [
             type="button"
             @click="updateAppearance(value)"
             :class="[
-                'flex items-center justify-center rounded-md px-3.5 py-1.5 whitespace-nowrap transition-colors',
+                'flex min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-xs whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3.5 sm:text-sm',
                 appearance === value
                     ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
                     : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
             ]"
         >
-            <component :is="Icon" class="-ml-1 h-4 w-4" />
-            <span class="ml-1.5 text-sm">{{ label }}</span>
+            <component :is="Icon" class="size-3.5 shrink-0 sm:size-4" />
+            <span class="truncate">{{ label }}</span>
         </button>
     </div>
 </template>

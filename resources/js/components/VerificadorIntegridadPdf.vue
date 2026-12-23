@@ -190,20 +190,20 @@ function resetVerification() {
         class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/50 shadow-sm dark:border-slate-800 dark:bg-slate-900/50"
     >
         <CardHeader class="border-b bg-white pb-3 dark:bg-slate-950">
-            <div class="flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-2">
                 <div
                     class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1a6b8a] font-black text-white"
                 >
                     <ShieldCheck class="size-4.5" />
                 </div>
-                <div>
+                <div class="min-w-0">
                     <CardTitle
-                        class="text-sm font-black text-slate-950 dark:text-white"
+                        class="text-sm font-black break-words text-slate-950 dark:text-white"
                     >
                         Verificación Criptográfica Oficial HMAC-SHA-256
                     </CardTitle>
                     <CardDescription
-                        class="text-xs text-slate-600 dark:text-slate-400"
+                        class="text-xs break-words text-slate-600 dark:text-slate-400"
                     >
                         Valida en tiempo real la autenticidad de la firma
                         institucional emitida por SIGC-MDSJ mediante código de
@@ -220,7 +220,7 @@ function resetVerification() {
                 class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
             >
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div class="space-y-1">
+                    <div class="min-w-0 space-y-1">
                         <Label for="verify-cert-code" class="text-xs font-bold">
                             Código Oficial de Certificado *
                         </Label>
@@ -232,7 +232,7 @@ function resetVerification() {
                             class="h-11 font-mono text-xs font-bold sm:h-10"
                         />
                     </div>
-                    <div class="space-y-1">
+                    <div class="min-w-0 space-y-1">
                         <Label for="verify-cert-hash" class="text-xs font-bold">
                             Firma HMAC SHA-256 (opcional, 64 hex)
                         </Label>
@@ -250,13 +250,13 @@ function resetVerification() {
                 <Button
                     type="submit"
                     :disabled="isVerifying || !manualCode.trim()"
-                    class="h-11 w-full cursor-pointer bg-[#1a6b8a] font-black text-white hover:bg-[#153542] sm:h-10 sm:w-auto"
+                    class="h-auto min-h-11 w-full cursor-pointer bg-[#1a6b8a] py-2.5 text-center text-xs font-black whitespace-normal text-white hover:bg-[#153542] sm:h-10 sm:w-auto"
                 >
                     <Loader2
                         v-if="isVerifying"
-                        class="mr-2 size-4 animate-spin"
+                        class="mr-2 size-4 shrink-0 animate-spin"
                     />
-                    <Search v-else class="mr-2 size-4" />
+                    <Search v-else class="mr-2 size-4 shrink-0" />
                     Validar Firma Oficial en Servidor
                 </Button>
             </form>
@@ -332,7 +332,7 @@ function resetVerification() {
                     <CheckCircle2
                         class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400"
                     />
-                    <div class="min-w-0 space-y-1">
+                    <div class="min-w-0 flex-1 space-y-1 break-words">
                         <div class="text-sm font-black">
                             Certificado Auténtico e Íntegro (HMAC-SHA-256
                             Verificado)
@@ -383,9 +383,9 @@ function resetVerification() {
                 <AlertTriangle
                     class="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-400"
                 />
-                <div>
+                <div class="min-w-0 flex-1 break-words">
                     <div class="text-sm font-black">Alerta de Verificación</div>
-                    <p class="mt-0.5 text-xs">
+                    <p class="mt-0.5 text-xs break-words">
                         {{ errorMsg || verificationResult?.mensaje }}
                     </p>
                 </div>

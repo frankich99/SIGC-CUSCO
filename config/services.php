@@ -38,7 +38,8 @@ return [
     'perudevs' => [
         'key' => env('PERUDEVS_API_KEY'),
         'base_url' => env('PERUDEVS_BASE_URL') ?: 'https://api.perudevs.com/api/v1',
-        'timeout' => (int) env('PERUDEVS_TIMEOUT', 15),
+        'timeout' => (int) env('PERUDEVS_TIMEOUT', 4),
+        'connect_timeout' => (int) env('PERUDEVS_CONNECT_TIMEOUT', 2),
     ],
 
     'sigc' => [
