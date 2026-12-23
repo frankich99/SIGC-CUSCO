@@ -75,6 +75,13 @@ describe('insignias de estado y rol del tema institucional', () => {
     });
 
     describe('obtenerInsigniaRolUsuario', () => {
+        it('retorna metadatos para superadmin', () => {
+            const superadmin = obtenerInsigniaRolUsuario('superadmin');
+            expect(superadmin.clave).toBe('superadmin');
+            expect(superadmin.etiquetaCorta).toBe('Super Admin');
+            expect(superadmin.etiqueta).toBe('Super Administrador');
+        });
+
         it('retorna metadatos para admin y docente', () => {
             const admin = obtenerInsigniaRolUsuario('admin');
             expect(admin.clave).toBe('admin');

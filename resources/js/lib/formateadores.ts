@@ -38,6 +38,13 @@ const FORMATEADOR_LIMA = new Intl.DateTimeFormat('en-CA', {
     hourCycle: 'h23',
 });
 
+const FORMATEADOR_MONEDA_PEN = new Intl.NumberFormat('es-PE', {
+    style: 'currency',
+    currency: 'PEN',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+});
+
 function extraerPartesFecha(entrada: string | Date | null | undefined): {
     anio: number;
     mes: number;
@@ -152,6 +159,23 @@ export function formatearRangoFechas(
 export function formatearHoras(horas?: number | null): string {
     if (!horas || horas <= 0) return '0 hrs';
     return `${horas} hrs académicas`;
+}
+
+export function formatearMonedaSoles(monto?: number | string | null): string {
+    if (
+        monto === null ||
+        monto === undefined ||
+        (typeof monto === 'string' && monto.trim() === '')
+    ) {
+        return 'S/ 0.00';
+    }
+
+    const numerico = typeof monto === 'number' ? monto : Number(monto);
+    if (!Number.isFinite(numerico)) {
+        return 'S/ 0.00';
+    }
+
+    return FORMATEADOR_MONEDA_PEN.format(numerico).replace(/\u00a0/g, ' ');
 }
 
 export interface PersonaConNombre {

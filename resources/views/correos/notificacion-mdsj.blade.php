@@ -35,38 +35,23 @@
                 padding-top: 10px !important;
                 text-align: left !important;
             }
+            .header-badge {
+                display: none !important;
+            }
         }
     </style>
 </head>
 <body style="margin:0;padding:0;background-color:#eef4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;-webkit-text-size-adjust:100%;">
     @php
-        $rutaLogo = public_path('images/mdsj/escudo_sm.png');
         $appUrl = rtrim((string) config('app.url', ''), '/');
         $esUrlPublicaHttps = str_starts_with($appUrl, 'https://')
             && ! str_contains($appUrl, 'localhost')
             && ! str_contains($appUrl, '127.0.0.1');
 
-        $logoSrc = null;
-        if ($esUrlPublicaHttps && file_exists($rutaLogo)) {
-            $logoSrc = $appUrl.'/images/mdsj/escudo_sm.png';
-        } elseif (isset($message) && file_exists($rutaLogo)) {
-            $cidLogo = 'escudo-mdsj@sigc-mdsj.pe';
-            $symfonyEmail = $message->getSymfonyMessage();
-            $yaAdjunto = false;
-            foreach ($symfonyEmail->getAttachments() as $adjuntoExistente) {
-                if ($adjuntoExistente->getContentId() === $cidLogo) {
-                    $yaAdjunto = true;
-                    break;
-                }
-            }
-            if (! $yaAdjunto) {
-                $parteLogo = \Symfony\Component\Mime\Part\DataPart::fromPath($rutaLogo, 'escudo_mdsj.png', 'image/png')->asInline();
-                $parteLogo->setContentId($cidLogo);
-                $parteLogo->getHeaders()->addTextHeader('X-Attachment-Id', $cidLogo);
-                $symfonyEmail->addPart($parteLogo);
-            }
-            $logoSrc = 'cid:'.$cidLogo;
-        }
+        // URL HTTPS pública (evita bloqueos de cid: en Gmail Web y funciona desde localhost y producción).
+        $logoSrc = $esUrlPublicaHttps
+            ? $appUrl.'/images/mdsj/escudo.png'
+            : 'https://raw.githubusercontent.com/frankich99/SIGC-CUSCO/main/public/images/mdsj/escudo.png';
     @endphp
 
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#eef4f8;margin:0;padding:20px 10px;width:100%;">
@@ -75,30 +60,33 @@
                 <table class="email-container" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:680px;width:100%;margin:0 auto;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d5e6ef;box-shadow:0 8px 24px rgba(21,53,66,0.08);">
                     {{-- CABECERA INSTITUCIONAL MDSJ --}}
                     <tr>
-                        <td class="email-header-pad" style="background-color:#1b4d63;background-image:linear-gradient(135deg,#153542 0%,#296d88 58%,#3484a5 100%);padding:18px 24px;border-bottom:4px solid #38bdf8;">
+                        <td class="email-header-pad" style="background-color:#153542;background-image:linear-gradient(135deg,#0f2c38 0%,#1b4d63 38%,#296d88 74%,#3484a5 100%);padding:20px 24px;border-bottom:4px solid #38bdf8;">
                             <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
                                 <tr>
-                                    @if ($logoSrc)
-                                        <td width="58" style="vertical-align:middle;padding-right:12px;">
-                                            <table cellpadding="0" cellspacing="0" role="presentation" style="width:50px;height:50px;border-radius:12px;background-color:#ffffff;">
-                                                <tr>
-                                                    <td align="center" valign="middle" style="width:50px;height:50px;padding:4px;">
-                                                        <img src="{{ $logoSrc }}" alt="MDSJ" width="40" height="42" style="display:block;margin:0 auto;width:40px;height:auto;max-height:42px;border:0;outline:none;text-decoration:none;font-size:10px;font-weight:800;color:#153542;" />
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    @endif
+                                    <td width="64" style="vertical-align:middle;padding-right:14px;">
+                                        <table cellpadding="0" cellspacing="0" role="presentation" style="width:54px;height:54px;border-radius:14px;background-color:#ffffff;border:2px solid #bae6fd;">
+                                            <tr>
+                                                <td align="center" valign="middle" style="width:54px;height:54px;padding:4px;">
+                                                    <img src="{{ $logoSrc }}" alt="Escudo MDSJ" width="42" height="44" style="display:block;margin:0 auto;width:42px;height:44px;object-fit:contain;border:0;outline:none;text-decoration:none;font-size:9px;font-weight:800;color:#153542;" />
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
                                     <td style="vertical-align:middle;">
-                                        <div style="font-size:19px;font-weight:900;letter-spacing:-0.01em;color:#ffffff;line-height:1.15;">
+                                        <div style="font-size:21px;font-weight:900;letter-spacing:0.01em;color:#ffffff;line-height:1.15;">
                                             SIGC-MDSJ
                                         </div>
-                                        <div style="font-size:11.5px;font-weight:600;color:#bae6fd;margin-top:2px;line-height:1.25;">
+                                        <div style="font-size:12px;font-weight:600;color:#bae6fd;margin-top:2px;line-height:1.25;">
                                             Municipalidad Distrital de San Jerónimo &middot; Cusco
                                         </div>
-                                        <div style="font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#e0f2fe;margin-top:2px;">
+                                        <div style="font-size:9.5px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#e0f2fe;margin-top:3px;">
                                             Sistema Integral de Gestión de Capacitaciones
                                         </div>
+                                    </td>
+                                    <td class="header-badge" width="118" align="right" style="vertical-align:middle;">
+                                        <span style="display:inline-block;padding:5px 10px;border-radius:999px;background-color:#0f2c38;border:1px solid #38bdf8;color:#7dd3fc;font-size:9.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;">
+                                            &#9679; Oficial {{ date('Y') }}
+                                        </span>
                                     </td>
                                 </tr>
                             </table>
